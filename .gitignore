@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.turbo
+.cache
+.DS_Store
+*.log
+*.local
+.env.local
+.env.*.local
+.pnpm-store
+.idea
+.history
+.cursor

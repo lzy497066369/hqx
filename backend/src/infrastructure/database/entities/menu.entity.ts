@@ -1,0 +1,40 @@
+import { Column, Entity, Index } from 'typeorm';
+
+import { BaseEntityModel } from './base.entity';
+
+@Entity('sys_menu')
+export class MenuEntity extends BaseEntityModel {
+  @Column({ name: 'parent_id', type: 'bigint', nullable: true })
+  @Index()
+  parentId!: string | null;
+
+  @Column({ length: 128 })
+  name!: string;
+
+  @Column({ length: 255 })
+  path!: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  component!: string | null;
+
+  @Column({ name: 'redirect_path', type: 'varchar', length: 255, nullable: true })
+  redirectPath!: string | null;
+
+  @Column({ name: 'menu_type', type: 'varchar', length: 32 })
+  menuType!: string;
+
+  @Column({ type: 'varchar', length: 128, nullable: true })
+  icon!: string | null;
+
+  @Column({ type: 'varchar', length: 128 })
+  title!: string;
+
+  @Column({ name: 'order_num', type: 'int', default: 0 })
+  orderNum!: number;
+
+  @Column({ type: 'tinyint', default: 1 })
+  status!: number;
+
+  @Column({ name: 'auth_code', type: 'varchar', length: 128, nullable: true })
+  authCode!: string | null;
+}

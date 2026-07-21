@@ -438,6 +438,8 @@ type ClientPolicyFileItem = {
 type ClientDeclareProjectItem = {
   applicableObjects: null | string;
   basicDescription: null | string;
+  canCreateDeclaration: boolean;
+  existingDeclaration: ExistingClientDeclarationSummary | null;
   id: string;
   matchedPolicies: ClientPolicyFileItem[];
   matchedPolicyCount: number;
@@ -448,6 +450,23 @@ type ClientDeclareProjectItem = {
   scheme: null | ResolvedDeclarationScheme;
   subsidyText: null | string;
 };
+
+type ExistingClientDeclarationSummary = {
+  declarationNo: string;
+  id: string;
+  regionId: null | string;
+  regionName: null | string;
+  status: string;
+  updateTime: string;
+};
+
+const ACTIVE_CLIENT_DECLARATION_STATUSES = [
+  'draft',
+  'preparing',
+  'submitted',
+  'reviewing',
+  'rejected',
+];
 
 type DeclarationCapabilities = {
   exportPackage: boolean;
@@ -816,6 +835,11 @@ type ClientDeclarationFlow = {
 };
 
 type ClientDeclarationDetail = ClientDeclarationItem & {
+  appliedScheme: null | {
+    id: string;
+    schemeName: string;
+    version: string;
+  };
   flow: ClientDeclarationFlow;
   matchedScheme: null | {
     id: string;
@@ -11148,6 +11172,7 @@ export class ClientService {
     const projectMap = new Map(projects.map((project) => [String(project.id), project]));
     const keyword = this.getQueryValue(query.keyword)?.trim().toLowerCase();
     const policyType = this.getQueryValue(query.policyType)?.trim().toLowerCase();
+    const requestedRegionId = this.getQueryValue(query.regionId);
     const groupedPolicies = new Map<string, ClientPolicyFileItem[]>();
 
     policies.forEach((policy) => {
@@ -11157,6 +11182,31 @@ export class ClientService {
     });
 
     const enterpriseId = await this.requireCurrentEnterpriseId(userId);
+    const activeDeclarations = await this.clientDeclarationRepo.find({
+      order: {
+        id: 'DESC',
+      },
+      where: {
+        enterpriseId,
+        projectId: In(projectIds),
+        status: In(ACTIVE_CLIENT_DECLARATION_STATUSES),
+      },
+    });
+    const activeDeclarationMap = new Map<string, ClientDeclarationEntity>();
+    activeDeclarations.forEach((declaration) => {
+      if (
+        requestedRegionId &&
+        (this.getDeclarationRegionId(declaration) ?? null) !== requestedRegionId
+      ) {
+        return;
+      }
+
+      const key = String(declaration.projectId);
+      if (!activeDeclarationMap.has(key)) {
+        activeDeclarationMap.set(key, declaration);
+      }
+    });
+
     let items = await Promise.all([...groupedPolicies.entries()].map(async ([projectId, matchedPolicies]) => {
       const project = projectMap.get(projectId);
       const regionNames = [
@@ -11181,10 +11231,16 @@ export class ClientService {
           .filter((regionId): regionId is string => Boolean(regionId)),
         enterpriseId,
       );
+      const existingDeclaration = activeDeclarationMap.get(projectId) ?? null;
 
       return {
         applicableObjects: project?.applicableObjects ?? null,
         basicDescription: project?.basicDescription ?? matchedPolicies[0]?.content ?? null,
+        canCreateDeclaration:
+          !existingDeclaration && scheme?.qualification.status !== 'ineligible',
+        existingDeclaration: existingDeclaration
+          ? this.toExistingClientDeclarationSummary(existingDeclaration)
+          : null,
         id: projectId,
         matchedPolicies,
         matchedPolicyCount: matchedPolicies.length,
@@ -12138,12 +12194,24 @@ export class ClientService {
     const entity = await this.requireClientDeclaration(userId, id);
     const snapshot = this.parseJsonObject(entity.snapshotJson);
     const scheme = snapshot.scheme as ResolvedDeclarationScheme | undefined;
+    const appliedSchemeName = scheme?.schemeName
+      || this.toNullableStringFromUnknown(
+        (scheme as unknown as Record<string, unknown> | undefined)?.name,
+      )
+      || '未命名方案';
     const matchedScheme = await this.resolveCurrentDeclarationMatchedScheme(
       userId,
       entity,
     );
     return {
       ...this.toClientDeclarationItem(entity),
+      appliedScheme: scheme?.id
+        ? {
+            id: scheme.id,
+            schemeName: appliedSchemeName,
+            version: scheme.version,
+          }
+        : null,
       flow: await this.buildClientDeclarationFlow(entity),
       matchedScheme,
       qualification: scheme?.id
@@ -17990,6 +18058,20 @@ ${body}
       status: row.status,
       submitTime: row.submitTime ? formatDateTimeInBjt(row.submitTime) : null,
       updateTime: formatDateTimeInBjt(row.updatedAt),
+    };
+  }
+
+  private toExistingClientDeclarationSummary(
+    row: ClientDeclarationEntity,
+  ): ExistingClientDeclarationSummary {
+    const item = this.toClientDeclarationItem(row);
+    return {
+      declarationNo: item.declarationNo,
+      id: item.id,
+      regionId: item.regionId,
+      regionName: item.regionName,
+      status: item.status,
+      updateTime: item.updateTime,
     };
   }
 

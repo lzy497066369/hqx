@@ -3,60 +3,88 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
 import { CurrentUser } from '../../common/interfaces/current-user.interface';
 import { SessionRecord } from '../../common/interfaces/session-record.interface';
+import type { PortalType } from '../../common/types/portal-type';
+import {
+  hashPassword,
+  isPasswordHash,
+  verifyPassword,
+} from '../../common/utils/password.util';
+import { EnterpriseTeacherEntity } from '../../infrastructure/database/entities/enterprise-teacher.entity';
+import { MenuEntity } from '../../infrastructure/database/entities/menu.entity';
+import { PermissionEntity } from '../../infrastructure/database/entities/permission.entity';
+import { UserEntity } from '../../infrastructure/database/entities/user.entity';
 import { UserRepository } from '../../infrastructure/database/repositories/user.repository';
+import { DEFAULT_AUTH_PORTAL } from './auth.types';
 import { LoginDto } from './dto/login.dto';
 import { SessionStore } from './session-store.port';
+
+const CLIENT_HOME_PATH = '/home';
+const PROJECT_TEACHER_ROLE_CODE = 'project_teacher';
+
+export interface PortalAccess {
+  homePath?: string;
+  permissions: string[];
+  roleNames: string[];
+  roles: string[];
+}
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly sessionStore: SessionStore,
+    @InjectRepository(MenuEntity)
+    private readonly menuRepo: Repository<MenuEntity>,
+    @InjectRepository(PermissionEntity)
+    private readonly permissionRepo: Repository<PermissionEntity>,
+    @InjectRepository(EnterpriseTeacherEntity)
+    private readonly teacherRepo: Repository<EnterpriseTeacherEntity>,
   ) {}
 
   async login(dto: LoginDto): Promise<SessionRecord> {
-    const user = await this.userRepository.findByUsernameWithRelations(
-      dto.username,
+    const account = dto.username.trim();
+    const password = dto.password.trim();
+    const portal = dto.portal ?? DEFAULT_AUTH_PORTAL;
+    const user = await this.userRepository.findByLoginAccountWithRelations(
+      account,
     );
-    if (!user || user.password !== dto.password) {
-      throw new UnauthorizedException('用户名或密码错误');
+
+    if (!user || !(await verifyPassword(password, user.password))) {
+      throw new UnauthorizedException('用户名、手机号、邮箱或密码错误');
     }
 
-    const roles =
-      user.userRoles
-        ?.map((item) => item.role)
-        .filter(
-          (item): item is NonNullable<typeof item> =>
-            Boolean(item) && item.status === 1,
-        )
-        .map((item) => item.code) ?? [];
-    const permissions =
-      user.userRoles?.reduce<string[]>((codes, item) => {
-        const rolePermissions = item.role?.rolePermissions ?? [];
-        rolePermissions.forEach((rolePermission) => {
-          if (rolePermission.permission && rolePermission.permission.status === 1) {
-            codes.push(rolePermission.permission.code);
-          }
-        });
+    if (user.status !== 1) {
+      throw new UnauthorizedException('当前账号无该端访问权限');
+    }
 
-        return codes;
-      }, []) ?? [];
+    const access = await this.resolvePortalAccess(user, portal);
+
+    if (access.roles.length === 0) {
+      throw new UnauthorizedException('当前账号无该端访问权限');
+    }
+
+    await this.ensureClientProjectTeacherHasBinding(user, portal, access);
+
+    if (!isPasswordHash(user.password)) {
+      user.password = await hashPassword(password);
+      await this.userRepository.save(user);
+    }
 
     return this.sessionStore.createSession({
       email: user.email,
-      homePath: user.homePath ?? undefined,
+      homePath: access.homePath,
       id: Number(user.id),
-      permissions: [...new Set(permissions)],
+      permissions: access.permissions,
       phone: user.phone,
+      portal,
       realName: user.realName,
-      roleNames:
-        user.userRoles
-          ?.map((item) => item.role?.name)
-          .filter((item): item is string => Boolean(item)) ?? [],
-      roles: [...new Set(roles)],
+      roleNames: access.roleNames,
+      roles: access.roles,
       username: user.username,
     });
   }
@@ -95,5 +123,157 @@ export class AuthService {
 
   getAccessCodes(user: CurrentUser): string[] {
     return user.permissions ?? [];
+  }
+
+  async getAccessCodesByUserId(
+    userId: number,
+    portal?: PortalType,
+  ): Promise<string[]> {
+    const user = await this.userRepository.findById(String(userId));
+    if (!user) {
+      throw new UnauthorizedException('用户不存在或已失效');
+    }
+
+    return (await this.resolvePortalAccess(user, portal ?? user.portalType))
+      .permissions;
+  }
+
+  async resolvePortalAccess(
+    user: UserEntity,
+    portal: PortalType,
+  ): Promise<PortalAccess> {
+    if (user.portalType === portal) {
+      const roles = this.extractRoleEntities(user, portal);
+      return {
+        homePath: this.resolveHomePath(user, portal),
+        permissions: this.extractPermissionsFromRoles(roles),
+        roleNames: roles.map((item) => item.name),
+        roles: roles.map((item) => item.code),
+      };
+    }
+
+    if (portal === 'client' && this.isAdminProjectTeacher(user)) {
+      const teacherRole = this.extractRoleEntities(user, 'admin').find(
+        (item) => item.code === PROJECT_TEACHER_ROLE_CODE,
+      );
+      return {
+        homePath: CLIENT_HOME_PATH,
+        permissions: await this.getFullClientPermissions(),
+        roleNames: teacherRole ? [teacherRole.name] : ['项目老师'],
+        roles: [PROJECT_TEACHER_ROLE_CODE],
+      };
+    }
+
+    return {
+      homePath: undefined,
+      permissions: [],
+      roleNames: [],
+      roles: [],
+    };
+  }
+
+  private extractRoleEntities(user: UserEntity, portal: PortalType) {
+    return [
+      ...new Map(
+        user.userRoles
+          ?.map((item) => item.role)
+          .filter(
+            (item): item is NonNullable<typeof item> =>
+              Boolean(item) && item.status === 1 && item.portalType === portal,
+          )
+          .map((item) => [item.code, item] as const) ?? [],
+      ).values(),
+    ];
+  }
+
+  private extractPermissionsFromRoles(
+    roles: ReturnType<AuthService['extractRoleEntities']>,
+  ): string[] {
+    const permissions = roles.reduce<string[]>((codes, role) => {
+      const rolePermissions = role.rolePermissions ?? [];
+      rolePermissions.forEach((rolePermission) => {
+        if (
+          rolePermission.permission &&
+          rolePermission.permission.status === 1
+        ) {
+          codes.push(rolePermission.permission.code);
+        }
+      });
+
+      return codes;
+    }, []);
+
+    return [...new Set(permissions)];
+  }
+
+  private async getFullClientPermissions(): Promise<string[]> {
+    const [permissions, menus] = await Promise.all([
+      this.permissionRepo.find({
+        where: {
+          portalType: 'client',
+          status: 1,
+        },
+      }),
+      this.menuRepo.find({
+        where: {
+          portalType: 'client',
+          status: 1,
+        },
+      }),
+    ]);
+
+    return [
+      ...new Set([
+        ...permissions.map((item) => item.code),
+        ...menus.map((item) => item.authCode).filter((item): item is string =>
+          Boolean(item),
+        ),
+      ]),
+    ];
+  }
+
+  private isAdminProjectTeacher(user: UserEntity): boolean {
+    return (
+      user.portalType === 'admin' &&
+      this.extractRoleEntities(user, 'admin').some(
+        (item) => item.code === PROJECT_TEACHER_ROLE_CODE,
+      )
+    );
+  }
+
+  private async ensureClientProjectTeacherHasBinding(
+    user: UserEntity,
+    portal: PortalType,
+    access: PortalAccess,
+  ): Promise<void> {
+    if (
+      portal !== 'client' ||
+      !access.roles.includes(PROJECT_TEACHER_ROLE_CODE)
+    ) {
+      return;
+    }
+
+    const bindingCount = await this.teacherRepo.count({
+      where: {
+        status: 1,
+        teacherUserId: user.id,
+      },
+    });
+
+    if (bindingCount === 0) {
+      throw new UnauthorizedException(
+        '项目老师未绑定企业，无法登录客户端',
+      );
+    }
+  }
+
+  private resolveHomePath(user: UserEntity, portal: PortalType): string | undefined {
+    if (portal === 'client') {
+      return user.homePath && !user.homePath.startsWith('/client/')
+        ? user.homePath
+        : CLIENT_HOME_PATH;
+    }
+
+    return user.homePath ?? undefined;
   }
 }

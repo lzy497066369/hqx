@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -6,10 +6,16 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
+import type { PortalType } from '../../../common/types/portal-type';
 import { MenuEntity } from '../../../infrastructure/database/entities/menu.entity';
+import { PermissionEntity } from '../../../infrastructure/database/entities/permission.entity';
+import { RolePermissionEntity } from '../../../infrastructure/database/entities/role-permission.entity';
+import { formatDateTimeInBjt } from '../../../common/utils/date.util';
 import { MenuInput } from './dto';
 import {
   buildTree,
+  normalizePortalType,
+  resolveManagedPortalType,
   toNullableString,
   toNumber,
   toStringId,
@@ -29,6 +35,7 @@ type MenuItem = {
   orderNum: number;
   parentId: string | null;
   path: string;
+  portalType: PortalType;
   redirect?: string | null;
   status: number;
   type: 'catalog' | 'menu' | 'button';
@@ -40,14 +47,19 @@ export class SystemMenuService {
   constructor(
     @InjectRepository(MenuEntity)
     private readonly menuRepo: Repository<MenuEntity>,
+    @InjectRepository(PermissionEntity)
+    private readonly permissionRepo: Repository<PermissionEntity>,
+    @InjectRepository(RolePermissionEntity)
+    private readonly rolePermissionRepo: Repository<RolePermissionEntity>,
   ) {}
 
-  async list(): Promise<MenuItem[]> {
+  async list(portalType: PortalType): Promise<MenuItem[]> {
     const rows = await this.menuRepo.find({
       order: {
         orderNum: 'ASC',
         id: 'ASC',
       },
+      where: { portalType },
     });
 
     return buildTree(
@@ -56,14 +68,19 @@ export class SystemMenuService {
     );
   }
 
-  async isNameExists(name: string, id?: string): Promise<boolean> {
+  async isNameExists(
+    name: string,
+    portalType: PortalType,
+    id?: string,
+  ): Promise<boolean> {
     if (!name.trim()) {
       return false;
     }
 
     const qb = this.menuRepo
       .createQueryBuilder('menu')
-      .where('menu.name = :name', { name: name.trim() });
+      .where('menu.name = :name', { name: name.trim() })
+      .andWhere('menu.portalType = :portalType', { portalType });
 
     if (id) {
       qb.andWhere('menu.id <> :id', { id: toStringId(id) });
@@ -72,14 +89,19 @@ export class SystemMenuService {
     return (await qb.getCount()) > 0;
   }
 
-  async isPathExists(path: string, id?: string): Promise<boolean> {
+  async isPathExists(
+    path: string,
+    portalType: PortalType,
+    id?: string,
+  ): Promise<boolean> {
     if (!path.trim()) {
       return false;
     }
 
     const qb = this.menuRepo
       .createQueryBuilder('menu')
-      .where('menu.path = :path', { path: path.trim() });
+      .where('menu.path = :path', { path: path.trim() })
+      .andWhere('menu.portalType = :portalType', { portalType });
 
     if (id) {
       qb.andWhere('menu.id <> :id', { id: toStringId(id) });
@@ -88,39 +110,75 @@ export class SystemMenuService {
     return (await qb.getCount()) > 0;
   }
 
-  async create(input: MenuInput): Promise<MenuItem> {
-    this.assertRequired(input);
-    const entity = this.menuRepo.create(this.normalizeInput(input));
-    return this.toItem(await this.menuRepo.save(entity));
+  async create(input: MenuInput, currentPortal: PortalType): Promise<MenuItem> {
+    const portalType = this.resolveInputPortal(input, currentPortal);
+    await this.assertValidInput(input, portalType);
+    const entity = this.menuRepo.create(
+      await this.normalizeInput(input, portalType),
+    );
+    const saved = await this.menuRepo.save(entity);
+    await this.syncPermissionByMenu(saved);
+    return this.toItem(saved);
   }
 
-  async update(id: string, input: MenuInput): Promise<MenuItem> {
-    const entity = await this.menuRepo.findOne({ where: { id: toStringId(id) } });
+  async update(
+    id: string,
+    input: MenuInput,
+    currentPortal: PortalType,
+  ): Promise<MenuItem> {
+    const portalType = this.resolveInputPortal(input, currentPortal);
+    const entity = await this.menuRepo.findOne({
+      where: { id: toStringId(id), portalType },
+    });
     if (!entity) {
       throw new NotFoundException('菜单不存在');
     }
 
-    Object.assign(entity, this.normalizeInput(input, entity));
-    return this.toItem(await this.menuRepo.save(entity));
+    const previousAuthCode = entity.authCode;
+    await this.assertValidInput(input, portalType, entity);
+    Object.assign(entity, await this.normalizeInput(input, portalType, entity));
+    const saved = await this.menuRepo.save(entity);
+    await this.syncPermissionByMenu(saved, previousAuthCode);
+    return this.toItem(saved);
   }
 
-  async remove(id: string): Promise<void> {
-    const entity = await this.menuRepo.findOne({ where: { id: toStringId(id) } });
+  async remove(id: string, portalType: PortalType): Promise<void> {
+    const entity = await this.menuRepo.findOne({
+      where: { id: toStringId(id), portalType },
+    });
     if (!entity) {
       throw new NotFoundException('菜单不存在');
+    }
+
+    const childCount = await this.menuRepo.count({
+      where: { parentId: entity.id, portalType },
+    });
+    if (childCount > 0) {
+      throw new BadRequestException('请先删除子菜单');
     }
 
     await this.menuRepo.delete({ id: entity.id });
+    await this.removePermissionByAuthCode(entity.authCode, entity.portalType);
   }
 
-  private normalizeInput(input: MenuInput, current?: MenuEntity): Partial<MenuEntity> {
+  private async normalizeInput(
+    input: MenuInput,
+    portalType: PortalType,
+    current?: MenuEntity,
+  ): Promise<Partial<MenuEntity>> {
+    const menuType =
+      input.type === undefined
+        ? current?.menuType ?? 'menu'
+        : String(input.type);
     const title = input.meta?.title?.trim() ?? current?.title;
-    const path = input.path?.trim() ?? current?.path;
     const name = input.name?.trim() ?? current?.name;
+    const path = this.resolvePath(input, menuType, current);
 
-    if (!title || !path || !name) {
+    if (!title || !name || (menuType !== 'button' && !path)) {
       this.assertRequired(input, current);
     }
+
+    const parentId = await this.resolveParentId(input.parentId, portalType, current);
 
     return {
       authCode:
@@ -135,20 +193,15 @@ export class SystemMenuService {
         input.meta?.icon === undefined
           ? current?.icon ?? null
           : toNullableString(input.meta.icon),
-      menuType:
-        input.type === undefined
-          ? current?.menuType ?? 'menu'
-          : String(input.type),
+      menuType,
       name,
       orderNum:
         input.orderNum === undefined
           ? current?.orderNum ?? 0
           : toNumber(input.orderNum, current?.orderNum ?? 0),
-      parentId:
-        input.parentId === undefined
-          ? current?.parentId ?? null
-          : toNullableString(input.parentId),
+      parentId,
       path,
+      portalType,
       redirectPath:
         input.redirect === undefined
           ? current?.redirectPath ?? null
@@ -163,18 +216,320 @@ export class SystemMenuService {
 
   private assertRequired(input: MenuInput, current?: MenuEntity): void {
     const name = input.name?.trim() ?? current?.name;
-    const path = input.path?.trim() ?? current?.path;
     const title = input.meta?.title?.trim() ?? current?.title;
-    if (!name || !path || !title) {
-      throw new BadRequestException('菜单名称、路径和标题不能为空');
+    const menuType =
+      input.type === undefined
+        ? current?.menuType ?? 'menu'
+        : String(input.type);
+    const path = this.resolvePath(input, menuType, current);
+    if (!name || !title || (menuType !== 'button' && !path)) {
+      throw new BadRequestException('菜单名称、标题不能为空，目录和菜单还需要配置路径');
     }
+  }
+
+  private async assertValidInput(
+    input: MenuInput,
+    portalType: PortalType,
+    current?: MenuEntity,
+  ): Promise<void> {
+    const menuType =
+      input.type === undefined
+        ? current?.menuType ?? 'menu'
+        : String(input.type);
+    const name = input.name?.trim() ?? current?.name;
+    const path = this.resolvePath(input, menuType, current);
+    const authCode =
+      input.authCode === undefined
+        ? current?.authCode ?? null
+        : toNullableString(input.authCode);
+
+    this.assertRequired(input, current);
+
+    if (!['catalog', 'menu', 'button'].includes(menuType)) {
+      throw new BadRequestException('菜单类型不合法');
+    }
+
+    await this.ensureNameAvailable(name!, portalType, current?.id);
+    if (path) {
+      await this.ensurePathAvailable(path, portalType, current?.id);
+    }
+    if (authCode) {
+      await this.ensureAuthCodeAvailable(authCode, portalType, current?.id);
+    }
+    await this.resolveParentId(input.parentId, portalType, current);
+  }
+
+  private resolvePath(
+    input: MenuInput,
+    menuType: string,
+    current?: MenuEntity,
+  ): string {
+    const rawPath = input.path?.trim() ?? current?.path ?? '';
+    if (rawPath) {
+      return rawPath;
+    }
+
+    if (menuType !== 'button') {
+      return rawPath;
+    }
+
+    const name = input.name?.trim() ?? current?.name ?? 'button';
+    const parentId = input.parentId ?? current?.parentId ?? 'root';
+    return `/__button__/${String(parentId)}/${name}`;
+  }
+
+  private async resolveParentId(
+    parentId: string | null | undefined,
+    portalType: PortalType,
+    current?: MenuEntity,
+  ): Promise<string | null> {
+    if (parentId === undefined) {
+      return current?.parentId ?? null;
+    }
+
+    const normalizedParentId = toNullableString(parentId);
+    if (!normalizedParentId) {
+      return null;
+    }
+
+    if (current && normalizedParentId === String(current.id)) {
+      throw new BadRequestException('上级菜单不能选择自己');
+    }
+
+    const parent = await this.menuRepo.findOne({
+      where: { id: toStringId(normalizedParentId), portalType },
+    });
+    if (!parent) {
+      throw new BadRequestException('上级菜单不存在');
+    }
+
+    if (current) {
+      await this.assertNotDescendantParent(String(current.id), normalizedParentId, portalType);
+    }
+
+    return normalizedParentId;
+  }
+
+  private async assertNotDescendantParent(
+    currentId: string,
+    parentId: string,
+    portalType: PortalType,
+  ): Promise<void> {
+    const rows = await this.menuRepo.find({
+      order: {
+        id: 'ASC',
+      },
+      where: { portalType },
+    });
+
+    const parentMap = new Map(
+      rows.map((row) => [String(row.id), row.parentId ? String(row.parentId) : null]),
+    );
+
+    let cursor: string | null = parentId;
+    while (cursor) {
+      if (cursor === currentId) {
+        throw new BadRequestException('上级菜单不能选择当前菜单或其子菜单');
+      }
+      cursor = parentMap.get(cursor) ?? null;
+    }
+  }
+
+  private async ensureNameAvailable(
+    name: string,
+    portalType: PortalType,
+    excludeId?: string,
+  ): Promise<void> {
+    const qb = this.menuRepo
+      .createQueryBuilder('menu')
+      .where('menu.name = :name', { name })
+      .andWhere('menu.portalType = :portalType', { portalType });
+
+    if (excludeId) {
+      qb.andWhere('menu.id <> :id', { id: toStringId(excludeId) });
+    }
+
+    if ((await qb.getCount()) > 0) {
+      throw new BadRequestException('菜单名称已存在');
+    }
+  }
+
+  private async ensurePathAvailable(
+    path: string,
+    portalType: PortalType,
+    excludeId?: string,
+  ): Promise<void> {
+    const qb = this.menuRepo
+      .createQueryBuilder('menu')
+      .where('menu.path = :path', { path })
+      .andWhere('menu.portalType = :portalType', { portalType });
+
+    if (excludeId) {
+      qb.andWhere('menu.id <> :id', { id: toStringId(excludeId) });
+    }
+
+    if ((await qb.getCount()) > 0) {
+      throw new BadRequestException('菜单路径已存在');
+    }
+  }
+
+  private async ensureAuthCodeAvailable(
+    authCode: string,
+    portalType: PortalType,
+    excludeId?: string,
+  ): Promise<void> {
+    const qb = this.menuRepo
+      .createQueryBuilder('menu')
+      .where('menu.authCode = :authCode', { authCode })
+      .andWhere('menu.portalType = :portalType', { portalType });
+
+    if (excludeId) {
+      qb.andWhere('menu.id <> :id', { id: toStringId(excludeId) });
+    }
+
+    if ((await qb.getCount()) > 0) {
+      throw new BadRequestException('权限标识已存在');
+    }
+  }
+
+  private async syncPermissionByMenu(
+    menu: MenuEntity,
+    previousAuthCode?: string | null,
+  ): Promise<void> {
+    const oldAuthCode = previousAuthCode ?? menu.authCode;
+    const newAuthCode = menu.authCode ? String(menu.authCode) : null;
+
+    if (oldAuthCode && oldAuthCode !== newAuthCode) {
+      await this.migratePermissionCode(oldAuthCode, newAuthCode, menu);
+      if (!newAuthCode) {
+        return;
+      }
+    }
+
+    if (!newAuthCode) {
+      return;
+    }
+
+    const permission = await this.permissionRepo.findOne({
+      where: { code: newAuthCode, portalType: menu.portalType },
+    });
+
+    await this.permissionRepo.save(
+      this.permissionRepo.create({
+        ...(permission ? { id: permission.id } : {}),
+        code: newAuthCode,
+        name: menu.title,
+        portalType: menu.portalType,
+        status: menu.status,
+        type: menu.menuType,
+      }),
+    );
+  }
+
+  private async migratePermissionCode(
+    oldAuthCode: string,
+    newAuthCode: string | null,
+    menu: MenuEntity,
+  ): Promise<void> {
+    const siblingCount = await this.menuRepo.count({
+      where: { authCode: oldAuthCode, portalType: menu.portalType },
+    });
+    if (siblingCount > 0) {
+      if (newAuthCode) {
+        await this.syncPermissionByMenu(
+          this.menuRepo.create({
+            ...menu,
+            authCode: newAuthCode,
+          }),
+        );
+      }
+      return;
+    }
+
+    const oldPermission = await this.permissionRepo.findOne({
+      where: { code: oldAuthCode, portalType: menu.portalType },
+    });
+    if (!oldPermission) {
+      return;
+    }
+
+    if (!newAuthCode) {
+      await this.rolePermissionRepo.delete({ permissionId: oldPermission.id });
+      await this.permissionRepo.delete({ id: oldPermission.id });
+      return;
+    }
+
+    const newPermission = await this.permissionRepo.findOne({
+      where: { code: newAuthCode, portalType: menu.portalType },
+    });
+
+    if (!newPermission) {
+      oldPermission.code = newAuthCode;
+      oldPermission.name = menu.title;
+      oldPermission.portalType = menu.portalType;
+      oldPermission.status = menu.status;
+      oldPermission.type = menu.menuType;
+      await this.permissionRepo.save(oldPermission);
+      return;
+    }
+
+    const oldRelations = await this.rolePermissionRepo.find({
+      where: { permissionId: oldPermission.id },
+    });
+    const newRelations = await this.rolePermissionRepo.find({
+      where: { permissionId: newPermission.id },
+    });
+    const newRoleIds = new Set(newRelations.map((item) => String(item.roleId)));
+
+    for (const relation of oldRelations) {
+      if (newRoleIds.has(String(relation.roleId))) {
+        await this.rolePermissionRepo.delete({ id: relation.id });
+        continue;
+      }
+
+      relation.permissionId = newPermission.id;
+      await this.rolePermissionRepo.save(relation);
+    }
+
+    newPermission.name = menu.title;
+    newPermission.portalType = menu.portalType;
+    newPermission.status = menu.status;
+    newPermission.type = menu.menuType;
+    await this.permissionRepo.save(newPermission);
+    await this.permissionRepo.delete({ id: oldPermission.id });
+  }
+
+  private async removePermissionByAuthCode(
+    authCode: string | null | undefined,
+    portalType: PortalType,
+  ): Promise<void> {
+    if (!authCode) {
+      return;
+    }
+
+    const siblingCount = await this.menuRepo.count({
+      where: { authCode, portalType },
+    });
+    if (siblingCount > 0) {
+      return;
+    }
+
+    const permission = await this.permissionRepo.findOne({
+      where: { code: authCode, portalType },
+    });
+    if (!permission) {
+      return;
+    }
+
+    await this.rolePermissionRepo.delete({ permissionId: permission.id });
+    await this.permissionRepo.delete({ id: permission.id });
   }
 
   private toItem(row: MenuEntity): MenuItem {
     return {
       authCode: row.authCode,
       component: row.component,
-      createTime: row.createdAt.toISOString(),
+      createTime: formatDateTimeInBjt(row.createdAt),
       id: String(row.id),
       meta: {
         icon: row.icon,
@@ -184,10 +539,23 @@ export class SystemMenuService {
       orderNum: row.orderNum,
       parentId: row.parentId ? String(row.parentId) : null,
       path: row.path,
+      portalType: row.portalType,
       redirect: row.redirectPath,
       status: row.status,
       type: (row.menuType as MenuItem['type']) ?? 'menu',
-      updateTime: row.updatedAt.toISOString(),
+      updateTime: formatDateTimeInBjt(row.updatedAt),
     };
+  }
+
+  private resolveInputPortal(
+    input: MenuInput,
+    currentPortal: PortalType,
+  ): PortalType {
+    const requestedPortal = normalizePortalType(input.portalType, currentPortal);
+    const portalType = resolveManagedPortalType(input.portalType, currentPortal);
+    if (currentPortal !== 'admin' && requestedPortal !== currentPortal) {
+      throw new BadRequestException('只能维护当前端的菜单');
+    }
+    return portalType;
   }
 }

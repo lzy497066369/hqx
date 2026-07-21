@@ -7,6 +7,7 @@ export class HealthController {
     return {
       status: 'ok',
       uptime: process.uptime(),
+      version: 'v0.10',
     };
   }
 }

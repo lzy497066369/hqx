@@ -1,10 +1,5 @@
--- 操作日志补丁
--- 作用：
--- 1. 新增 sys_operation_log 表
--- 2. 新增系统管理下的“操作日志”菜单
--- 3. 新增操作日志查看权限，仅分配给 admin 角色
--- 说明：
--- 该文件可独立执行，也可在初始化 SQL 之后执行
+-- 旧环境首次补齐操作日志功能时执行本文件。
+-- 如果不确定环境当前是否已有半成品结构，优先执行 operation-log-patch.sql。
 
 SET @@session.time_zone = '+08:00';
 
@@ -25,12 +20,13 @@ CREATE TABLE IF NOT EXISTS `sys_operation_log` (
   `cost` INT NOT NULL DEFAULT 0,
   `ip` VARCHAR(64) DEFAULT NULL,
   `user_agent` VARCHAR(255) DEFAULT NULL,
-  `created_at` DATETIME NOT NULL,
-  `updated_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_sys_operation_log_user` (`user_id`),
+  KEY `idx_sys_operation_log_user_id` (`user_id`),
   KEY `idx_sys_operation_log_module` (`module`),
-  KEY `idx_sys_operation_log_action` (`action`)
+  KEY `idx_sys_operation_log_action` (`action`),
+  KEY `idx_sys_operation_log_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT INTO `sys_permission` (`code`, `name`, `type`, `status`, `created_at`, `updated_at`)

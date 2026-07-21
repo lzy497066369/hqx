@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>科技成果转化管理制度</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：杭州冉阳信息技术有限公司</p>
+<p class="meta">适用范围：软件和信息技术服务业</p>
+<p class="meta">对应评分项：成果转化与创新平台</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-07-09</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为规范科技成果从研发形成到产品服务、合同收入和市场应用的转化过程，建立成果识别、评估、实施、证明和归档机制，制定本制度。</p>
+<p class="article">第2条 本制度适用于企业研发项目、知识产权、技术方案、样机样品、软件系统、工艺改进、检测报告等成果的转化管理。</p>
+<p class="article">第3条 科技成果转化应坚持成果真实、链路清晰、证据完整、应用可验、持续改进的原则。</p>
+<h2>第2章 成果范围</h2>
+<p class="article">第1条 科技成果包括研发项目阶段成果、知识产权、技术方案、样机样品、软件系统、工艺改进、检测报告和可应用于产品服务的技术成果。当前系统记录成果转化 5 条。</p>
+<p class="article">第2条 成果来源应能够追溯至研发项目、知识产权、技术服务、合作研发或其他合法技术来源。</p>
+<p class="article">第3条 同一成果多处应用时，应明确主要转化对象、应用场景、收入或效果证明，避免重复认定。</p>
+<h2>第3章 转化流程</h2>
+<p class="article">第1条 成果转化应经过成果确认、应用场景评估、转化对象确定、证明材料收集和效果评价。</p>
+<p class="article">第2条 转化对象应尽量关联 RD 项目、知识产权、PS 产品服务、合同、发票、验收报告、检测报告和照片资料。</p>
+<p class="article">第3条 成果转化实施前应明确责任部门、责任人、转化方式、实施周期、预期效果和归档要求。</p>
+<h2>第4章 组织实施</h2>
+<p class="article">第1条 研发负责人负责成果技术说明、技术先进性说明和研发来源说明。</p>
+<p class="article">第2条 业务或项目负责人负责应用场景、客户使用、市场推广和合同发票证明材料收集。</p>
+<p class="article">第3条 财务人员负责收入、发票、收款和高新收入口径核对，资料负责人负责证据链归档。</p>
+<h2>第5章 台账与归档</h2>
+<p class="article">第1条 企业应建立科技成果转化台账，记录成果名称、来源、年度、转化方式、转化对象、证明材料和经济社会效果。</p>
+<p class="article">第2条 归档材料包括成果转化清单、关联研发项目、知识产权证书、产品服务说明、合同发票、验收或检测证明、照片及应用说明。</p>
+<p class="article">第3条 成果转化资料应与研发项目、知识产权、PS 产品服务、合同发票和申报草稿保持一致。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 科技成果转化台账</p>
+<p class="appendix">2. 成果转化立项或确认记录</p>
+<p class="appendix">3. 成果转化证明材料</p>
+<p class="appendix">4. 合同发票或验收证明</p>
+<p class="appendix">5. 成果转化效果评价记录</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

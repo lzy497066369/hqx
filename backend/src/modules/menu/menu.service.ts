@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
+import { CurrentUser } from '../../common/interfaces/current-user.interface';
+import { DEFAULT_PORTAL_TYPE } from '../../common/types/portal-type';
 import { MenuEntity } from '../../infrastructure/database/entities/menu.entity';
 import { MenuRepository } from '../../infrastructure/database/repositories/menu.repository';
 import { AuthService } from '../auth/auth.service';
@@ -16,11 +18,15 @@ export class MenuService {
     private readonly menuRepository: MenuRepository,
   ) {}
 
-  async getMenus(accessToken: string): Promise<MenuNode[]> {
-    const user = this.authService.getCurrentUser(accessToken);
-    const rows = await this.menuRepository.findAll();
+  async getMenus(user: CurrentUser): Promise<MenuNode[]> {
+    const portal = user.portal ?? DEFAULT_PORTAL_TYPE;
+    const rows = await this.menuRepository.findAll(portal);
     const tree = this.buildTree(rows);
-    return this.filterTreeByRole(tree, user.roles);
+    const permissions = await this.authService.getAccessCodesByUserId(
+      user.id,
+      portal,
+    );
+    return this.filterTreeByPermissions(tree, permissions);
   }
 
   private buildTree(rows: MenuEntity[]): MenuNode[] {
@@ -33,11 +39,12 @@ export class MenuService {
         component: row.component ?? undefined,
         id: String(row.id),
         meta: {
+          hideInMenu: this.isHiddenDetailRoute(row),
           icon: row.icon ?? undefined,
+          order: row.orderNum,
           title: row.title,
         },
         name: row.name,
-        orderNum: row.orderNum,
         parentId: row.parentId,
         path: row.path,
         redirect: row.redirectPath ?? undefined,
@@ -69,7 +76,8 @@ export class MenuService {
         .slice()
         .sort(
           (left, right) =>
-            left.orderNum - right.orderNum || left.id.localeCompare(right.id),
+            (left.meta.order ?? 0) - (right.meta.order ?? 0) ||
+            left.id.localeCompare(right.id),
         )
         .map(({ parentId, children, ...node }) => ({
           ...node,
@@ -81,17 +89,17 @@ export class MenuService {
     return sortAndNormalize(roots);
   }
 
-  private filterTreeByRole(list: MenuNode[], roles: string[]): MenuNode[] {
-    const allowedCodes = new Set(
-      this.authService.getAccessCodes({
-        id: 0,
-        realName: '',
-        roles,
-        username: '',
-      }),
-    );
+  private filterTreeByPermissions(
+    list: MenuNode[],
+    permissions: string[],
+  ): MenuNode[] {
+    const allowedCodes = new Set(permissions);
 
     const walk = (node: MenuNode): MenuNode | null => {
+      if (node.status !== 1 || node.type === 'button') {
+        return null;
+      }
+
       const children = node.children
         ?.map(walk)
         .filter((item): item is MenuNode => Boolean(item));
@@ -99,7 +107,7 @@ export class MenuService {
       const isAllowed =
         !node.authCode ||
         allowedCodes.has(node.authCode) ||
-        node.type === 'catalog';
+        (node.type === 'catalog' && Boolean(children?.length));
 
       if (!isAllowed && (!children || children.length === 0)) {
         return null;
@@ -114,5 +122,13 @@ export class MenuService {
     return list
       .map(walk)
       .filter((item): item is MenuNode => Boolean(item));
+  }
+
+  private isHiddenDetailRoute(row: MenuEntity): boolean | undefined {
+    return row.path.includes(':enterpriseId') ||
+      (row.portalType === 'client' &&
+        (row.name.endsWith('Detail') || row.path.includes('/detail/')))
+      ? true
+      : undefined;
   }
 }

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>研发中心设立及管理制度</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：苏州鸱吻消防科技有限公司</p>
+<p class="meta">适用范围：专业技术服务业</p>
+<p class="meta">对应评分项：研发机构与产学研</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-07-09</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为提升企业技术创新能力，规范内部科学技术研究开发机构建设和运行管理，制定本制度。</p>
+<p class="article">第2条 研发中心围绕企业 专业技术服务业 方向开展技术规划、研发项目实施、知识产权培育、成果转化支撑和研发资料归档。</p>
+<p class="article">第3条 研发中心运行应坚持职责清晰、资源集中、项目驱动、成果导向、资料完整的原则。</p>
+<h2>第2章 机构设置</h2>
+<p class="article">第1条 企业应设立研发中心或研发部门，作为内部科学技术研究开发机构，负责组织企业研发与技术创新活动。</p>
+<p class="article">第2条 企业应结合实际设置研发负责人、项目负责人、技术研发人员、测试验证人员和资料归档人员。当前系统记录科技人员 0/0 人。</p>
+<p class="article">第3条 研发中心可根据项目需要设置软件研发、产品研发、测试验证、资料管理、成果转化等岗位或职责分工。</p>
+<h2>第3章 职责分工</h2>
+<p class="article">第1条 研发中心负责收集技术需求、组织研发立项、开展技术攻关、协调研发资源、跟踪研发进度和组织结题验收。</p>
+<p class="article">第2条 研发中心应配合财务部门完成研发费用归集、费用用途确认和研发投入资料准备。</p>
+<p class="article">第3条 研发中心应推动研发成果形成知识产权、技术成果、高新产品服务和成果转化证明材料。</p>
+<h2>第4章 运行机制</h2>
+<p class="article">第1条 研发中心应建立定期会议机制，研究研发计划、项目进度、技术难题、人员安排和成果转化事项。</p>
+<p class="article">第2条 研发中心应对研发项目实施情况、费用归集情况、知识产权形成情况和资料归档情况进行检查。</p>
+<p class="article">第3条 研发中心应根据年度研发计划和高企申报要求，形成年度研发工作总结和下一年度研发计划。</p>
+<h2>第5章 资料归档</h2>
+<p class="article">第1条 研发中心设立文件、组织架构图、岗位职责、人员名单、会议纪要和年度总结应统一归档。</p>
+<p class="article">第2条 研发机构资料应与研发项目、科技人员、研发费用和成果转化资料保持一致。</p>
+<p class="article">第3条 研发中心资料发生调整时，应及时更新版本并保留历史记录。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 研发中心设立文件</p>
+<p class="appendix">2. 研发组织架构图</p>
+<p class="appendix">3. 研发岗位职责说明</p>
+<p class="appendix">4. 研发会议纪要</p>
+<p class="appendix">5. 年度研发工作总结</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

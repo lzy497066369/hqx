@@ -1,3 +1,9 @@
+import {
+  DEFAULT_PORTAL_TYPE,
+  PORTAL_TYPES,
+  type PortalType,
+} from '../../../common/types/portal-type';
+
 export type TreeNodeLike = {
   id: string;
   parentId: string | null;
@@ -35,6 +41,23 @@ export function normalizeArray(value: unknown): string[] {
   }
 
   return [String(value)];
+}
+
+export function normalizePortalType(
+  value: unknown,
+  fallback: PortalType = DEFAULT_PORTAL_TYPE,
+): PortalType {
+  return PORTAL_TYPES.includes(value as PortalType)
+    ? (value as PortalType)
+    : fallback;
+}
+
+export function resolveManagedPortalType(
+  value: unknown,
+  currentPortal: PortalType,
+): PortalType {
+  const portalType = normalizePortalType(value, currentPortal);
+  return currentPortal === 'admin' ? portalType : currentPortal;
 }
 
 export function buildTree<T extends TreeNodeLike>(

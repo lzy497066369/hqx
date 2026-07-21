@@ -1,8 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+﻿import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
 import { DeptEntity } from '../../../infrastructure/database/entities/dept.entity';
+import { UserEntity } from '../../../infrastructure/database/entities/user.entity';
+import { formatDateTimeInBjt } from '../../../common/utils/date.util';
 import { DeptInput } from './dto';
 import { buildTree, toNullableString, toNumber, toStringId } from '../shared/system.utils';
 
@@ -23,6 +25,8 @@ export class SystemDeptService {
   constructor(
     @InjectRepository(DeptEntity)
     private readonly deptRepo: Repository<DeptEntity>,
+    @InjectRepository(UserEntity)
+    private readonly userRepo: Repository<UserEntity>,
   ) {}
 
   async list(): Promise<DeptItem[]> {
@@ -40,13 +44,15 @@ export class SystemDeptService {
   }
 
   async create(input: DeptInput): Promise<DeptItem> {
-    if (!input.name?.trim()) {
+    const name = input.name?.trim();
+    if (!name) {
       throw new BadRequestException('部门名称不能为空');
     }
 
+    const parentId = await this.resolveParentId(input.parentId);
     const entity = this.deptRepo.create({
-      name: input.name.trim(),
-      parentId: toNullableString(input.parentId),
+      name,
+      parentId,
       remark: toNullableString(input.remark),
       sortNum: toNumber(input.sortNum, 0),
       status: toNumber(input.status, 1),
@@ -60,11 +66,16 @@ export class SystemDeptService {
       throw new NotFoundException('部门不存在');
     }
 
+    const previousName = entity.name;
     if (input.name !== undefined) {
-      entity.name = input.name.trim();
+      const name = input.name.trim();
+      if (!name) {
+        throw new BadRequestException('部门名称不能为空');
+      }
+      entity.name = name;
     }
     if (input.parentId !== undefined) {
-      entity.parentId = toNullableString(input.parentId);
+      entity.parentId = await this.resolveParentId(input.parentId, entity);
     }
     if (input.remark !== undefined) {
       entity.remark = toNullableString(input.remark);
@@ -76,7 +87,11 @@ export class SystemDeptService {
       entity.status = toNumber(input.status, entity.status);
     }
 
-    return this.toItem(await this.deptRepo.save(entity));
+    const saved = await this.deptRepo.save(entity);
+    if (saved.name !== previousName) {
+      await this.userRepo.update({ deptId: saved.id }, { deptName: saved.name });
+    }
+    return this.toItem(saved);
   }
 
   async remove(id: string): Promise<void> {
@@ -85,19 +100,82 @@ export class SystemDeptService {
       throw new NotFoundException('部门不存在');
     }
 
+    const childCount = await this.deptRepo.count({
+      where: { parentId: entity.id },
+    });
+    if (childCount > 0) {
+      throw new BadRequestException('请先删除子部门');
+    }
+
+    const userCount = await this.userRepo.count({
+      where: { deptId: entity.id },
+    });
+    if (userCount > 0) {
+      throw new BadRequestException('请先移除该部门下的用户');
+    }
+
     await this.deptRepo.delete({ id: entity.id });
+  }
+
+  private async resolveParentId(
+    parentId?: string | null,
+    current?: DeptEntity,
+  ): Promise<string | null> {
+    const normalizedParentId = toNullableString(parentId);
+    if (!normalizedParentId) {
+      return null;
+    }
+
+    if (current && normalizedParentId === String(current.id)) {
+      throw new BadRequestException('上级部门不能选择自己');
+    }
+
+    const parent = await this.deptRepo.findOne({
+      where: { id: toStringId(normalizedParentId) },
+    });
+    if (!parent) {
+      throw new BadRequestException('上级部门不存在');
+    }
+
+    if (current) {
+      await this.assertNotDescendantParent(String(current.id), normalizedParentId);
+    }
+
+    return normalizedParentId;
+  }
+
+  private async assertNotDescendantParent(
+    currentId: string,
+    parentId: string,
+  ): Promise<void> {
+    const rows = await this.deptRepo.find({
+      order: {
+        id: 'ASC',
+      },
+    });
+    const parentMap = new Map(
+      rows.map((row) => [String(row.id), row.parentId ? String(row.parentId) : null]),
+    );
+
+    let cursor: string | null = parentId;
+    while (cursor) {
+      if (cursor === currentId) {
+        throw new BadRequestException('上级部门不能选择当前部门或其子部门');
+      }
+      cursor = parentMap.get(cursor) ?? null;
+    }
   }
 
   private toItem(row: DeptEntity): DeptItem {
     return {
-      createTime: row.createdAt.toISOString(),
+      createTime: formatDateTimeInBjt(row.createdAt),
       id: String(row.id),
       name: row.name,
       parentId: row.parentId ? String(row.parentId) : null,
       remark: row.remark,
       sortNum: row.sortNum,
       status: row.status,
-      updateTime: row.updatedAt.toISOString(),
+      updateTime: formatDateTimeInBjt(row.updatedAt),
     };
   }
 }

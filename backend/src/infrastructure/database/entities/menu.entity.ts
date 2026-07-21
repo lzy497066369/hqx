@@ -1,9 +1,14 @@
 import { Column, Entity, Index } from 'typeorm';
 
+import type { PortalType } from '../../../common/types/portal-type';
 import { BaseEntityModel } from './base.entity';
 
 @Entity('sys_menu')
 export class MenuEntity extends BaseEntityModel {
+  @Column({ name: 'portal_type', type: 'varchar', length: 16, default: 'admin' })
+  @Index()
+  portalType!: PortalType;
+
   @Column({ name: 'parent_id', type: 'bigint', nullable: true })
   @Index()
   parentId!: string | null;

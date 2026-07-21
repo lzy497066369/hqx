@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>产学研合作管理制度</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：苏州鸱吻消防科技有限公司</p>
+<p class="meta">适用范围：专业技术服务业</p>
+<p class="meta">对应评分项：研发机构与产学研</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-07-09</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为规范企业与高校、科研院所、技术服务机构及上下游企业开展合作研发、委托研发、技术咨询和成果转化合作，制定本制度。</p>
+<p class="article">第2条 产学研合作应服务于企业主营业务、研发项目、关键技术攻关、知识产权形成和成果转化目标。</p>
+<p class="article">第3条 合作管理应坚持目标明确、协议完备、过程留痕、成果可验、权责清晰的原则。</p>
+<h2>第2章 合作形式</h2>
+<p class="article">第1条 产学研合作形式包括联合研发、委托研发、技术咨询、测试验证、人才培养、成果转化、共建平台和技术交流等。</p>
+<p class="article">第2条 合作事项应与企业研发项目或技术创新需求相匹配，并明确合作目标、合作周期、成果形式和验收标准。</p>
+<p class="article">第3条 涉及研发费用的合作事项，应与研发投入核算和辅助账归集要求保持一致。</p>
+<h2>第3章 合作过程管理</h2>
+<p class="article">第1条 合作前应对合作方研发能力、技术水平、履约能力、保密能力和成果交付能力进行评估。</p>
+<p class="article">第2条 合作协议应明确合作内容、双方职责、费用安排、知识产权归属、保密要求、验收方式和违约责任。</p>
+<p class="article">第3条 合作过程中应保存沟通记录、阶段成果、测试验证、验收材料和费用凭证。</p>
+<h2>第4章 成果归属与应用</h2>
+<p class="article">第1条 合作形成的技术成果应明确知识产权归属、使用范围、转化方式和资料归档责任。</p>
+<p class="article">第2条 合作成果可作为研发项目、知识产权、成果转化和高新产品服务的支撑材料，但不得重复或虚构成果。</p>
+<p class="article">第3条 涉及申报材料时，应确保合作协议、成果说明、费用凭证和转化证明相互一致。</p>
+<h2>第5章 资料归档</h2>
+<p class="article">第1条 企业应归档合作协议、项目计划、沟通记录、阶段成果、验收记录、发票或付款证明、技术成果说明等材料。</p>
+<p class="article">第2条 产学研合作材料应按合作项目和年度分类保存，并与对应 RD 项目建立关联。</p>
+<p class="article">第3条 合作资料应由研发负责人和资料管理员共同确认完整性。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 产学研合作协议</p>
+<p class="appendix">2. 联合研发或委托研发计划</p>
+<p class="appendix">3. 合作沟通记录</p>
+<p class="appendix">4. 合作成果验收材料</p>
+<p class="appendix">5. 合作费用发票或付款证明</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

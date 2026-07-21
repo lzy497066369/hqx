@@ -3,10 +3,11 @@ export interface MenuNode {
   children?: MenuNode[];
   component?: string;
   id: string;
-  orderNum: number;
   parentId?: string | null;
   meta: {
+    hideInMenu?: boolean;
     icon?: string;
+    order?: number;
     title: string;
   };
   name: string;

@@ -32,6 +32,31 @@ export class UserRepository {
     });
   }
 
+  findByPhone(phone: string): Promise<UserEntity | null> {
+    return this.userRepo.findOne({
+      where: { phone },
+    });
+  }
+
+  findByEmail(email: string): Promise<UserEntity | null> {
+    return this.userRepo.findOne({
+      where: { email },
+    });
+  }
+
+  findByLoginAccountWithRelations(account: string): Promise<UserEntity | null> {
+    return this.userRepo
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.userRoles', 'userRole')
+      .leftJoinAndSelect('userRole.role', 'role')
+      .leftJoinAndSelect('role.rolePermissions', 'rolePermission')
+      .leftJoinAndSelect('rolePermission.permission', 'permission')
+      .where('user.username = :account', { account })
+      .orWhere('user.phone = :account', { account })
+      .orWhere('user.email = :account', { account })
+      .getOne();
+  }
+
   findById(id: string): Promise<UserEntity | null> {
     return this.userRepo.findOne({
       relations: {

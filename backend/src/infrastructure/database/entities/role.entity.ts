@@ -1,12 +1,17 @@
-import { Column, Entity, OneToMany } from 'typeorm';
+import { Column, Entity, Index, OneToMany } from 'typeorm';
 
+import type { PortalType } from '../../../common/types/portal-type';
 import { BaseEntityModel } from './base.entity';
 import { RolePermissionEntity } from './role-permission.entity';
 import { UserRoleEntity } from './user-role.entity';
 
 @Entity('sys_role')
+@Index('uk_sys_role_portal_code', ['portalType', 'code'], { unique: true })
 export class RoleEntity extends BaseEntityModel {
-  @Column({ type: 'varchar', length: 64, unique: true })
+  @Column({ name: 'portal_type', type: 'varchar', length: 16, default: 'admin' })
+  portalType!: PortalType;
+
+  @Column({ type: 'varchar', length: 64 })
   code!: string;
 
   @Column({ type: 'varchar', length: 64 })

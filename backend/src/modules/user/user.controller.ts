@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 
 import { AccessTokenGuard } from '../../common/guards/access-token.guard';
 import { CurrentUser } from '../../common/interfaces/current-user.interface';
 import { UpdatePasswordDto, UpdateProfileDto } from './dto';
 import { UserService } from './user.service';
 
-type RequestWithCurrentUser = {
+type RequestWithCurrentUser = Request & {
   currentUser: CurrentUser;
 };
 
@@ -16,7 +17,11 @@ export class UserController {
   @Get('info')
   @UseGuards(AccessTokenGuard)
   info(@Req() request: RequestWithCurrentUser) {
-    return this.userService.getProfile(request.currentUser.id);
+    return this.userService.getProfile(
+      request.currentUser.id,
+      request.currentUser.portal,
+      request,
+    );
   }
 
   @Post('profile')
@@ -25,7 +30,12 @@ export class UserController {
     @Req() request: RequestWithCurrentUser,
     @Body() body: UpdateProfileDto,
   ) {
-    return this.userService.updateProfile(request.currentUser.id, body);
+    return this.userService.updateProfile(
+      request.currentUser.id,
+      body,
+      request.currentUser.portal,
+      request,
+    );
   }
 
   @Post('password')

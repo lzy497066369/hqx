@@ -1,5 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+
+import type { AuthPortal } from '../auth.types';
+import { AUTH_PORTALS } from '../auth.types';
 
 export class LoginDto {
   @ApiProperty({ example: 'admin' })
@@ -13,4 +22,9 @@ export class LoginDto {
   @MinLength(4, { message: '密码长度不能少于 4 位' })
   @MaxLength(128, { message: '密码长度不能超过 128 位' })
   password!: string;
+
+  @ApiProperty({ enum: AUTH_PORTALS, example: 'admin', required: false })
+  @IsOptional()
+  @IsIn(AUTH_PORTALS, { message: '登录入口不合法' })
+  portal?: AuthPortal;
 }

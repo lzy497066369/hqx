@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>研发投入核算管理制度</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：苏州鸱吻消防科技有限公司</p>
+<p class="meta">适用范围：专业技术服务业</p>
+<p class="meta">对应评分项：研发制度与费用核算</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-07-09</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为规范研发投入核算，明确研发费用归集范围、审批流程和责任分工，确保研发投入数据真实、完整、口径一致，制定本制度。</p>
+<p class="article">第2条 本制度适用于企业所有研发项目发生的人员人工、直接投入、折旧摊销、设计费、委托研发及其他研发相关支出。</p>
+<p class="article">第3条 研发投入核算应坚持项目归集、科目清晰、凭证完整、数据一致、可复核的原则。</p>
+<h2>第2章 核算范围</h2>
+<p class="article">第1条 研发费用归集范围包括人员人工、直接投入、折旧费用、无形资产摊销、设计费用、装备调试费用、委托外部研发费用和其他费用。</p>
+<p class="article">第2条 与研发活动无直接关系的销售费用、行政费用、生产成本和其他无关支出不得计入研发费用。</p>
+<p class="article">第3条 跨项目共用支出应依据工时、使用记录、项目周期或其他合理方法进行分摊，并留存分摊依据。</p>
+<h2>第3章 归集流程</h2>
+<p class="article">第1条 财务人员应按年度、项目和费用科目归集研发支出，研发负责人负责确认费用与研发项目的对应关系。当前近三年研发费用年度数据待进一步补充。</p>
+<p class="article">第2条 费用入账前应核对费用发生时间、业务内容、凭证附件、所属项目和费用科目。</p>
+<p class="article">第3条 涉及委托研发、合作研发、设备折旧和无形资产摊销的，应同步保存合同、验收、付款、折旧摊销测算等支撑材料。</p>
+<h2>第4章 审核控制</h2>
+<p class="article">第1条 研发费用归集结果应由财务负责人、研发负责人和企业负责人按月度、季度或年度进行审核。</p>
+<p class="article">第2条 审核重点包括项目归属是否准确、费用科目是否合理、凭证是否完整、金额是否与财务账一致。</p>
+<p class="article">第3条 发现费用归集错误、凭证缺失或项目对应关系不清的，应及时调整并形成更正说明。</p>
+<h2>第5章 归档与复核</h2>
+<p class="article">第1条 研发投入核算资料应与研发项目资料、辅助账、财务凭证和专项审计材料同步归档。</p>
+<p class="article">第2条 研发费用年度汇总表应与财务账、纳税申报资料、高企申报表和专项审计报告保持一致。</p>
+<p class="article">第3条 归档资料应标明年度、项目编号、费用科目、责任人和审核状态，便于后续核验。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 研发费用科目归集表</p>
+<p class="appendix">2. 研发费用年度汇总表</p>
+<p class="appendix">3. 研发费用凭证清单</p>
+<p class="appendix">4. 研发费用审核记录</p>
+<p class="appendix">5. 研发费用专项审计或内部核对说明</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

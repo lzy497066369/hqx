@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>科技成果转化激励奖励办法</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：苏州鸱吻消防科技有限公司</p>
+<p class="meta">适用范围：专业技术服务业</p>
+<p class="meta">对应评分项：成果转化与创新平台</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-07-09</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为鼓励科技人员参与研发创新和成果转化，建立与研发贡献、成果质量、知识产权形成和市场应用效果相匹配的激励奖励机制，制定本办法。</p>
+<p class="article">第2条 本办法适用于企业研发成果、知识产权、高新产品服务、技术改进和成果转化活动中作出贡献的团队和人员。</p>
+<p class="article">第3条 奖励管理应坚持公开透明、贡献导向、审批规范、资料留痕、合规发放的原则。</p>
+<h2>第2章 奖励对象</h2>
+<p class="article">第1条 奖励对象包括参与研发立项、技术攻关、测试验证、知识产权形成、成果转化、市场应用和资料归档的科技人员及项目团队。</p>
+<p class="article">第2条 对跨部门协作成果，可根据研发、产品、测试、业务、财务和资料归档等不同贡献进行综合评价。</p>
+<p class="article">第3条 外部合作方奖励或费用安排应以合同约定和企业审批记录为准。</p>
+<h2>第3章 奖励依据</h2>
+<p class="article">第1条 奖励依据包括研发项目完成情况、技术指标达成情况、知识产权授权或登记、成果转化落地、产品服务收入支撑和资料归档完整度。</p>
+<p class="article">第2条 成果奖励应结合成果创新性、应用价值、经济效果、团队贡献和申报支撑价值综合评价。</p>
+<p class="article">第3条 不具备真实成果、证明材料缺失或权属不清的，不得作为奖励依据。</p>
+<h2>第4章 奖励方式与审批</h2>
+<p class="article">第1条 企业可采用绩效加分、专项奖金、荣誉表彰、培训机会、岗位晋升推荐等方式进行激励。</p>
+<p class="article">第2条 奖励申请由项目负责人或部门负责人提出，附成果说明、贡献说明和证明材料。</p>
+<p class="article">第3条 奖励事项应经部门审核、财务复核、企业负责人批准后执行。</p>
+<h2>第5章 发放与归档</h2>
+<p class="article">第1条 奖励发放应形成审批表、发放记录、签收记录或工资绩效记录。</p>
+<p class="article">第2条 成果奖励资料应与成果转化台账、研发项目资料、知识产权资料和合同发票材料对应。</p>
+<p class="article">第3条 奖励台账应按年度归档，便于高企申报和后续核验。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 成果转化奖励申请表</p>
+<p class="appendix">2. 成果贡献说明</p>
+<p class="appendix">3. 奖励审批记录</p>
+<p class="appendix">4. 奖励发放证明</p>
+<p class="appendix">5. 成果转化奖励台账</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

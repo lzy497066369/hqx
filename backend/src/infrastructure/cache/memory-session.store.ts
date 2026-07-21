@@ -5,6 +5,9 @@ import { SessionRecord } from '../../common/interfaces/session-record.interface'
 import { createToken, formatExpiryDate } from '../../common/utils/token.util';
 import { SessionStore } from '../../modules/auth/session-store.port';
 
+const ACCESS_TOKEN_TTL_MINUTES = 2 * 60;
+const REFRESH_TOKEN_TTL_MINUTES = 7 * 24 * 60;
+
 type SessionIndex = {
   refreshToken: string;
   session: SessionRecord;
@@ -19,7 +22,8 @@ export class MemorySessionStore implements SessionStore {
     const session: SessionRecord = {
       accessToken: createToken('atk'),
       createdAt: new Date().toISOString(),
-      expiresAt: formatExpiryDate(24 * 60),
+      expiresAt: formatExpiryDate(ACCESS_TOKEN_TTL_MINUTES),
+      refreshExpiresAt: formatExpiryDate(REFRESH_TOKEN_TTL_MINUTES),
       refreshToken: createToken('rtk'),
       user,
     };
@@ -35,11 +39,27 @@ export class MemorySessionStore implements SessionStore {
   }
 
   findByAccessToken(accessToken: string): SessionRecord | null {
-    return this.accessTokenMap.get(accessToken)?.session ?? null;
+    const current = this.accessTokenMap.get(accessToken);
+    if (!current) {
+      return null;
+    }
+    if (this.isExpired(current.session.expiresAt)) {
+      this.revokeByAccessToken(accessToken);
+      return null;
+    }
+    return current.session;
   }
 
   findByRefreshToken(refreshToken: string): SessionRecord | null {
-    return this.refreshTokenMap.get(refreshToken)?.session ?? null;
+    const current = this.refreshTokenMap.get(refreshToken);
+    if (!current) {
+      return null;
+    }
+    if (this.isExpired(current.session.refreshExpiresAt)) {
+      this.revokeByRefreshToken(refreshToken);
+      return null;
+    }
+    return current.session;
   }
 
   revokeByAccessToken(accessToken: string): void {
@@ -70,5 +90,9 @@ export class MemorySessionStore implements SessionStore {
 
     this.revokeByRefreshToken(refreshToken);
     return this.createSession(current.user);
+  }
+
+  private isExpired(value: string): boolean {
+    return !Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now();
   }
 }

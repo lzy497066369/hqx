@@ -3,33 +3,53 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Request } from 'express';
 
 import { CurrentUser } from '../../common/interfaces/current-user.interface';
+import type { PortalType } from '../../common/types/portal-type';
+import {
+  buildUploadPublicUrl,
+  normalizeStoredUploadPath,
+} from '../../common/utils/upload.util';
+import { hashPassword, verifyPassword } from '../../common/utils/password.util';
 import { UserEntity } from '../../infrastructure/database/entities/user.entity';
 import { UserRepository } from '../../infrastructure/database/repositories/user.repository';
+import { AuthService } from '../auth/auth.service';
 import { UpdatePasswordDto, UpdateProfileDto } from './dto';
 
 export type UserProfile = CurrentUser & {
+  avatar: null | string;
   introduction: string | null;
+  userId: number;
 };
 
 @Injectable()
 export class UserService {
-  constructor(private readonly userRepository: UserRepository) {}
+  constructor(
+    private readonly userRepository: UserRepository,
+    private readonly authService: AuthService,
+  ) {}
 
-  async getProfile(userId: number): Promise<UserProfile> {
-    return this.toProfile(await this.findUser(userId));
+  async getProfile(
+    userId: number,
+    portal?: PortalType,
+    request?: Request,
+  ): Promise<UserProfile> {
+    return this.toProfile(await this.findUser(userId), portal, request);
   }
 
   async updateProfile(
     userId: number,
     input: UpdateProfileDto,
+    portal?: PortalType,
+    request?: Request,
   ): Promise<UserProfile> {
     const user = await this.findUser(userId);
 
     if (input.realName !== undefined) {
       user.realName = input.realName.trim();
     }
+
     if (input.username !== undefined) {
       const username = input.username.trim();
       if (username && username !== user.username) {
@@ -40,17 +60,38 @@ export class UserService {
       }
       user.username = username;
     }
+
     if (input.phone !== undefined) {
-      user.phone = this.toNullableString(input.phone);
+      const phone = this.toNullableString(input.phone);
+      if (phone && phone !== user.phone) {
+        const exists = await this.userRepository.findByPhone(phone);
+        if (exists && String(exists.id) !== String(user.id)) {
+          throw new BadRequestException('phone already exists');
+        }
+      }
+      user.phone = phone;
     }
+
     if (input.email !== undefined) {
-      user.email = this.toNullableString(input.email);
+      const email = this.toNullableString(input.email);
+      if (email && email !== user.email) {
+        const exists = await this.userRepository.findByEmail(email);
+        if (exists && String(exists.id) !== String(user.id)) {
+          throw new BadRequestException('email already exists');
+        }
+      }
+      user.email = email;
     }
+
+    if (input.avatar !== undefined) {
+      user.avatarPath = normalizeStoredUploadPath(input.avatar);
+    }
+
     if (input.introduction !== undefined) {
       user.remark = this.toNullableString(input.introduction);
     }
 
-    return this.toProfile(await this.userRepository.save(user));
+    return this.toProfile(await this.userRepository.save(user), portal, request);
   }
 
   async updatePassword(
@@ -62,11 +103,11 @@ export class UserService {
     if (!input.oldPassword?.trim() || !input.newPassword?.trim()) {
       throw new BadRequestException('password cannot be empty');
     }
-    if (user.password !== input.oldPassword.trim()) {
+    if (!(await verifyPassword(input.oldPassword.trim(), user.password))) {
       throw new BadRequestException('old password is incorrect');
     }
 
-    user.password = input.newPassword.trim();
+    user.password = await hashPassword(input.newPassword.trim());
     await this.userRepository.save(user);
   }
 
@@ -78,30 +119,34 @@ export class UserService {
     return user;
   }
 
-  private toProfile(user: UserEntity): UserProfile {
-    const roleNames =
-      user.userRoles
-        ?.map((item) => item.role?.name)
-        .filter((item): item is string => Boolean(item)) ?? [];
+  private async toProfile(
+    user: UserEntity,
+    portal?: PortalType,
+    request?: Request,
+  ): Promise<UserProfile> {
+    const access = await this.authService.resolvePortalAccess(
+      user,
+      portal ?? user.portalType,
+    );
 
     return {
+      avatar: buildUploadPublicUrl(user.avatarPath, request),
       email: user.email,
-      homePath: user.homePath ?? undefined,
+      homePath: access.homePath,
       id: Number(user.id),
       introduction: user.remark ?? null,
-      permissions: [],
+      permissions: access.permissions,
       phone: user.phone,
+      portal,
       realName: user.realName,
-      roleNames,
-      roles:
-        user.userRoles
-          ?.map((item) => item.role?.code)
-          .filter((item): item is string => Boolean(item)) ?? [],
+      roleNames: access.roleNames,
+      roles: access.roles,
+      userId: Number(user.id),
       username: user.username,
     };
   }
 
-  private toNullableString(value?: string | null): string | null {
+  private toNullableString(value?: null | string): string | null {
     if (value === undefined || value === null) {
       return null;
     }

@@ -10,6 +10,18 @@ PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
+SET @has_avatar_path := (
+  SELECT COUNT(*)
+  FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'sys_user'
+    AND COLUMN_NAME = 'avatar_path'
+);
+SET @sql := IF(@has_avatar_path = 0, 'ALTER TABLE `sys_user` ADD COLUMN `avatar_path` VARCHAR(500) DEFAULT NULL AFTER `home_path`', 'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
 SET @has_email := (
   SELECT COUNT(*)
   FROM information_schema.COLUMNS

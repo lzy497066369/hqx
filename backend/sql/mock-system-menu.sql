@@ -22,9 +22,9 @@ INSERT INTO `sys_menu` (
 SELECT
   NULL,
   'Dashboard',
-  '/dashboard',
+  '/Dashboard',
   NULL,
-  '/dashboard/workspace',
+  '/Dashboard/Workspace',
   'catalog',
   'lucide:layout-dashboard',
   'page.dashboard.title',
@@ -88,7 +88,7 @@ INSERT INTO `sys_menu` (
 SELECT
   parent.`id`,
   'Workspace',
-  'workspace',
+  '/Dashboard/Workspace',
   'dashboard/workspace/index',
   NULL,
   'menu',
@@ -123,7 +123,7 @@ INSERT INTO `sys_menu` (
 SELECT
   parent.`id`,
   'Analytics',
-  'analytics',
+  '/Dashboard/Analytics',
   'dashboard/analytics/index',
   NULL,
   'menu',
@@ -278,4 +278,142 @@ FROM `sys_menu` parent
 WHERE parent.`name` = 'System'
   AND NOT EXISTS (
     SELECT 1 FROM `sys_menu` WHERE `name` = 'SystemDept'
+  );
+
+INSERT INTO `sys_menu` (
+  `parent_id`,
+  `name`,
+  `path`,
+  `component`,
+  `redirect_path`,
+  `menu_type`,
+  `icon`,
+  `title`,
+  `order_num`,
+  `status`,
+  `auth_code`,
+  `created_at`,
+  `updated_at`
+)
+SELECT
+  NULL,
+  'Enterprise',
+  '/enterprise',
+  NULL,
+  '/enterprise/profile',
+  'catalog',
+  'mdi:domain',
+  'system.enterprise.title',
+  3,
+  1,
+  'Enterprise:Profile:List',
+  NOW(),
+  NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM `sys_menu` WHERE `name` = 'Enterprise'
+);
+
+INSERT INTO `sys_menu` (
+  `parent_id`,
+  `name`,
+  `path`,
+  `component`,
+  `redirect_path`,
+  `menu_type`,
+  `icon`,
+  `title`,
+  `order_num`,
+  `status`,
+  `auth_code`,
+  `created_at`,
+  `updated_at`
+)
+SELECT
+  parent.`id`,
+  'EnterpriseProfile',
+  'profile',
+  'enterprise/profile/list',
+  NULL,
+  'menu',
+  'mdi:office-building',
+  'system.enterprise.profile.name',
+  1,
+  1,
+  'Enterprise:Profile:List',
+  NOW(),
+  NOW()
+FROM `sys_menu` parent
+WHERE parent.`name` = 'Enterprise'
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_menu` WHERE `name` = 'EnterpriseProfile'
+  );
+
+INSERT INTO `sys_menu` (
+  `parent_id`,
+  `name`,
+  `path`,
+  `component`,
+  `redirect_path`,
+  `menu_type`,
+  `icon`,
+  `title`,
+  `order_num`,
+  `status`,
+  `auth_code`,
+  `created_at`,
+  `updated_at`
+)
+SELECT
+  parent.`id`,
+  'EnterpriseOwner',
+  'owner',
+  'enterprise/owner/list',
+  NULL,
+  'menu',
+  'mdi:account-tie',
+  'system.enterprise.owner.name',
+  2,
+  1,
+  'Enterprise:Owner:List',
+  NOW(),
+  NOW()
+FROM `sys_menu` parent
+WHERE parent.`name` = 'Enterprise'
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_menu` WHERE `name` = 'EnterpriseOwner'
+  );
+
+INSERT INTO `sys_menu` (
+  `parent_id`,
+  `name`,
+  `path`,
+  `component`,
+  `redirect_path`,
+  `menu_type`,
+  `icon`,
+  `title`,
+  `order_num`,
+  `status`,
+  `auth_code`,
+  `created_at`,
+  `updated_at`
+)
+SELECT
+  parent.`id`,
+  'EnterpriseUser',
+  'user',
+  'enterprise/user/list',
+  NULL,
+  'menu',
+  'mdi:account',
+  'system.enterprise.user.name',
+  3,
+  1,
+  'Enterprise:User:List',
+  NOW(),
+  NOW()
+FROM `sys_menu` parent
+WHERE parent.`name` = 'Enterprise'
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_menu` WHERE `name` = 'EnterpriseUser'
   );

@@ -1,0 +1,119 @@
+- generic [ref=e4]:
+  - generic [ref=e404]:
+    - complementary [ref=e405]:
+      - generic [ref=e406]:
+        - link "统一身份与访问管理中心 统一身份与访问管理中心" [ref=e412] [cursor=pointer]:
+          - /url: javascript:void 0
+          - img "统一身份与访问管理中心" [ref=e415]
+          - generic [ref=e416]: 统一身份与访问管理中心
+        - menu [ref=e419]:
+          - listitem [ref=e420]:
+            - generic [ref=e421] [cursor=pointer]: 统一身份与访问管理
+            - list [ref=e429]:
+              - menuitem "概览" [ref=e430] [cursor=pointer]
+              - menuitem "用户管理" [ref=e439] [cursor=pointer]
+              - menuitem "应用管理" [ref=e446] [cursor=pointer]
+              - menuitem "角色与权限" [ref=e453] [cursor=pointer]
+              - menuitem "菜单管理" [ref=e460] [cursor=pointer]
+              - menuitem "公司与负责人" [ref=e465] [cursor=pointer]
+              - menuitem "部门与组织架构" [ref=e473] [cursor=pointer]
+              - menuitem "审计日志" [ref=e482] [cursor=pointer]
+    - generic [ref=e495]:
+      - generic [ref=e496]:
+        - banner [ref=e497]:
+          - button [ref=e498] [cursor=pointer]
+          - button [ref=e501] [cursor=pointer]
+          - navigation "breadcrumb" [ref=e506]:
+            - list [ref=e507]:
+              - listitem [ref=e508]:
+                - link [ref=e509] [cursor=pointer]:
+                  - /url: javascript:void 0
+                - listitem [ref=e515]
+              - listitem [ref=e677]:
+                - link [disabled] [ref=e678]
+          - generic [ref=e528]:
+            - generic [ref=e530] [cursor=pointer]:
+              - generic [ref=e534]: 搜索
+              - generic [ref=e535]: Ctrl K
+            - button [ref=e537] [cursor=pointer]
+            - button "light" [ref=e542] [cursor=pointer]
+            - button [ref=e551] [cursor=pointer]
+            - button [ref=e557] [cursor=pointer]
+            - button [ref=e560] [cursor=pointer]
+            - button "理员" [ref=e566] [cursor=pointer]
+        - generic [ref=e573]:
+          - generic [ref=e578]:
+            - generic [ref=e579] [cursor=pointer]: 概览
+            - generic [ref=e686] [cursor=pointer]: 应用管理
+          - button [ref=e598] [cursor=pointer]
+      - main [ref=e616]:
+        - generic [ref=e708]:
+          - generic [ref=e709]:
+            - generic [ref=e710]:
+              - heading "应用管理" [level=1] [ref=e711]
+              - paragraph [ref=e712]: 登记接入 IAM 的业务系统及其统一登录客户端。
+            - generic [ref=e713]:
+              - button "刷新" [ref=e714] [cursor=pointer]
+              - button "新建应用" [ref=e720] [cursor=pointer]
+          - table [ref=e729]:
+            - rowgroup [ref=e738]:
+              - row [ref=e739]:
+                - columnheader "Company source" [ref=e740]
+                - columnheader "应用名称" [ref=e741]
+                - columnheader "应用编码" [ref=e742]
+                - columnheader "类型" [ref=e743]
+                - columnheader "门户" [ref=e744]
+                - columnheader "状态" [ref=e745]
+                - columnheader "操作" [ref=e746]
+            - rowgroup [ref=e747]:
+              - row [ref=e748]:
+                - cell [ref=e749]
+                - cell "All scope app" [ref=e750]
+                - cell "all_scope_1784098604258105" [ref=e751]
+                - cell "web" [ref=e752]
+                - cell "admin" [ref=e753]
+                - cell "启用" [ref=e754]
+                - cell [ref=e756]:
+                  - button "OAuth 客户端" [ref=e757] [cursor=pointer]
+                  - button "编辑" [ref=e759] [cursor=pointer]
+              - row [ref=e761]:
+                - cell [ref=e762]
+                - cell "All scope app" [ref=e763]
+                - cell "all_scope_1784098562409875" [ref=e764]
+                - cell "web" [ref=e765]
+                - cell "admin" [ref=e766]
+                - cell "启用" [ref=e767]
+                - cell [ref=e769]:
+                  - button "OAuth 客户端" [ref=e770] [cursor=pointer]
+                  - button "编辑" [ref=e772] [cursor=pointer]
+              - row [ref=e774]:
+                - cell [ref=e775]
+                - cell "IAM Administration" [ref=e776]
+                - cell "iam_admin" [ref=e777]
+                - cell "web" [ref=e778]
+                - cell "admin" [ref=e779]
+                - cell "启用" [ref=e780]
+                - cell [ref=e782]:
+                  - button "OAuth 客户端" [ref=e783] [cursor=pointer]
+                  - button "编辑" [ref=e785] [cursor=pointer]
+              - row [ref=e787]:
+                - cell "hqx_kjqb" [ref=e788]
+                - cell "科创企服客户端" [ref=e789]
+                - cell "kjqb_client" [ref=e790]
+                - cell "web" [ref=e791]
+                - cell "client" [ref=e792]
+                - cell "启用" [ref=e793]
+                - cell [ref=e795]:
+                  - button "OAuth 客户端" [ref=e796] [cursor=pointer]
+                  - button "编辑" [ref=e798] [cursor=pointer]
+              - row [ref=e800]:
+                - cell "hqx_kjqb" [ref=e801]
+                - cell "科创企服管理端" [ref=e802]
+                - cell "kjqb_admin" [ref=e803]
+                - cell "web" [ref=e804]
+                - cell "admin" [ref=e805]
+                - cell "启用" [ref=e806]
+                - cell [ref=e808]:
+                  - button "OAuth 客户端" [ref=e809] [cursor=pointer]
+                  - button "编辑" [active] [ref=e811] [cursor=pointer]
+  - generic: "* *"

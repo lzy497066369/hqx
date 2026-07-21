@@ -1,0 +1,196 @@
+- generic [ref=f1e7]:
+  - complementary [ref=f1e8]:
+    - generic [ref=f1e9]:
+      - img [ref=f1e11] [cursor=pointer]
+      - link "慧企星后台管理系统 慧企星后台管理系统" [ref=f1e15] [cursor=pointer]:
+        - /url: javascript:void 0
+        - img "慧企星后台管理系统" [ref=f1e18]
+        - generic [ref=f1e19]: 慧企星后台管理系统
+      - menu [ref=f1e22]:
+        - listitem [ref=f1e23]:
+          - generic [ref=f1e24] [cursor=pointer]:
+            - img [ref=f1e25]
+            - generic [ref=f1e31]: 概览
+            - img [ref=f1e32]
+        - listitem [ref=f1e34]:
+          - generic [ref=f1e35] [cursor=pointer]:
+            - img [ref=f1e36]
+            - generic [ref=f1e38]: 企业管理
+            - img [ref=f1e39]
+        - listitem [ref=f1e41]:
+          - generic [ref=f1e42] [cursor=pointer]:
+            - img [ref=f1e43]
+            - generic [ref=f1e45]: 政策管理
+            - img [ref=f1e46]
+        - listitem [ref=f1e48]:
+          - generic [ref=f1e49] [cursor=pointer]:
+            - img [ref=f1e50]
+            - generic [ref=f1e52]: 系统管理
+            - img [ref=f1e53]
+          - list [ref=f1e55]:
+            - menuitem "用户管理" [ref=f1e56] [cursor=pointer]:
+              - generic [ref=f1e57]:
+                - img [ref=f1e58]
+                - generic [ref=f1e60]: 用户管理
+            - menuitem "角色管理" [ref=f1e61] [cursor=pointer]:
+              - generic [ref=f1e62]:
+                - img [ref=f1e63]
+                - generic [ref=f1e65]: 角色管理
+            - menuitem "菜单管理" [ref=f1e66] [cursor=pointer]:
+              - generic [ref=f1e67]:
+                - img [ref=f1e68]
+                - generic [ref=f1e70]: 菜单管理
+            - menuitem "部门管理" [ref=f1e71] [cursor=pointer]:
+              - generic [ref=f1e72]:
+                - img [ref=f1e73]
+                - generic [ref=f1e79]: 部门管理
+            - menuitem "操作日志" [ref=f1e80] [cursor=pointer]:
+              - generic [ref=f1e81]:
+                - img [ref=f1e82]
+                - generic [ref=f1e87]: 操作日志
+      - img [ref=f1e90] [cursor=pointer]
+  - generic [ref=f1e94]:
+    - generic [ref=f1e95]:
+      - banner [ref=f1e96]:
+        - button [ref=f1e97] [cursor=pointer]:
+          - img [ref=f1e98]
+        - button [ref=f1e100] [cursor=pointer]:
+          - img [ref=f1e101]
+        - navigation "breadcrumb" [ref=f1e105]:
+          - list [ref=f1e106]:
+            - listitem [ref=f1e107]:
+              - link "系统管理" [ref=f1e108] [cursor=pointer]:
+                - /url: javascript:void 0
+                - generic [ref=f1e109]:
+                  - img [ref=f1e110]
+                  - text: 系统管理
+              - listitem [ref=f1e112]:
+                - img [ref=f1e113]
+            - listitem [ref=f1e115]:
+              - link "菜单管理" [disabled] [ref=f1e116]:
+                - generic [ref=f1e117]:
+                  - img [ref=f1e118]
+                  - text: 菜单管理
+        - generic [ref=f1e121]:
+          - generic [ref=f1e123] [cursor=pointer]:
+            - img [ref=f1e124]
+            - generic [ref=f1e127]: 搜索
+            - generic [ref=f1e128]: Ctrl K
+          - button [ref=f1e130] [cursor=pointer]:
+            - img [ref=f1e131]
+          - button "light" [ref=f1e135] [cursor=pointer]:
+            - img [ref=f1e136]
+          - button [ref=f1e144] [cursor=pointer]:
+            - img [ref=f1e145]
+          - button [ref=f1e150] [cursor=pointer]:
+            - img [ref=f1e151]
+          - button [ref=f1e153] [cursor=pointer]:
+            - img [ref=f1e154]
+          - button [ref=f1e159] [cursor=pointer]:
+            - button [ref=f1e161]:
+              - img [ref=f1e163]
+          - button "理员" [ref=f1e166] [cursor=pointer]:
+            - generic [ref=f1e171]: 理员
+      - generic [ref=f1e173]:
+        - generic [ref=f1e181] [cursor=pointer]:
+          - generic [ref=f1e182]:
+            - img [ref=f1e184]
+            - img [ref=f1e186]
+          - generic [ref=f1e189]:
+            - img [ref=f1e190]
+            - generic [ref=f1e192]: 菜单管理
+        - generic [ref=f1e193]:
+          - button [ref=f1e194] [cursor=pointer]:
+            - img [ref=f1e196]
+          - img [ref=f1e202] [cursor=pointer]
+          - img [ref=f1e206] [cursor=pointer]
+    - main [ref=f1e212]:
+      - generic [ref=f1e215]:
+        - radiogroup "segmented control" [ref=f1e217]:
+          - generic [ref=f1e218]:
+            - generic [ref=f1e219] [cursor=pointer]:
+              - radio "后台端"
+              - generic "后台端" [ref=f1e220]
+            - generic [ref=f1e221] [cursor=pointer]:
+              - radio "客户端" [checked] [active]
+              - generic "客户端" [ref=f1e222]
+        - generic [ref=f1e226]:
+          - generic [ref=f1e228]:
+            - button "新增菜单" [ref=f1e232] [cursor=pointer]:
+              - img [ref=f1e233]
+              - generic [ref=f1e234]: 新增菜单
+            - generic [ref=f1e235]:
+              - button "" [ref=f1e236] [cursor=pointer]:
+                - generic [ref=f1e237]: 
+              - button "" [ref=f1e238] [cursor=pointer]:
+                - generic [ref=f1e239]: 
+              - button "" [ref=f1e240] [cursor=pointer]:
+                - generic [ref=f1e241]: 
+          - generic [ref=f1e247]:
+            - generic [ref=f1e248]:
+              - table [ref=f1e252]:
+                - rowgroup [ref=f1e263]:
+                  - row "类型 权限标识 图标 路由地址 页面组件 状态 排序" [ref=f1e264]:
+                    - columnheader "类型" [ref=f1e265]:
+                      - generic [ref=f1e268]: 类型
+                    - columnheader "权限标识" [ref=f1e270]:
+                      - generic [ref=f1e273]: 权限标识
+                    - columnheader "图标" [ref=f1e275]:
+                      - generic [ref=f1e278]: 图标
+                    - columnheader "路由地址" [ref=f1e280]:
+                      - generic [ref=f1e283]: 路由地址
+                    - columnheader "页面组件" [ref=f1e285]:
+                      - generic [ref=f1e288]: 页面组件
+                    - columnheader "状态" [ref=f1e290]:
+                      - generic [ref=f1e293]: 状态
+                    - columnheader "排序" [ref=f1e295]:
+                      - generic [ref=f1e298]: 排序
+              - table [ref=f1e303]:
+                - rowgroup [ref=f1e314]:
+                  - row "目录 AC_CLIENT_ROOT mdi:cellphone /client 已启用 100" [ref=f1e601]:
+                    - cell "目录" [ref=f1e602]:
+                      - generic [ref=f1e605]: 目录
+                    - cell "AC_CLIENT_ROOT" [ref=f1e606]:
+                      - generic [ref=f1e609]: AC_CLIENT_ROOT
+                    - cell "mdi:cellphone" [ref=f1e610]:
+                      - generic [ref=f1e613]: mdi:cellphone
+                    - cell "/client" [ref=f1e614]:
+                      - generic [ref=f1e617]: /client
+                    - cell [ref=f1e618]
+                    - cell "已启用" [ref=f1e622]:
+                      - generic [ref=f1e625]: 已启用
+                    - cell "100" [ref=f1e626]:
+                      - generic [ref=f1e629]: "100"
+            - generic:
+              - generic [ref=f1e431]:
+                - table [ref=f1e434]:
+                  - rowgroup [ref=f1e445]:
+                    - row "标题" [ref=f1e446]:
+                      - columnheader "标题" [ref=f1e447]:
+                        - generic [ref=f1e450]: 标题
+                - table [ref=f1e454]:
+                  - rowgroup [ref=f1e465]:
+                    - row " 客户端" [ref=f1e630]:
+                      - cell " 客户端" [ref=f1e631]:
+                        - generic [ref=f1e634]:
+                          - generic [ref=f1e636] [cursor=pointer]: 
+                          - generic [ref=f1e638]:
+                            - img [ref=f1e639]
+                            - generic [ref=f1e641]: 客户端
+              - generic [ref=f1e518]:
+                - table [ref=f1e521]:
+                  - rowgroup [ref=f1e532]:
+                    - row "操作" [ref=f1e533]:
+                      - columnheader "操作" [ref=f1e534]:
+                        - generic [ref=f1e537]: 操作
+                - table [ref=f1e541]:
+                  - rowgroup [ref=f1e552]:
+                    - row "新增 修改 删除" [ref=f1e642]:
+                      - cell "新增 修改 删除" [ref=f1e643]:
+                        - generic [ref=f1e646]:
+                          - button "新增" [ref=f1e647] [cursor=pointer]:
+                            - generic [ref=f1e648]: 新增
+                          - button "修改" [ref=f1e649] [cursor=pointer]:
+                            - generic [ref=f1e650]: 修改
+                          - button "删除" [ref=f1e651] [cursor=pointer]:
+                            - generic [ref=f1e652]: 删除

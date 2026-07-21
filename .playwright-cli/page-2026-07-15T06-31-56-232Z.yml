@@ -1,0 +1,121 @@
+- generic [ref=f2e4]:
+  - generic [ref=f2e7]:
+    - complementary [ref=f2e8]:
+      - generic [ref=f2e9]:
+        - link "统一身份与访问管理中心 统一身份与访问管理中心" [ref=f2e15] [cursor=pointer]:
+          - /url: javascript:void 0
+          - img "统一身份与访问管理中心" [ref=f2e18]
+          - generic [ref=f2e19]: 统一身份与访问管理中心
+        - menu [ref=f2e22]:
+          - listitem [ref=f2e23]:
+            - generic [ref=f2e24] [cursor=pointer]: 统一身份与访问管理
+            - list [ref=f2e32]:
+              - menuitem "概览" [ref=f2e33] [cursor=pointer]
+              - menuitem "用户管理" [ref=f2e42] [cursor=pointer]
+              - menuitem "应用管理" [ref=f2e49] [cursor=pointer]
+              - menuitem "角色与权限" [ref=f2e56] [cursor=pointer]
+              - menuitem "菜单管理" [ref=f2e63] [cursor=pointer]
+              - menuitem "公司与负责人" [ref=f2e68] [cursor=pointer]
+              - menuitem "部门与组织架构" [ref=f2e76] [cursor=pointer]
+              - menuitem "审计日志" [ref=f2e85] [cursor=pointer]
+    - generic [ref=f2e98]:
+      - generic [ref=f2e99]:
+        - banner [ref=f2e100]:
+          - button [ref=f2e101] [cursor=pointer]
+          - button [ref=f2e104] [cursor=pointer]
+          - navigation "breadcrumb" [ref=f2e109]:
+            - list [ref=f2e110]:
+              - listitem [ref=f2e111]:
+                - link [ref=f2e112] [cursor=pointer]:
+                  - /url: javascript:void 0
+                - listitem [ref=f2e118]
+              - listitem [ref=f2e121]:
+                - link [disabled] [ref=f2e122]
+          - generic [ref=f2e131]:
+            - generic [ref=f2e133] [cursor=pointer]:
+              - generic [ref=f2e137]: 搜索
+              - generic [ref=f2e138]: Ctrl K
+            - button [ref=f2e140] [cursor=pointer]
+            - button "light" [ref=f2e145] [cursor=pointer]
+            - button [ref=f2e154] [cursor=pointer]
+            - button [ref=f2e160] [cursor=pointer]
+            - button [ref=f2e163] [cursor=pointer]
+            - button "理员" [ref=f2e169] [cursor=pointer]
+        - generic [ref=f2e176]:
+          - generic [ref=f2e181]:
+            - generic [ref=f2e182] [cursor=pointer]: 概览
+            - generic [ref=f2e202] [cursor=pointer]: 部门与组织架构
+          - button [ref=f2e224] [cursor=pointer]
+      - main [ref=f2e242]:
+        - generic [ref=f2e247]:
+          - generic [ref=f2e248]:
+            - generic [ref=f2e249]:
+              - heading "部门与组织架构" [level=1] [ref=f2e250]
+              - paragraph [ref=f2e251]: 按公司维护部门层级、部门负责人和成员归属，业务系统通过 IAM 获取统一组织上下文。
+            - generic [ref=f2e252]:
+              - generic [ref=f2e253] [cursor=pointer]:
+                - generic "苏州鸱吻消防科技有限公司" [ref=f2e254]:
+                  - text: 苏州鸱吻消防科技有限公司
+                  - combobox [ref=f2e255]
+                - img "down" [ref=f2e257]
+              - button "刷新" [ref=f2e260] [cursor=pointer]
+              - button "新建部门" [ref=f2e266] [cursor=pointer]
+          - table [ref=f2e275]:
+            - rowgroup [ref=f2e284]:
+              - row [ref=f2e285]:
+                - columnheader "部门名称" [ref=f2e286]
+                - columnheader "部门编码" [ref=f2e287]
+                - columnheader "上级部门" [ref=f2e288]
+                - columnheader "部门负责人" [ref=f2e289]
+                - columnheader "成员数" [ref=f2e290]
+                - columnheader "状态" [ref=f2e291]
+                - columnheader "操作" [ref=f2e292]
+            - rowgroup [ref=f2e293]:
+              - row [ref=f2e294]:
+                - cell "暂无数据 暂无数据" [ref=f2e295]:
+                  - generic [ref=f2e296]:
+                    - img "暂无数据" [ref=f2e298]
+                    - generic [ref=f2e304]: 暂无数据
+  - dialog "新建部门" [ref=f2e306]:
+    - generic [ref=f2e308]:
+      - button "关闭" [ref=f2e309] [cursor=pointer]:
+        - img "close" [ref=f2e310]
+      - generic [ref=f2e313]: 新建部门
+    - generic [ref=f2e315]:
+      - generic [ref=f2e317]:
+        - generic "公司" [ref=f2e319]: "* 公司"
+        - generic [ref=f2e323] [cursor=pointer]:
+          - generic "苏州鸱吻消防科技有限公司" [ref=f2e324]:
+            - text: 苏州鸱吻消防科技有限公司
+            - combobox [ref=f2e325]
+          - img "down" [ref=f2e327]
+      - generic [ref=f2e330]:
+        - generic [ref=f2e332]:
+          - generic "部门编码" [ref=f2e334]: "* 部门编码"
+          - textbox [ref=f2e338]
+        - generic [ref=f2e340]:
+          - generic "部门名称" [ref=f2e342]: "* 部门名称"
+          - textbox [ref=f2e346]
+      - generic [ref=f2e348]:
+        - generic "上级部门" [ref=f2e350]
+        - generic [ref=f2e354] [cursor=pointer]:
+          - combobox [ref=f2e356]
+          - img "down" [ref=f2e358]
+      - generic [ref=f2e362]:
+        - generic "部门负责人" [ref=f2e364]
+        - generic [ref=f2e368]:
+          - combobox [ref=f2e370]
+          - img "down" [ref=f2e372]
+      - generic [ref=f2e376]:
+        - generic "排序" [ref=f2e378]
+        - generic [ref=f2e382]:
+          - spinbutton [ref=f2e383]: "0"
+          - generic:
+            - button "Increase Value" [ref=f2e384] [cursor=pointer]:
+              - img "up" [ref=f2e385]
+            - button "Decrease Value" [disabled] [ref=f2e388]:
+              - img "down" [ref=f2e389]
+      - generic [ref=f2e393]:
+        - generic "启用" [ref=f2e395]
+        - switch [checked] [ref=f2e399] [cursor=pointer]
+      - button "保 存" [ref=f2e402] [cursor=pointer]

@@ -1,18 +1,16 @@
 interface NotificationItem {
-  id: number | string;
+  actionText?: string;
   avatar: string;
   date: string;
+  id: number | string;
   isRead?: boolean;
-  message: string;
-  title: string;
-  /**
-   * 跳转链接，可以是路由路径或完整 URL
-   * @example '/dashboard' 或 'https://example.com'
-   */
+  level?: 'high' | 'low' | 'medium';
   link?: string;
+  message: string;
+  metaText?: string;
   query?: Record<string, any>;
   state?: Record<string, any>;
-  /** 业务字段 */
+  title: string;
   [key: string]: any;
 }
 

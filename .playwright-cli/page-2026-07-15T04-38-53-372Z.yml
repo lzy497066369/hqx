@@ -1,0 +1,49 @@
+- generic [active] [ref=f1e4]:
+  - generic [ref=f1e993]:
+    - generic [ref=f1e994]:
+      - generic [ref=f1e995]:
+        - generic [ref=f1e996]:
+          - generic:
+            - button [ref=f1e997] [cursor=pointer]
+            - button [ref=f1e1001] [cursor=pointer]
+            - button [ref=f1e1003] [cursor=pointer]
+            - button [ref=f1e1005] [cursor=pointer]
+            - button [ref=f1e1007] [cursor=pointer]
+            - button [ref=f1e1009] [cursor=pointer]
+            - button [ref=f1e1011] [cursor=pointer]
+          - button [ref=f1e1013] [cursor=pointer]
+        - button [ref=f1e1020] [cursor=pointer]
+      - button [ref=f1e1024] [cursor=pointer]
+      - button "light" [ref=f1e1030] [cursor=pointer]
+    - generic [ref=f1e1039]:
+      - img "统一身份与访问管理中心" [ref=f1e1040]
+      - paragraph [ref=f1e1041]: 统一身份与访问管理中心
+    - generic [ref=f1e1045]:
+      - img "87667-SVG8" [ref=f1e1046]
+      - generic [ref=f1e1350]: 慧企星-科创云一站式企业服务网站
+      - generic [ref=f1e1351]: 高效、专业的企业服务中心
+    - generic [ref=f1e1352]:
+      - generic [ref=f1e1353]:
+        - generic [ref=f1e1354]:
+          - heading "欢迎回来 👋🏻" [level=2] [ref=f1e1355]
+          - paragraph [ref=f1e1356]:
+            - generic [ref=f1e1357]: 请输入您的账号信息以开始管理您的项目
+        - generic [ref=f1e1359]:
+          - textbox "请输入账号" [ref=f1e1365]
+          - textbox "请输入密码" [ref=f1e1372]
+        - generic [ref=f1e1379]:
+          - generic [ref=f1e1381]:
+            - checkbox "记住账号" [ref=f1e1382] [cursor=pointer]
+            - generic [ref=f1e1383] [cursor=pointer]: 记住账号
+          - generic [ref=f1e1384] [cursor=pointer]: 忘记密码？
+        - button "login" [ref=f1e1385] [cursor=pointer]: 登录
+      - generic [ref=f1e1387]:
+        - link "浙ICP备20029391号-2" [ref=f1e1388] [cursor=pointer]:
+          - /url: https://beian.miit.gov.cn/
+        - text: Copyright © 2024
+        - link "慧企星-科创云" [ref=f1e1389] [cursor=pointer]:
+          - /url: javascript:void(0)
+  - alert [ref=f1e1390]:
+    - generic [ref=f1e1391]:
+      - img "close-circle" [ref=f1e1393]
+      - generic [ref=f1e1396]: 缺少访问令牌

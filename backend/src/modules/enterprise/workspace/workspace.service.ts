@@ -863,6 +863,25 @@ export class EnterpriseWorkspaceService {
     ]);
     const snapshot = this.parseSnapshot(declaration.snapshotJson);
     const schemeSnapshot = snapshot.scheme as Record<string, unknown> | undefined;
+    const policyFileIds = (declaration.policyFileIds ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    const currentMatchedScheme = !scheme && policyFileIds.length > 0
+      ? await this.regionPolicyFileRepo.find({
+          where: policyFileIds.map((id) => ({ id, status: 'published' })),
+        }).then((policies) =>
+          this.resolveWorkspaceScheme(
+            declaration.projectId,
+            policies.map((policy) => policy.regionId),
+            enterpriseId,
+          ),
+        )
+      : null;
+    const snapshotSchemeId =
+      typeof schemeSnapshot?.id === 'string' || typeof schemeSnapshot?.id === 'number'
+        ? String(schemeSnapshot.id)
+        : null;
     const fallbackConfiguration = {
       flow: {
         preset: null,
@@ -878,11 +897,13 @@ export class EnterpriseWorkspaceService {
         preset: null,
         rules: schemeSnapshot?.qualificationRules ?? {},
       },
-      scheme: {
-        id: String(schemeSnapshot?.id ?? declaration.schemeId ?? ''),
-        name: String(schemeSnapshot?.schemeName ?? declaration.projectName),
-        version: String(schemeSnapshot?.version ?? declaration.schemeVersion ?? ''),
-      },
+      scheme: snapshotSchemeId
+        ? {
+            id: snapshotSchemeId,
+            name: String(schemeSnapshot?.schemeName ?? ''),
+            version: String(schemeSnapshot?.version ?? declaration.schemeVersion ?? ''),
+          }
+        : null,
       score: {
         preset: null,
         rules: schemeSnapshot?.scoreRules ?? {},
@@ -965,6 +986,13 @@ export class EnterpriseWorkspaceService {
       : [];
     return {
       ...this.toDeclarationWorkspaceItem(declaration),
+      matchedScheme: currentMatchedScheme
+        ? {
+            id: String(currentMatchedScheme.id),
+            name: currentMatchedScheme.name,
+            version: currentMatchedScheme.version,
+          }
+        : null,
       missingMaterialCount: materialCheck.missingItems,
       configuration: {
         ...configuration,

@@ -682,11 +682,12 @@ type GaoxinExportReadinessIssue = {
 };
 
 type GaoxinExportReadinessResult = {
-  bookCompletionRate: number;
+  bookCompletionRate: null | number;
   canExport: boolean;
   declarationId: string;
   generatedAt: string;
-  gaoxinScore: number;
+  gaoxinScore: null | number;
+  hasGaoxinContent: boolean;
   issueCounts: Record<'error' | 'info' | 'warning', number>;
   issues: GaoxinExportReadinessIssue[];
   materialReadinessScore: number;
@@ -820,6 +821,7 @@ type ClientDeclarationDetail = ClientDeclarationItem & {
     id: string;
     qualificationStatus: 'eligible' | 'ineligible';
     regionId: null | string;
+    regionName: string;
     schemeName: string;
     version: string;
   };
@@ -12836,15 +12838,26 @@ export class ClientService {
   ): Promise<GaoxinExportReadinessResult> {
     const declaration = await this.requireClientDeclaration(userId, id);
     this.requireDeclarationCapability(declaration, 'exportPackage', '申报数据包导出');
-    const [materialReadiness, gaoxinScore, bookDraft] = await Promise.all([
-      this.getClientDeclarationMaterialReadiness(userId, id),
-      this.calculateGaoxinScore(declaration.enterpriseId),
-      this.getClientDeclarationGaoxinBookDraft(userId, id),
-    ]);
+    const scheme = this.parseJsonObject(declaration.snapshotJson).scheme as
+      | ResolvedDeclarationScheme
+      | undefined;
+    const hasGaoxinContent = this.normalizeDeclarationCapabilities(
+      scheme?.capabilities,
+    ).gaoxinScore;
+    const materialReadiness = await this.getClientDeclarationMaterialReadiness(
+      userId,
+      id,
+    );
+    const [gaoxinScore, bookDraft] = hasGaoxinContent
+      ? await Promise.all([
+          this.calculateGaoxinScore(declaration.enterpriseId),
+          this.getClientDeclarationGaoxinBookDraft(userId, id),
+        ])
+      : [null, null];
     const issues = [
       ...this.buildExportMaterialIssues(materialReadiness),
-      ...this.buildExportScoreIssues(gaoxinScore),
-      ...this.buildExportBookIssues(bookDraft),
+      ...(gaoxinScore ? this.buildExportScoreIssues(gaoxinScore) : []),
+      ...(bookDraft ? this.buildExportBookIssues(bookDraft) : []),
       ...this.buildExportEvidenceChainIssues(materialReadiness),
     ];
     const issueCounts = {
@@ -12853,7 +12866,7 @@ export class ClientService {
       warning: issues.filter((item) => item.level === 'warning').length,
     };
     const status =
-      issueCounts.error > 0 || gaoxinScore.riskLevel === 'high'
+      issueCounts.error > 0 || gaoxinScore?.riskLevel === 'high'
         ? 'high_risk'
         : issueCounts.warning > 0
           ? 'needs_completion'
@@ -12861,11 +12874,12 @@ export class ClientService {
     const canExport = status === 'ready';
 
     return {
-      bookCompletionRate: bookDraft.completionRate,
+      bookCompletionRate: bookDraft?.completionRate ?? null,
       canExport,
       declarationId: String(declaration.id),
       generatedAt: new Date().toISOString(),
-      gaoxinScore: gaoxinScore.totalScore,
+      gaoxinScore: gaoxinScore?.totalScore ?? null,
+      hasGaoxinContent,
       issueCounts,
       issues,
       materialReadinessScore: materialReadiness.readinessScore,
@@ -12874,7 +12888,9 @@ export class ClientService {
       riskLevel: status === 'ready' ? 'low' : status === 'needs_completion' ? 'medium' : 'high',
       status,
       summary: canExport
-        ? '当前申报书草稿、企业资料、附件和证据链已满足第一版导出准备要求。'
+        ? hasGaoxinContent
+          ? '当前申报书草稿、企业资料、附件和证据链已满足导出准备要求。'
+          : '当前企业资料、附件和材料清单已满足导出准备要求。'
         : `当前还有 ${issueCounts.error} 个阻断项、${issueCounts.warning} 个提醒项，建议补齐后再导出。`,
     };
   }
@@ -12886,13 +12902,16 @@ export class ClientService {
   ): Promise<void> {
     const declaration = await this.requireClientDeclaration(userId, id);
     this.requireDeclarationCapability(declaration, 'exportPackage', '申报数据包导出');
-    const [readiness, materialReadiness, gaoxinScore, bookDraft] =
-      await Promise.all([
-        this.getClientDeclarationGaoxinExportReadiness(userId, id),
-        this.getClientDeclarationMaterialReadiness(userId, id),
-        this.calculateGaoxinScore(declaration.enterpriseId),
-        this.getClientDeclarationGaoxinBookDraft(userId, id),
-      ]);
+    const [readiness, materialReadiness] = await Promise.all([
+      this.getClientDeclarationGaoxinExportReadiness(userId, id),
+      this.getClientDeclarationMaterialReadiness(userId, id),
+    ]);
+    const [gaoxinScore, bookDraft] = readiness.hasGaoxinContent
+      ? await Promise.all([
+          this.calculateGaoxinScore(declaration.enterpriseId),
+          this.getClientDeclarationGaoxinBookDraft(userId, id),
+        ])
+      : [null, null];
     const ExcelJS = this.requireExcelRuntime();
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'new-kjqb';
@@ -12900,8 +12919,8 @@ export class ClientService {
 
     this.appendGaoxinExportSummarySheet(workbook, readiness);
     this.appendGaoxinExportIssuesSheet(workbook, readiness.issues);
-    this.appendGaoxinExportBookSheet(workbook, bookDraft);
-    this.appendGaoxinExportScoreSheet(workbook, gaoxinScore);
+    if (bookDraft) this.appendGaoxinExportBookSheet(workbook, bookDraft);
+    if (gaoxinScore) this.appendGaoxinExportScoreSheet(workbook, gaoxinScore);
     this.appendGaoxinExportMaterialSheet(workbook, materialReadiness);
 
     const filename = `${declaration.projectName || '高企申报'}-申报数据包.xlsx`;
@@ -12926,19 +12945,24 @@ export class ClientService {
       { header: '项目', key: 'label', width: 24 },
       { header: '内容', key: 'value', width: 72 },
     ];
-    [
+    const rows = [
       ['申报项目', readiness.projectName],
       ['导出状态', readiness.status],
       ['是否可导出', readiness.canExport ? '是' : '否'],
       ['整体风险', readiness.riskLevel],
       ['材料准备度', `${readiness.materialReadinessScore}`],
-      ['草稿完整度', `${readiness.bookCompletionRate}`],
-      ['高企测算分', `${readiness.gaoxinScore}`],
       ['阻断项', `${readiness.issueCounts.error}`],
       ['提醒项', `${readiness.issueCounts.warning}`],
       ['检查时间', readiness.generatedAt],
       ['说明', readiness.summary],
-    ].forEach(([label, value]) => sheet.addRow({ label, value }));
+    ];
+    if (readiness.hasGaoxinContent) {
+      rows.splice(5, 0,
+        ['草稿完整度', `${readiness.bookCompletionRate}`],
+        ['高企测算分', `${readiness.gaoxinScore}`],
+      );
+    }
+    rows.forEach(([label, value]) => sheet.addRow({ label, value }));
     this.styleGaoxinExportSheet(sheet);
   }
 
@@ -16687,10 +16711,9 @@ ${body}
     const capabilities = value && typeof value === 'object' && !Array.isArray(value)
       ? value as Record<string, unknown>
       : {};
-    const gaoxinScore = capabilities.gaoxinScore === true;
     return {
-      exportPackage: gaoxinScore && capabilities.exportPackage === true,
-      gaoxinScore,
+      exportPackage: capabilities.exportPackage === true,
+      gaoxinScore: capabilities.gaoxinScore === true,
       score: capabilities.score !== false,
     };
   }
@@ -16874,15 +16897,19 @@ ${body}
       result.items.find((item) => item.id === String(declaration.projectId)),
     );
     const scheme = project?.scheme;
-    return scheme
-      ? {
-          id: scheme.id,
-          qualificationStatus: scheme.qualification.status,
-          regionId: scheme.regionId,
-          schemeName: scheme.schemeName,
-          version: scheme.version,
-        }
+    if (!scheme) return null;
+
+    const schemeRegion = scheme.regionId
+      ? await this.regionRepo.findOne({ where: { id: scheme.regionId } })
       : null;
+    return {
+      id: scheme.id,
+      qualificationStatus: scheme.qualification.status,
+      regionId: scheme.regionId,
+      regionName: schemeRegion?.name ?? '项目默认方案',
+      schemeName: scheme.schemeName,
+      version: scheme.version,
+    };
   }
 
   async getEnterpriseFlowNodeQualificationDetails(

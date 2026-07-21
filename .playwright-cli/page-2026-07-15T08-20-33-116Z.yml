@@ -1,0 +1,36 @@
+- generic [active] [ref=f3e1]:
+  - generic: 慧企星-科创云
+  - generic [ref=f3e4]:
+    - generic [ref=f3e5]:
+      - generic [ref=f3e6]:
+        - generic [ref=f3e7]:
+          - generic:
+            - button [ref=f3e8] [cursor=pointer]
+            - button [ref=f3e12] [cursor=pointer]
+            - button [ref=f3e14] [cursor=pointer]
+            - button [ref=f3e16] [cursor=pointer]
+            - button [ref=f3e18] [cursor=pointer]
+            - button [ref=f3e20] [cursor=pointer]
+            - button [ref=f3e22] [cursor=pointer]
+          - button [ref=f3e24] [cursor=pointer]
+        - button [ref=f3e31] [cursor=pointer]
+      - button [ref=f3e35] [cursor=pointer]
+      - button "light" [ref=f3e41] [cursor=pointer]
+    - generic [ref=f3e50]:
+      - img "慧企星-科创云" [ref=f3e51]
+      - paragraph [ref=f3e52]: 慧企星-科创云
+    - generic [ref=f3e56]:
+      - img "87667-SVG8" [ref=f3e57]
+      - generic [ref=f3e361]: 慧企星-科创云一站式企业服务网站
+      - generic [ref=f3e362]: 高效、专业的企业服务中心
+    - generic [ref=f3e363]:
+      - main [ref=f3e366]:
+        - alert [ref=f3e367]:
+          - img "close-circle" [ref=f3e369]
+          - generic [ref=f3e372]: "Failed to execute 'fetch' on 'Window': Illegal invocation"
+      - generic [ref=f3e375]:
+        - link "浙ICP备20029391号-2" [ref=f3e376] [cursor=pointer]:
+          - /url: https://beian.miit.gov.cn/
+        - text: Copyright © 2024
+        - link "慧企星-科创云" [ref=f3e377] [cursor=pointer]:
+          - /url: javascript:void(0)

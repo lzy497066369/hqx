@@ -1,0 +1,79 @@
+- generic [active] [ref=e4]:
+  - generic [ref=e404]:
+    - complementary [ref=e405]:
+      - generic [ref=e406]:
+        - link "统一身份与访问管理中心 统一身份与访问管理中心" [ref=e412] [cursor=pointer]:
+          - /url: javascript:void 0
+          - img "统一身份与访问管理中心" [ref=e415]
+          - generic [ref=e416]: 统一身份与访问管理中心
+        - menu [ref=e419]:
+          - listitem [ref=e420]:
+            - generic [ref=e421] [cursor=pointer]: 统一身份与访问管理
+            - list [ref=e429]:
+              - menuitem "概览" [ref=e430] [cursor=pointer]
+              - menuitem "用户管理" [ref=e439] [cursor=pointer]
+              - menuitem "应用管理" [ref=e446] [cursor=pointer]
+              - menuitem "角色与权限" [ref=e453] [cursor=pointer]
+              - menuitem "菜单管理" [ref=e460] [cursor=pointer]
+              - menuitem "公司与负责人" [ref=e465] [cursor=pointer]
+    - generic [ref=e479]:
+      - generic [ref=e480]:
+        - banner [ref=e481]:
+          - button [ref=e482] [cursor=pointer]
+          - button [ref=e485] [cursor=pointer]
+          - navigation "breadcrumb" [ref=e490]:
+            - list [ref=e491]:
+              - listitem [ref=e492]:
+                - link [ref=e493] [cursor=pointer]:
+                  - /url: javascript:void 0
+                - listitem [ref=e499]
+              - listitem [ref=e502]:
+                - link [disabled] [ref=e503]
+          - generic [ref=e512]:
+            - generic [ref=e514] [cursor=pointer]:
+              - generic [ref=e518]: 搜索
+              - generic [ref=e519]: Ctrl K
+            - button [ref=e521] [cursor=pointer]
+            - button "light" [ref=e526] [cursor=pointer]
+            - button [ref=e535] [cursor=pointer]
+            - button [ref=e541] [cursor=pointer]
+            - button [ref=e544] [cursor=pointer]
+            - button "理员" [ref=e550] [cursor=pointer]
+        - generic [ref=e557]:
+          - generic [ref=e558]: 概览
+          - button [ref=e582] [cursor=pointer]
+      - main [ref=e600]:
+        - main [ref=e605]:
+          - generic [ref=e606]:
+            - generic [ref=e607]:
+              - generic [ref=e608]: IAM / SSO
+              - heading "统一身份与访问管理中心" [level=1] [ref=e609]
+              - paragraph [ref=e610]: 统一管理多系统的登录、用户、角色权限、菜单以及公司数据范围。
+            - generic [ref=e611]: 第一阶段：基础登录联调
+          - region "管理域" [ref=e612]:
+            - generic [ref=e619]:
+              - heading "用户" [level=2] [ref=e620]
+              - paragraph [ref=e621]: 统一账号、状态和登录安全
+            - generic [ref=e628]:
+              - heading "应用" [level=2] [ref=e629]
+              - paragraph [ref=e630]: 接入系统、客户端和回调地址
+            - generic [ref=e637]:
+              - heading "访问控制" [level=2] [ref=e638]
+              - paragraph [ref=e639]: 角色、权限码和菜单资源
+            - generic [ref=e647]:
+              - heading "公司授权" [level=2] [ref=e648]
+              - paragraph [ref=e649]: 公司范围与负责人绑定
+          - generic [ref=e650]:
+            - heading "接入路线" [level=2] [ref=e651]
+            - list [ref=e652]:
+              - listitem [ref=e653]: 当前环境已建立 IAM 独立前后端与登录联调入口。
+              - listitem [ref=e654]: 下一阶段落地 iam_user、iam_app、iam_role、iam_permission、iam_menu 数据表。
+              - listitem [ref=e655]: 随后接入 OAuth2 Authorization Code + PKCE，让业务系统跳转到统一登录中心。
+  - alert [ref=e656]:
+    - generic [ref=e657]:
+      - img "check-circle" [ref=e659]
+      - generic [ref=e662]:
+        - generic [ref=e663]: 登录成功
+        - generic [ref=e664]: IAM 管理员
+    - button "Close" [ref=e665] [cursor=pointer]:
+      - img "Close" [ref=e666]

@@ -18,6 +18,8 @@
     "view": "查看{0}"
   },
   "actionMessage": {
+    "updateConfirm": "确定要将 {0} 更新为 {1} 吗？",
+    "updateTitle": "更新提示",
     "deleteConfirm": "确定删除 {0} 吗？",
     "deleting": "正在删除 {0} ...",
     "deleteSuccess": "{0} 删除成功",

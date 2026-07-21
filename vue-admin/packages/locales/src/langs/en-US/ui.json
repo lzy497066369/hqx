@@ -18,6 +18,8 @@
     "view": "View {0}"
   },
   "actionMessage": {
+    "updateConfirm": "Are you sure to update {0} to {1}?",
+    "updateTitle": "Update Notice",
     "deleteConfirm": "Are you sure to delete {0}?",
     "deleting": "Deleting {0} ...",
     "deleteSuccess": "{0} deleted successfully",

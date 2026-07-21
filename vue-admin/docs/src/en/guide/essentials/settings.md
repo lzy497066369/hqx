@@ -48,7 +48,7 @@ VITE_BASE=/
 VITE_GLOB_API_URL=/api
 
 # Whether to enable Nitro Mock service, true to enable, false to disable
-VITE_NITRO_MOCK=true
+VITE_NITRO_MOCK=false
 
 # Whether to open devtools, true to open, false to close
 VITE_DEVTOOLS=true
@@ -65,7 +65,7 @@ VITE_ARCHIVER=true
 VITE_BASE=/
 
 # API URL
-VITE_GLOB_API_URL=https://mock-napi.vben.pro/api
+VITE_GLOB_API_URL=http://localhost:3000
 
 # Whether to enable compression, can be set to none, brotli, gzip
 VITE_COMPRESS=gzip
@@ -93,7 +93,7 @@ When executing `pnpm build` in the root directory of the monorepo, a `dist/_app-
 
 ```ts
 window._VBEN_ADMIN_PRO_APP_CONF_ = {
-  VITE_GLOB_API_URL: 'https://mock-napi.vben.pro/api',
+  VITE_GLOB_API_URL: 'http://localhost:3000',
 };
 Object.freeze(window._VBEN_ADMIN_PRO_APP_CONF_);
 Object.defineProperty(window, '_VBEN_ADMIN_PRO_APP_CONF_', {
@@ -456,12 +456,12 @@ const defaultPreferences: Preferences = {
     wheelable: true,
   },
   theme: {
-    builtinType: 'default',
+    builtinType: 'sky-blue',
     colorDestructive: 'hsl(348 100% 61%)',
-    colorPrimary: 'hsl(212 100% 45%)',
+    colorPrimary: 'hsl(231 98% 65%)',
     colorSuccess: 'hsl(144 57% 58%)',
     colorWarning: 'hsl(42 84% 61%)',
-    mode: 'dark',
+    mode: 'auto',
     radius: '0.5',
     semiDarkHeader: false,
     semiDarkSidebar: false,
@@ -469,7 +469,7 @@ const defaultPreferences: Preferences = {
   transition: {
     enable: true,
     loading: true,
-    name: 'fade-slide',
+    name: 'fade',
     progress: true,
   },
   widget: {

@@ -1,0 +1,74 @@
+- generic [active] [ref=f1e4]:
+  - generic [ref=f1e404]:
+    - complementary [ref=f1e405]:
+      - generic [ref=f1e406]:
+        - link "统一身份与访问管理中心 统一身份与访问管理中心" [ref=f1e412] [cursor=pointer]:
+          - /url: javascript:void 0
+          - img "统一身份与访问管理中心" [ref=f1e415]
+          - generic [ref=f1e416]: 统一身份与访问管理中心
+        - menu [ref=f1e419]:
+          - listitem [ref=f1e420]:
+            - generic [ref=f1e421] [cursor=pointer]: 统一身份与访问管理
+            - list [ref=f1e429]:
+              - menuitem "概览" [ref=f1e430] [cursor=pointer]
+              - menuitem "用户管理" [ref=f1e439] [cursor=pointer]
+              - menuitem "应用管理" [ref=f1e446] [cursor=pointer]
+              - menuitem "角色与权限" [ref=f1e453] [cursor=pointer]
+              - menuitem "菜单管理" [ref=f1e460] [cursor=pointer]
+              - menuitem "公司与负责人" [ref=f1e465] [cursor=pointer]
+              - menuitem "审计日志" [ref=f1e473] [cursor=pointer]
+    - generic [ref=f1e486]:
+      - generic [ref=f1e487]:
+        - banner [ref=f1e488]:
+          - button [ref=f1e489] [cursor=pointer]
+          - button [ref=f1e492] [cursor=pointer]
+          - navigation "breadcrumb" [ref=f1e497]:
+            - list [ref=f1e498]:
+              - listitem [ref=f1e499]:
+                - link [ref=f1e500] [cursor=pointer]:
+                  - /url: javascript:void 0
+                - listitem [ref=f1e506]
+              - listitem [ref=f1e509]:
+                - link [disabled] [ref=f1e510]
+          - generic [ref=f1e519]:
+            - generic [ref=f1e521] [cursor=pointer]:
+              - generic [ref=f1e525]: 搜索
+              - generic [ref=f1e526]: Ctrl K
+            - button [ref=f1e528] [cursor=pointer]
+            - button "light" [ref=f1e533] [cursor=pointer]
+            - button [ref=f1e542] [cursor=pointer]
+            - button [ref=f1e548] [cursor=pointer]
+            - button [ref=f1e551] [cursor=pointer]
+            - button "理员" [ref=f1e557] [cursor=pointer]
+        - generic [ref=f1e564]:
+          - generic [ref=f1e565]: 概览
+          - button [ref=f1e589] [cursor=pointer]
+      - main [ref=f1e607]:
+        - main [ref=f1e612]:
+          - generic [ref=f1e613]:
+            - generic [ref=f1e614]:
+              - generic [ref=f1e615]: IAM / SSO
+              - heading "统一身份与访问管理中心" [level=1] [ref=f1e616]
+              - paragraph [ref=f1e617]: 为多个业务系统提供统一登录、用户、权限、菜单和公司数据范围。
+            - generic [ref=f1e618]: 本地服务已就绪
+          - region "IAM 核心能力" [ref=f1e619]:
+            - generic [ref=f1e624]:
+              - heading "统一认证" [level=2] [ref=f1e625]
+              - paragraph [ref=f1e626]: OAuth2 授权码 + PKCE、RS256 JWT/JWKS、刷新令牌轮换与统一注销。
+            - generic [ref=f1e633]:
+              - heading "应用授权" [level=2] [ref=f1e634]
+              - paragraph [ref=f1e635]: 按应用维护用户、角色、权限码、菜单和 OAuth Client，并支持停用而非删除。
+            - generic [ref=f1e643]:
+              - heading "公司范围" [level=2] [ref=f1e644]
+              - paragraph [ref=f1e645]: 维护公司摘要、负责人、成员、默认公司和应用级数据范围，变更可立即收回。
+            - generic [ref=f1e652]:
+              - heading "安全审计" [level=2] [ref=f1e653]
+              - paragraph [ref=f1e654]: 记录认证、SSO、令牌轮换与管理写操作，支持筛选、分页和敏感字段脱敏。
+  - alert [ref=f1e655]:
+    - generic [ref=f1e656]:
+      - img "check-circle" [ref=f1e658]
+      - generic [ref=f1e661]:
+        - generic [ref=f1e662]: 登录成功
+        - generic [ref=f1e663]: 系统管理员
+    - button "Close" [ref=f1e664] [cursor=pointer]:
+      - img "Close" [ref=f1e665]

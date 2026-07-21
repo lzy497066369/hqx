@@ -1,0 +1,50 @@
+- generic [ref=e404]:
+  - complementary [ref=e405]:
+    - generic [ref=e406]:
+      - link "统一身份与访问管理中心 统一身份与访问管理中心" [ref=e412] [cursor=pointer]:
+        - /url: javascript:void 0
+        - img "统一身份与访问管理中心" [ref=e415]
+        - generic [ref=e416]: 统一身份与访问管理中心
+      - menu [ref=e419]:
+        - listitem [ref=e420]:
+          - generic [ref=e421] [cursor=pointer]: 统一身份与访问管理
+          - list [ref=e429]:
+            - menuitem "概览" [ref=e430] [cursor=pointer]
+            - menuitem "用户管理" [ref=e439] [cursor=pointer]
+            - menuitem "应用管理" [ref=e446] [cursor=pointer]
+            - menuitem "角色与权限" [ref=e453] [cursor=pointer]
+            - menuitem "菜单管理" [ref=e460] [cursor=pointer]
+            - menuitem "公司与负责人" [active] [ref=e465] [cursor=pointer]
+  - generic [ref=e479]:
+    - generic [ref=e480]:
+      - banner [ref=e481]:
+        - button [ref=e482] [cursor=pointer]
+        - button [ref=e485] [cursor=pointer]
+        - navigation "breadcrumb" [ref=e490]:
+          - list [ref=e491]:
+            - listitem [ref=e492]:
+              - link [ref=e493] [cursor=pointer]:
+                - /url: javascript:void 0
+              - listitem [ref=e499]
+            - listitem [ref=e748]:
+              - link [disabled] [ref=e749]
+        - generic [ref=e512]:
+          - generic [ref=e514] [cursor=pointer]:
+            - generic [ref=e518]: 搜索
+            - generic [ref=e519]: Ctrl K
+          - button [ref=e521] [cursor=pointer]
+          - button "light" [ref=e526] [cursor=pointer]
+          - button [ref=e535] [cursor=pointer]
+          - button [ref=e541] [cursor=pointer]
+          - button [ref=e544] [cursor=pointer]
+          - button "理员" [ref=e550] [cursor=pointer]
+      - generic [ref=e557]:
+        - generic [ref=e562]:
+          - generic [ref=e563] [cursor=pointer]: 概览
+          - generic [ref=e678] [cursor=pointer]: 应用管理
+          - generic [ref=e757] [cursor=pointer]: 公司与负责人
+        - button [ref=e582] [cursor=pointer]
+    - main [ref=e600]:
+      - generic [ref=e781]:
+        - img "暂无数据" [ref=e783]
+        - generic [ref=e794]: 公司与负责人将随 IAM 数据模型落地后接入

@@ -1,0 +1,72 @@
+- generic [active] [ref=f2e1]:
+  - generic: 慧企星-科创云
+  - generic [ref=f2e4]:
+    - complementary [ref=f2e5]:
+      - generic [ref=f2e6]:
+        - link "慧企星-科创云 慧企星-科创云" [ref=f2e12] [cursor=pointer]:
+          - /url: javascript:void 0
+          - img "慧企星-科创云" [ref=f2e15]
+          - generic [ref=f2e16]: 慧企星-科创云
+        - menu [ref=f2e19]:
+          - listitem [ref=f2e20]:
+            - generic [ref=f2e21] [cursor=pointer]: 工作台
+            - list [ref=f2e26]:
+              - menuitem "工作台" [ref=f2e27] [cursor=pointer]
+              - menuitem "数据看板" [ref=f2e31] [cursor=pointer]
+              - menuitem "待办事项" [ref=f2e35] [cursor=pointer]
+          - listitem [ref=f2e39]:
+            - generic [ref=f2e40] [cursor=pointer]: 企业资料
+          - listitem [ref=f2e45]:
+            - generic [ref=f2e46] [cursor=pointer]: 政策中心
+          - listitem [ref=f2e51]:
+            - generic [ref=f2e52] [cursor=pointer]: 申报项目
+          - listitem [ref=f2e57]:
+            - generic [ref=f2e58] [cursor=pointer]: 企业设置
+    - generic [ref=f2e69]:
+      - generic [ref=f2e70]:
+        - banner [ref=f2e71]:
+          - button [ref=f2e72] [cursor=pointer]
+          - button [ref=f2e75] [cursor=pointer]
+          - navigation "breadcrumb" [ref=f2e80]:
+            - list [ref=f2e81]:
+              - listitem [ref=f2e82]:
+                - link [ref=f2e83] [cursor=pointer]:
+                  - /url: javascript:void 0
+                - listitem [ref=f2e86]
+              - listitem [ref=f2e89]:
+                - link [disabled] [ref=f2e90]
+          - generic [ref=f2e94]:
+            - generic [ref=f2e96] [cursor=pointer]:
+              - generic [ref=f2e100]: 搜索
+              - generic [ref=f2e101]: Ctrl K
+            - button [ref=f2e103] [cursor=pointer]
+            - button "light" [ref=f2e108] [cursor=pointer]
+            - button [ref=f2e117] [cursor=pointer]
+            - button [ref=f2e123] [cursor=pointer]
+            - button [ref=f2e126] [cursor=pointer]
+            - button [ref=f2e132] [cursor=pointer]:
+              - button [ref=f2e134]
+            - button [ref=f2e138] [cursor=pointer]:
+              - button [ref=f2e140]
+            - button "ER" [ref=f2e144] [cursor=pointer]
+        - generic [ref=f2e151]:
+          - generic [ref=f2e152]: 工作台
+          - button [ref=f2e171] [cursor=pointer]
+      - main [ref=f2e189]:
+        - alert [ref=f2e195]:
+          - img "exclamation-circle" [ref=f2e197]
+          - generic [ref=f2e200]: 工作台数据加载失败
+  - generic:
+    - generic:
+      - alert [ref=f2e202]:
+        - generic [ref=f2e203]:
+          - img "loading" [ref=f2e205]
+          - generic [ref=f2e208]: 加载菜单中...
+      - alert [ref=f2e209]:
+        - generic [ref=f2e210]:
+          - img "close-circle" [ref=f2e212]
+          - generic [ref=f2e215]: 当前账号未绑定企业
+      - alert [ref=f2e216]:
+        - generic [ref=f2e217]:
+          - img "close-circle" [ref=f2e219]
+          - generic [ref=f2e222]: 当前账号未绑定企业

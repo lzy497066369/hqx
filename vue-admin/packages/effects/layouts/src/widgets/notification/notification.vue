@@ -15,16 +15,18 @@ import { useToggle } from '@vueuse/core';
 
 defineOptions({ name: 'NotificationPopup' });
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
-    /** 显示圆点 */
     dot?: boolean;
-    /** 消息列表 */
     notifications?: NotificationItem[];
+    summary?: string;
+    unreadCount?: number;
   }>(),
   {
     dot: false,
     notifications: () => [],
+    summary: '',
+    unreadCount: 0,
   },
 );
 
@@ -39,25 +41,43 @@ const emit = defineEmits<{
 
 const [open, toggle] = useToggle();
 
-const close = () => {
+function close() {
   open.value = false;
-};
+}
 
-const handleViewAll = () => {
+function handleViewAll() {
   emit('viewAll');
   close();
-};
+}
 
-const handleMakeAll = () => {
+function handleMakeAll() {
   emit('makeAll');
-};
+}
 
-const handleClear = () => {
+function handleClear() {
   emit('clear');
-};
+}
+
+function levelClass(level?: NotificationItem['level']) {
+  if (level === 'high') return 'notification-level notification-level--high';
+  if (level === 'medium') return 'notification-level notification-level--medium';
+  if (level === 'low') return 'notification-level notification-level--low';
+  return 'notification-level notification-level--default';
+}
+
+function levelLabel(level?: NotificationItem['level']) {
+  if (level === 'high') return '高优先级';
+  if (level === 'medium') return '中优先级';
+  if (level === 'low') return '低优先级';
+  return '提醒';
+}
 </script>
+
 <template>
-  <VbenPopover v-model:open="open" content-class="relative right-2 w-90 p-0">
+  <VbenPopover
+    v-model:open="open"
+    content-class="relative right-2 w-[26rem] max-w-[calc(100vw-2rem)] p-0"
+  >
     <template #trigger>
       <div class="mr-2 flex-center h-full" @click.stop="toggle()">
         <VbenIconButton class="bell-button relative text-foreground">
@@ -71,8 +91,13 @@ const handleClear = () => {
     </template>
 
     <div class="relative">
-      <div class="flex items-center justify-between p-4 py-3">
-        <div class="text-foreground">{{ $t('ui.widgets.notifications') }}</div>
+      <div class="flex items-center justify-between px-4 py-3">
+        <div class="flex items-center gap-2">
+          <div class="text-foreground">{{ $t('ui.widgets.notifications') }}</div>
+          <span v-if="unreadCount > 0" class="notification-count">
+            {{ unreadCount }} 未读
+          </span>
+        </div>
         <VbenIconButton
           :disabled="notifications.length <= 0"
           :tooltip="$t('ui.widgets.markAllAsRead')"
@@ -81,67 +106,93 @@ const handleClear = () => {
           <MailCheck class="size-4" />
         </VbenIconButton>
       </div>
-      <VbenScrollbar v-if="notifications.length > 0">
-        <ul class="flex! max-h-90 w-full flex-col">
-          <template v-for="item in notifications" :key="item.id ?? item.title">
-            <li
-              class="relative flex w-full cursor-pointer items-start gap-5 border-t border-border p-3 hover:bg-accent"
-              @click="emit('onClick', item)"
-            >
-              <slot name="content" :item="item">
-                <span
-                  v-if="!item.isRead"
-                  class="absolute top-2 right-2 size-2 rounded-sm bg-primary"
-                ></span>
 
-                <span
-                  class="relative flex size-10 shrink-0 overflow-hidden rounded-full"
-                >
-                  <img
-                    :src="item.avatar"
-                    class="aspect-square size-full object-cover"
-                  />
-                </span>
-                <div class="flex flex-col gap-1 leading-none">
-                  <p class="font-semibold">{{ item.title }}</p>
-                  <p class="my-1 line-clamp-2 text-xs text-muted-foreground">
-                    {{ item.message }}
-                  </p>
-                  <p class="line-clamp-2 text-xs text-muted-foreground">
-                    {{ item.date }}
-                  </p>
+      <div
+        v-if="summary || unreadCount > 0"
+        class="notification-summary"
+      >
+        <span>{{ summary || $t('ui.widgets.notifications') }}</span>
+      </div>
+
+      <VbenScrollbar v-if="notifications.length > 0">
+        <ul class="flex! max-h-90 w-full flex-col p-2">
+          <li
+            v-for="item in notifications"
+            :key="item.id ?? item.title"
+            class="notification-item"
+            @click="emit('onClick', item)"
+          >
+            <slot name="content" :item="item">
+              <span
+                v-if="!item.isRead"
+                class="absolute top-3 right-3 size-2 rounded-sm bg-primary"
+              ></span>
+
+              <span class="relative flex size-10 shrink-0 overflow-hidden rounded-full">
+                <img
+                  :src="item.avatar"
+                  class="aspect-square size-full object-cover"
+                />
+              </span>
+
+              <div class="notification-item__body">
+                <div class="notification-item__title-row">
+                  <p class="notification-item__title">{{ item.title }}</p>
+                  <span v-if="item.level" :class="levelClass(item.level)">
+                    {{ levelLabel(item.level) }}
+                  </span>
                 </div>
+
+                <p class="notification-item__message">
+                  {{ item.message }}
+                </p>
+
                 <div
-                  class="absolute top-1/2 right-3 flex -translate-y-1/2 flex-row gap-1"
+                  v-if="item.metaText || item.actionText"
+                  class="notification-item__meta-row"
                 >
-                  <slot name="action" :item="item">
-                    <slot name="action-prepend" :item="item"></slot>
-                    <VbenIconButton
-                      v-if="!item.isRead"
-                      size="xs"
-                      variant="ghost"
-                      class="h-6 px-2"
-                      :tooltip="$t('common.confirm')"
-                      @click.stop="emit('read', item)"
-                    >
-                      <CircleCheckBig class="size-4" />
-                    </VbenIconButton>
-                    <VbenIconButton
-                      v-if="item.isRead"
-                      size="xs"
-                      variant="ghost"
-                      class="h-6 px-2 text-destructive"
-                      :tooltip="$t('common.delete')"
-                      @click.stop="emit('remove', item)"
-                    >
-                      <CircleX class="size-4" />
-                    </VbenIconButton>
-                    <slot name="action-append" :item="item"></slot>
-                  </slot>
+                  <span v-if="item.metaText">{{ item.metaText }}</span>
+                  <span
+                    v-if="item.actionText"
+                    class="notification-item__action-text"
+                  >
+                    {{ item.actionText }}
+                  </span>
                 </div>
-              </slot>
-            </li>
-          </template>
+
+                <p v-if="item.date" class="notification-item__time">
+                  {{ item.date }}
+                </p>
+              </div>
+
+              <div class="notification-item__actions">
+                <slot name="action" :item="item">
+                  <slot name="action-prepend" :item="item"></slot>
+                  <VbenIconButton
+                    v-if="!item.isRead"
+                    size="xs"
+                    variant="ghost"
+                    class="h-6 px-2"
+                    :tooltip="$t('common.confirm')"
+                    @click.stop="emit('read', item)"
+                  >
+                    <CircleCheckBig class="size-4" />
+                  </VbenIconButton>
+                  <VbenIconButton
+                    v-else
+                    size="xs"
+                    variant="ghost"
+                    class="h-6 px-2 text-destructive"
+                    :tooltip="$t('common.delete')"
+                    @click.stop="emit('remove', item)"
+                  >
+                    <CircleX class="size-4" />
+                  </VbenIconButton>
+                  <slot name="action-append" :item="item"></slot>
+                </slot>
+              </div>
+            </slot>
+          </li>
         </ul>
       </VbenScrollbar>
 
@@ -151,9 +202,7 @@ const handleClear = () => {
         </div>
       </template>
 
-      <div
-        class="flex items-center justify-between border-t border-border px-4 py-3"
-      >
+      <div class="flex items-center justify-between border-t border-border px-4 py-3">
         <VbenButton
           :disabled="notifications.length <= 0"
           size="sm"
@@ -171,6 +220,124 @@ const handleClear = () => {
 </template>
 
 <style scoped>
+.notification-summary {
+  padding: 0 16px 12px;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+
+.notification-count {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #dbeafe;
+  border-radius: 999px;
+}
+
+.notification-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 48px 14px 14px;
+  cursor: pointer;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+}
+
+.notification-item + .notification-item {
+  margin-top: 8px;
+}
+
+.notification-item:hover {
+  background: hsl(var(--accent) / 0.45);
+}
+
+.notification-item__body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notification-item__title-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.notification-item__title {
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.notification-item__message {
+  font-size: 12px;
+  line-height: 1.55;
+  color: hsl(var(--muted-foreground));
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notification-item__meta-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+
+.notification-item__action-text {
+  color: #2563eb;
+}
+
+.notification-item__time {
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+
+.notification-item__actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.notification-level {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.notification-level--high {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.notification-level--medium {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.notification-level--low {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.notification-level--default {
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted));
+}
+
 :deep(.bell-button) {
   &:hover {
     svg {

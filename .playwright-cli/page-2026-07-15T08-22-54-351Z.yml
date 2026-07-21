@@ -1,0 +1,47 @@
+- generic [active] [ref=f2e1]:
+  - generic: 慧企星-科创云
+  - generic [ref=f2e4]:
+    - generic [ref=f2e5]:
+      - generic [ref=f2e6]:
+        - generic [ref=f2e7]:
+          - generic:
+            - button [ref=f2e8] [cursor=pointer]
+            - button [ref=f2e12] [cursor=pointer]
+            - button [ref=f2e14] [cursor=pointer]
+            - button [ref=f2e16] [cursor=pointer]
+            - button [ref=f2e18] [cursor=pointer]
+            - button [ref=f2e20] [cursor=pointer]
+            - button [ref=f2e22] [cursor=pointer]
+          - button [ref=f2e24] [cursor=pointer]
+        - button [ref=f2e31] [cursor=pointer]
+      - button [ref=f2e35] [cursor=pointer]
+      - button "light" [ref=f2e41] [cursor=pointer]
+    - generic [ref=f2e50]:
+      - img "慧企星-科创云" [ref=f2e51]
+      - paragraph [ref=f2e52]: 慧企星-科创云
+    - generic [ref=f2e56]:
+      - img "87667-SVG8" [ref=f2e57]
+      - generic [ref=f2e361]: 慧企星-科创云一站式企业服务网站
+      - generic [ref=f2e362]: 高效、专业的企业服务中心
+    - generic [ref=f2e363]:
+      - main [ref=f2e366]
+      - generic [ref=f2e375]:
+        - link "浙ICP备20029391号-2" [ref=f2e376] [cursor=pointer]:
+          - /url: https://beian.miit.gov.cn/
+        - text: Copyright © 2024
+        - link "慧企星-科创云" [ref=f2e377] [cursor=pointer]:
+          - /url: javascript:void(0)
+  - generic:
+    - generic:
+      - alert [ref=f2e378]:
+        - generic [ref=f2e379]:
+          - img "close-circle" [ref=f2e381]
+          - generic [ref=f2e384]: 访问令牌无效或已过期
+      - alert [ref=f2e385]:
+        - generic [ref=f2e386]:
+          - img "close-circle" [ref=f2e388]
+          - generic [ref=f2e391]: 访问令牌无效或已过期
+      - alert [ref=f2e392]:
+        - generic [ref=f2e393]:
+          - img "close-circle" [ref=f2e395]
+          - generic [ref=f2e398]: 访问令牌无效或已过期

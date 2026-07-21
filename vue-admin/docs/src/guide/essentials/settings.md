@@ -1,98 +1,99 @@
-# 配置
+# Configuration
 
-## 环境变量配置
+## Environment Variable Configuration
 
-项目的环境变量配置位于应用目录下的 `.env`、`.env.development`、`.env.production`。
+The project's environment variable configuration is located in the application directory under `.env`, `.env.development`, `.env.production`.
 
-规则与 [Vite Env Variables and Modes](https://vitejs.dev/guide/env-and-mode.html) 一致。格式如下：
+The rules are consistent with [Vite Env Variables and Modes](https://vitejs.dev/guide/env-and-mode.html). The format is as follows:
 
 ```bash
-.env                # 在所有的环境中被载入
-.env.local          # 在所有的环境中被载入，但会被 git 忽略
-.env.[mode]         # 只在指定的模式中被载入
-.env.[mode].local   # 只在指定的模式中被载入，但会被 git 忽略
+.env                # Loaded in all environments
+.env.local          # Loaded in all environments, but ignored by git
+.env.[mode]         # Only loaded in the specified mode
+.env.[mode].local   # Only loaded in the specified mode, but ignored by git
 ```
 
 ::: tip
 
-- 只有以 `VITE_` 开头的变量会被嵌入到客户端侧的包中，你可以在项目代码中这样访问它们：
+- Only variables starting with `VITE_` will be embedded into the client-side package. You can access them in the project code like this:
 
   ```ts
   console.log(import.meta.env.VITE_PROT);
   ```
 
-- 以 `VITE_GLOB_*` 开头的的变量，在打包的时候，会被加入 `_app-config-{version}-{hash}.js`配置文件当中.
+- Variables starting with `VITE_GLOB_*` will be added to the `_app-config-{version}-{hash}.js` configuration file during packaging.
 
 :::
 
-## 环境配置说明
+## Environment Configuration Description
 
 ::: code-group
 
 ```bash [.env]
-# 应用标题
+# Application title
 VITE_APP_TITLE=Vben Admin
 
-# 应用命名空间，用于缓存、store等功能的前缀，确保隔离
+# Application namespace, used as a prefix for caching, store, etc., to ensure isolation
 VITE_APP_NAMESPACE=vben-web-antd
 ```
 
 ```bash [.env.development]
-# 端口号
+# Port Number
 VITE_PORT=5555
 
-# 资源公共路径,需要以 / 开头和结尾
+# Public Path for Resources, must start and end with /
 VITE_BASE=/
 
-# 接口地址
+# API URL
 VITE_GLOB_API_URL=/api
 
-# 是否开启 Nitro Mock服务，true 为开启，false 为关闭
-VITE_NITRO_MOCK=true
+# Whether to enable Nitro Mock service, true to enable, false to disable
+VITE_NITRO_MOCK=false
 
-# 是否打开 devtools，true 为打开，false 为关闭
+# Whether to open devtools, true to open, false to close
 VITE_DEVTOOLS=true
 
-# 是否注入全局loading
+# Whether to inject global loading
 VITE_INJECT_APP_LOADING=true
 
+# Whether to generate after packaging dist.zip
+VITE_ARCHIVER=true
 ```
 
 ```bash [.env.production]
-# 资源公共路径,需要以 / 开头和结尾
+# Public Path for Resources, must start and end with /
 VITE_BASE=/
 
-# 接口地址
-VITE_GLOB_API_URL=https://mock-napi.vben.pro/api
+# API URL
+VITE_GLOB_API_URL=http://localhost:3000
 
-# 是否开启压缩，可以设置为 none, brotli, gzip
+# Whether to enable compression, can be set to none, brotli, gzip
 VITE_COMPRESS=gzip
 
-# 是否开启 PWA
+# Whether to enable PWA
 VITE_PWA=false
 
-# vue-router 的模式
+# vue-router mode
 VITE_ROUTER_HISTORY=hash
 
-# 是否注入全局loading
+# Whether to inject global loading
 VITE_INJECT_APP_LOADING=true
 
-# 打包后是否生成dist.zip
+# Whether to generate dist.zip after packaging
 VITE_ARCHIVER=true
-
 ```
 
 :::
 
-## 生产环境动态配置
+## Dynamic Configuration in Production Environment
 
-当在大仓根目录下，执行 `pnpm build`构建项目之后，会自动在对应的应用下生成 `dist/_app-config-{version}-{hash}.js`文件并插入 `index.html`。
+When executing `pnpm build` in the root directory of the monorepo, a `dist/_app-config-{version}-{hash}.js` file will be automatically generated in the corresponding application and inserted into `index.html`.
 
-`_app-config-{version}-{hash}.js` 是一个动态配置文件，可以在项目构建之后，根据不同的环境动态修改配置。内容如下：
+`_app-config-{version}-{hash}.js` is a dynamic configuration file that allows for modifications to the configuration dynamically based on different environments after the project has been built. The content is as follows:
 
 ```ts
 window._VBEN_ADMIN_PRO_APP_CONF_ = {
-  VITE_GLOB_API_URL: 'https://mock-napi.vben.pro/api',
+  VITE_GLOB_API_URL: 'http://localhost:3000',
 };
 Object.freeze(window._VBEN_ADMIN_PRO_APP_CONF_);
 Object.defineProperty(window, '_VBEN_ADMIN_PRO_APP_CONF_', {
@@ -101,29 +102,29 @@ Object.defineProperty(window, '_VBEN_ADMIN_PRO_APP_CONF_', {
 });
 ```
 
-### 作用
+### Purpose
 
-`_app-config-{version}-{hash}.js` 用于项目在打包后，需要动态修改配置的需求，如接口地址。不用重新进行打包，可在打包后修改 /`dist/_app-config-{version}-{hash}.js` 内的变量，刷新即可更新代码内的局部变量。这里使用`js`文件，是为了确保配置文件加载顺序保持在前面。
+`_app-config-{version}-{hash}.js` is used for projects that need to dynamically modify configurations after packaging, such as API endpoints. There's no need to repackage; you can simply modify the variables in `/dist/_app-config-{version}-{hash}.js` after packaging, and refresh to update the variables in the code. A `js` file is used to ensure that the configuration file is loaded early in the order.
 
-### 使用
+### Usage
 
-想要获取 `_app-config-{version}-{hash}.js` 内的变量，需要使用`@vben/hooks`提供的 `useAppConfig`方法。
+To access the variables inside `_app-config-{version}-{hash}.js`, you need to use the `useAppConfig` method provided by `@vben/hooks`.
 
 ```ts
 const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 ```
 
-### 新增
+### Adding New
 
-新增一个可动态修改的配置项，只需要按照如下步骤即可：
+To add a new dynamically modifiable configuration item, simply follow the steps below:
 
-- 首先在 `.env` 或者对应的开发环境配置文件内，新增需要可动态配置的变量，需要以 `VITE_GLOB_*` 开头的变量，如：
+- First, add the variable that needs to be dynamically configurable in the `.env` file or the corresponding development environment configuration file. The variable must start with `VITE_GLOB_*`, for example:
 
   ```bash
   VITE_GLOB_OTHER_API_URL=https://mock-napi.vben.pro/other-api
   ```
 
-- 在 `packages/types/global.d.ts`,新增对应的类型定义，如：
+- In `packages/types/global.d.ts`, add the corresponding type definition, such as:
 
   ```ts
   export interface VbenAdminProAppConfigRaw {
@@ -137,14 +138,14 @@ const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
   }
   ```
 
-- 在 `packages/effects/hooks/src/use-app-config.ts` 中，新增对应的配置项，如：
+- In `packages/effects/hooks/src/use-app-config.ts`, add the corresponding configuration item, such as:
 
   ```ts
   export function useAppConfig(
     env: Record<string, any>,
     isProduction: boolean,
   ): ApplicationConfig {
-    // 生产环境下，直接使用 window._VBEN_ADMIN_PRO_APP_CONF_ 全局变量
+    // In production environment, directly use the window._VBEN_ADMIN_PRO_APP_CONF_ global variable
     const config = isProduction
       ? window._VBEN_ADMIN_PRO_APP_CONF_
       : (env as VbenAdminProAppConfigRaw);
@@ -158,45 +159,45 @@ const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
   }
   ```
 
-到这里，就可以在项目内使用 `useAppConfig`方法获取到新增的配置项了。
+At this point, you can use the `useAppConfig` method within the project to access the newly added configuration item.
 
 ```ts
 const { otherApiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
 ```
 
-::: warning 注意
+::: warning Warning
 
-`useAppConfig`方法只能在应用内使用，不要耦合到包内部去使用。这里传入 `import.meta.env`和`import.meta.env.PROD`是为了避免这种情况，一个纯粹的包，应避免使用特定构建工具的变量。
+The `useAppConfig` method should only be used within the application and not be coupled with the internals of a package. The reason for passing `import.meta.env` and `import.meta.env.PROD` is to avoid such coupling. A pure package should avoid using variables specific to a particular build tool.
 
 :::
 
-## 偏好设置
+## Preferences
 
-项目提供了非常丰富的偏好设置，用于动态配置项目的各种功能：
+The project offers a wide range of preference settings for dynamically configuring various features of the project:
 
 ![](/guide/preferences.png)
 
-如果你找不到文档说明，可以尝试自己配置好以后，点击`复制偏好设置`，覆盖项目默认即可。配置文件位于应用目录下的`preferences.ts`，在这里，你可以覆盖框架默认的配置，实现自定义配置。
+If you cannot find documentation for a setting, you can try configuring it yourself and then click `Copy Preferences` to override the project defaults. The configuration file is located in the application directory under `preferences.ts`, where you can override the framework's default configurations to achieve custom settings.
 
 ```ts
 import { useAppConfig } from '@vben/hooks';
 import { defineOverridesPreferences } from '@vben/preferences';
 
 /**
- * @description 项目配置文件
- * 只需要覆盖项目中的一部分配置，不需要的配置不用覆盖，会自动使用默认配置
- * !!! 更改配置后请清空缓存，否则可能不生效
+ * @description Project configuration file
+ * Only a part of the configuration in the project needs to be covered, and unnecessary configurations do not need to be covered. The default configuration will be automatically used
+ * !!! Please clear the cache after changing the configuration, otherwise it may not take effect
  */
 export const overridesPreferences = defineOverridesPreferences({
   // overrides
 });
 ```
 
-### 扩展项目级偏好
+### Extend project-level preferences
 
-除了覆盖框架内置偏好外，还可以为每个应用追加一组“业务偏好”。配置后，偏好设置抽屉会新增一个独立标签页，并且这组数据会跟随当前应用的 `namespace` 一起存储，适合放租户模式、业务标题、默认分页条数等项目字段。
+In addition to overriding the built-in framework preferences, you can also add a set of business preferences for each application. After configuration, the preferences drawer will display an extra tab for the current app, and the data will be stored together with the app `namespace`. This is useful for project-specific fields such as tenant mode, business titles, or default page size.
 
-#### 1. 在应用的 `src/preferences.ts` 中定义扩展
+#### 1. Define the extension in `src/preferences.ts`
 
 ```ts
 import {
@@ -267,11 +268,11 @@ export const preferencesExtension =
   });
 ```
 
-- `tabLabel` 是标签名称，`title` 是该标签页标题；如果不传 `title`，会回退使用 `tabLabel`。
-- `fields` 目前支持 `input`、`number`、`select`、`switch` 四种组件。
-- `label`、`placeholder`、`tip`、`options[].label` 可以直接写 i18n key，偏好设置面板会自动调用 `$t` 渲染。
+- `tabLabel` is the tab label, and `title` is the panel title. If `title` is omitted, `tabLabel` is used as the fallback.
+- `fields` currently supports four component types: `input`, `number`, `select`, and `switch`.
+- `label`, `placeholder`, `tip`, and `options[].label` can be i18n keys directly. The preferences drawer resolves them with `$t` automatically.
 
-#### 2. 初始化偏好设置时传入 `extension`
+#### 2. Pass `extension` when initializing preferences
 
 ```ts
 import { initPreferences } from '@vben/preferences';
@@ -285,9 +286,9 @@ await initPreferences({
 });
 ```
 
-这里的 `namespace` 会同时隔离框架偏好和扩展偏好。因此同一浏览器中即使运行多个子项目，它们的业务偏好也不会互相污染。
+The same `namespace` isolates both framework preferences and extension preferences. So even if multiple subprojects run in the same browser, their business preferences remain independent.
 
-#### 3. 在业务页面中读取或更新扩展偏好
+#### 3. Read or update extension preferences in business pages
 
 ```ts
 import {
@@ -313,13 +314,13 @@ updateCustomPreferences<ProjectPreferencesExtension>({
 });
 ```
 
-- `getCustomPreferences` 返回当前应用扩展偏好的响应式对象，适合直接在页面中读取。
-- `usePreferences` 中的 `customPreferences` 和 `preferencesExtension` 适合在组合式逻辑里统一使用。
-- 调用 `resetPreferences()` 时，扩展偏好也会一起重置到默认值。
+- `getCustomPreferences` returns the reactive extension-preferences object for the current app.
+- `customPreferences` and `preferencesExtension` from `usePreferences` are convenient when composing reusable logic.
+- Calling `resetPreferences()` also resets extension preferences back to their default values.
 
-#### 4. 数字字段会自动校验 `min` / `max` / `step`
+#### 4. Number fields validate `min` / `max` / `step` automatically
 
-为 `number` 字段设置 `componentProps.min`、`componentProps.max`、`componentProps.step` 后，运行时保存也会遵守同样的规则。例如下面的配置：
+If you provide `componentProps.min`, `componentProps.max`, and `componentProps.step` for a `number` field, runtime persistence follows the same constraints. For example:
 
 ```ts
 {
@@ -335,16 +336,16 @@ updateCustomPreferences<ProjectPreferencesExtension>({
 }
 ```
 
-此时只有 `10 ~ 200` 且按 `10` 递增的值会被保存；像 `15`、`205`，或者旧缓存里不满足约束的值，都会被自动忽略。
+Only values within `10 ~ 200` and increasing by `10` will be saved. Values like `15`, `205`, or invalid legacy cache values are ignored automatically.
 
-完整示例可以参考：
+For complete examples, see:
 
 - `playground/src/preferences.ts`
 - `playground/src/views/demos/features/preferences-extension/index.vue`
 
-### 框架默认配置
+### Framework default configuration
 
-::: details 查看框架默认配置
+::: details View the default configuration of the framework
 
 ```ts
 const defaultPreferences: Preferences = {
@@ -411,7 +412,7 @@ const defaultPreferences: Preferences = {
     enable: true,
     fit: 'contain',
     source: 'https://unpkg.com/@vbenjs/static-source@0.1.7/source/logo-v1.webp',
-    // sourceDark: 'https://unpkg.com/@vbenjs/static-source@0.1.7/source/logo-dark.webp', // 可选：暗色主题logo
+    // sourceDark: 'https://unpkg.com/@vbenjs/static-source@0.1.7/source/logo-dark.webp', // Optional: Dark theme logo
   },
   navigation: {
     accordion: true,
@@ -455,9 +456,9 @@ const defaultPreferences: Preferences = {
     wheelable: true,
   },
   theme: {
-    builtinType: 'default',
+    builtinType: 'sky-blue',
     colorDestructive: 'hsl(348 100% 61%)',
-    colorPrimary: 'hsl(212 100% 45%)',
+    colorPrimary: 'hsl(231 98% 65%)',
     colorSuccess: 'hsl(144 57% 58%)',
     colorWarning: 'hsl(42 84% 61%)',
     mode: 'dark',
@@ -468,7 +469,7 @@ const defaultPreferences: Preferences = {
   transition: {
     enable: true,
     loading: true,
-    name: 'fade-slide',
+    name: 'fade',
     progress: true,
   },
   widget: {
@@ -486,300 +487,296 @@ const defaultPreferences: Preferences = {
 
 :::
 
-::: details 查看框架默认配置类型
+::: details View the default configuration type of the framework
 
 ```ts
 interface AppPreferences {
-  /** 权限模式 */
+  /** Permission mode */
   accessMode: AccessModeType;
-  /** 登录注册页面布局 */
+  /** Layout of the login/registration page */
   authPageLayout: AuthPageLayoutType;
-  /** 检查更新轮询时间 */
+  /** Interval for checking updates */
   checkUpdatesInterval: number;
-  /** 是否开启灰色模式 */
+  /** Whether to enable gray mode */
   colorGrayMode: boolean;
-  /** 是否开启色弱模式 */
+  /** Whether to enable color weakness mode */
   colorWeakMode: boolean;
-  /** 是否开启紧凑模式 */
+  /** Whether to enable compact mode */
   compact: boolean;
-  /** 是否开启内容紧凑模式 */
+  /** Whether to enable content compact mode */
   contentCompact: ContentCompactType;
-  /** 内容紧凑宽度 */
+  /** Content compact width */
   contentCompactWidth: number;
-  /** 内容内边距 */
+  /** Content padding */
   contentPadding: number;
-  /** 内容底部内边距 */
+  /** Content bottom padding */
   contentPaddingBottom: number;
-  /** 内容左侧内边距 */
+  /** Content left padding */
   contentPaddingLeft: number;
-  /** 内容右侧内边距 */
+  /** Content right padding */
   contentPaddingRight: number;
-  /** 内容顶部内边距 */
+  /** Content top padding */
   contentPaddingTop: number;
-  // /** 应用默认头像 */
+  // /** Default application avatar */
   defaultAvatar: string;
-  /** 默认首页地址 */
+  /** Default homepage path */
   defaultHomePath: string;
-  // /** 开启动态标题 */
+  // /** Enable dynamic title */
   dynamicTitle: boolean;
-  /** 是否开启检查更新 */
+  /** Whether to enable update checks */
   enableCheckUpdates: boolean;
-  /** 是否显示偏好设置 */
+  /** Whether to display preferences */
   enablePreferences: boolean;
-  /** 是否显示复制偏好设置按钮 */
+  /** Whether to display copy preferences button */
   enableCopyPreferences: boolean;
   /**
-   * @zh_CN 是否开启refreshToken
+   * @zh_CN Whether to enable refreshToken
    */
   enableRefreshToken: boolean;
-  /** 是否移动端 */
+  /** Whether it's mobile */
   isMobile: boolean;
-  /** 布局方式 */
+  /** Layout method */
   layout: LayoutType;
-  /** 支持的语言 */
+  /** Supported languages */
   locale: SupportedLanguagesType;
-  /** 登录过期模式 */
+  /** Login expiration mode */
   loginExpiredMode: LoginExpiredModeType;
-  /** 应用名 */
+  /** Application name */
   name: string;
-  /** 偏好设置按钮位置 */
+  /** Position of the preferences button */
   preferencesButtonPosition: PreferencesButtonPositionType;
   /**
-   * @zh_CN 是否开启水印
+   * @zh_CN Whether to enable watermark
    */
   watermark: boolean;
   /** z-index */
   zIndex: number;
 }
-
 interface BreadcrumbPreferences {
-  /** 面包屑是否启用 */
+  /** Whether breadcrumbs are enabled */
   enable: boolean;
-  /** 面包屑是否只有一个时隐藏 */
+  /** Whether to hide breadcrumbs when there is only one */
   hideOnlyOne: boolean;
-  /** 面包屑首页图标是否可见 */
+  /** Whether the home icon in breadcrumbs is visible */
   showHome: boolean;
-  /** 面包屑图标是否可见 */
+  /** Whether the icon in breadcrumbs is visible */
   showIcon: boolean;
-  /** 面包屑风格 */
+  /** Breadcrumb style */
   styleType: BreadcrumbStyleType;
 }
 
 interface CopyrightPreferences {
-  /** 版权公司名 */
+  /** Copyright company name */
   companyName: string;
-  /** 版权公司名链接 */
+  /** Link to the copyright company's site */
   companySiteLink: string;
-  /** 版权日期 */
+  /** Copyright date */
   date: string;
-  /** 版权是否可见 */
+  /** Whether copyright is visible */
   enable: boolean;
-  /** 备案号 */
+  /** ICP number */
   icp: string;
-  /** 备案号链接 */
+  /** Link to the ICP */
   icpLink: string;
-  /** 设置面板是否显示*/
+  /** Whether to show in settings panel */
   settingShow?: boolean;
 }
 
 interface FooterPreferences {
-  /** 底栏是否可见 */
+  /** Whether the footer is visible */
   enable: boolean;
-  /** 底栏是否固定 */
+  /** Whether the footer is fixed */
   fixed: boolean;
-  /** 底栏高度 */
+  /** Footer height */
   height: number;
 }
 
 interface HeaderPreferences {
-  /** 顶栏是否启用 */
+  /** Whether the header is enabled */
   enable: boolean;
-  /** 顶栏高度 */
+  /** Header height */
   height: number;
-  /** 顶栏是否隐藏,css-隐藏 */
+  /** Whether the header is hidden, css-hidden */
   hidden: boolean;
-  /** 顶栏菜单位置 */
+  /** Header menu alignment */
   menuAlign: LayoutHeaderMenuAlignType;
-  /** header显示模式 */
+  /** Header display mode */
   mode: LayoutHeaderModeType;
 }
 
 interface LogoPreferences {
-  /** logo是否可见 */
+  /** Whether the logo is visible */
   enable: boolean;
-  /** logo图片适应方式 */
+  /** Logo image fitting method */
   fit: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down';
-  /** logo地址 */
+  /** Logo URL */
   source: string;
-  /** 暗色主题logo地址 (可选，若不设置则使用 source) */
+  /** Dark theme logo URL (optional, if not set, use source) */
   sourceDark?: string;
 }
 
 interface NavigationPreferences {
-  /** 导航菜单手风琴模式 */
+  /** Navigation menu accordion mode */
   accordion: boolean;
-  /** 导航菜单是否切割，只在 layout=mixed-nav 生效 */
+  /** Whether the navigation menu is split, only effective in layout=mixed-nav */
   split: boolean;
-  /** 导航菜单风格 */
+  /** Navigation menu style */
   styleType: NavigationStyleType;
 }
-
 interface SidebarPreferences {
-  /** 点击目录时自动激活子菜单   */
+  /** Automatically activate child menu when clicking on directory */
   autoActivateChild: boolean;
-  /** 侧边栏是否折叠 */
+  /** Whether the sidebar is collapsed */
   collapsed: boolean;
-  /** 侧边栏折叠按钮是否可见 */
+  /** Whether the sidebar collapse button is visible */
   collapsedButton: boolean;
-  /** 侧边栏折叠时，是否显示title */
+  /** Whether to show title when sidebar is collapsed */
   collapsedShowTitle: boolean;
-  /** 侧边栏折叠宽度 */
+  /** Sidebar collapse width */
   collapseWidth: number;
-  /** 侧边栏是否可见 */
+  /** Whether the sidebar is visible */
   enable: boolean;
-  /** 菜单自动展开状态 */
+  /** Menu auto-expand state */
   expandOnHover: boolean;
-  /** 侧边栏扩展区域是否折叠 */
+  /** Whether the sidebar extension area is collapsed */
   extraCollapse: boolean;
-  /** 侧边栏扩展区域折叠宽度 */
+  /** Sidebar extension area collapse width */
   extraCollapsedWidth: number;
-  /** 侧边栏固定按钮是否可见 */
+  /** Whether the sidebar fixed button is visible */
   fixedButton: boolean;
-  /** 侧边栏是否隐藏 - css */
+  /** Whether the sidebar is hidden - css */
   hidden: boolean;
-  /** 混合侧边栏宽度 */
+  /** Mixed sidebar width */
   mixedWidth: number;
-  /** 侧边栏宽度 */
+  /** Sidebar width */
   width: number;
 }
 
 interface ShortcutKeyPreferences {
-  /** 是否启用快捷键-全局 */
+  /** Whether shortcut keys are enabled globally */
   enable: boolean;
-  /** 是否启用全局锁屏快捷键 */
+  /** Whether the global lock screen shortcut is enabled */
   globalLockScreen: boolean;
-  /** 是否启用全局注销快捷键 */
+  /** Whether the global logout shortcut is enabled */
   globalLogout: boolean;
-  /** 是否启用全局偏好设置快捷键 */
+  /** Whether the global preferences shortcut is enabled */
   globalPreferences: boolean;
-  /** 是否启用全局搜索快捷键 */
+  /** Whether the global search shortcut is enabled */
   globalSearch: boolean;
 }
 
 interface TabbarPreferences {
-  /** 是否开启多标签页拖拽 */
+  /** Whether dragging of multiple tabs is enabled */
   draggable: boolean;
-  /** 是否开启多标签页 */
+  /** Whether multiple tabs are enabled */
   enable: boolean;
-  /** 标签页高度 */
+  /** Tab height */
   height: number;
-  /** 开启标签页缓存功能 */
+  /** Whether tab caching is enabled */
   keepAlive: boolean;
-  /** 限制最大数量 */
+  /** Maximum number of tabs */
   maxCount: number;
-  /** 是否点击中键时关闭标签 */
+  /** Whether to close tab when middle-clicked */
   middleClickToClose: boolean;
-  /** 是否持久化标签 */
+  /** Whether tabs are persistent */
   persist: boolean;
-  /** 是否开启多标签页图标 */
+  /** Whether icons in multiple tabs are enabled */
   showIcon: boolean;
-  /** 显示最大化按钮 */
+  /** Whether to show the maximize button */
   showMaximize: boolean;
-  /** 显示更多按钮 */
+  /** Whether to show the more button */
   showMore: boolean;
-  /** 标签页风格 */
+  /** Tab style */
   styleType: TabsStyleType;
-  /** 是否开启鼠标滚轮响应 */
+  /** Whether mouse wheel response is enabled */
   wheelable: boolean;
 }
-
 interface ThemePreferences {
-  /** 内置主题名 */
+  /** Built-in theme name */
   builtinType: BuiltinThemeType;
-  /** 错误色 */
+  /** Destructive color */
   colorDestructive: string;
-  /** 主题色 */
+  /** Primary color */
   colorPrimary: string;
-  /** 成功色 */
+  /** Success color */
   colorSuccess: string;
-  /** 警告色 */
+  /** Warning color */
   colorWarning: string;
-  /** 当前主题 */
+  /** Current theme */
   mode: ThemeModeType;
-  /** 圆角 */
+  /** Radius */
   radius: string;
-  /** 是否开启半深色header（只在theme='light'时生效） */
+  /** Whether to enable semi-dark header (only effective when theme='light') */
   semiDarkHeader: boolean;
-  /** 是否开启半深色菜单（只在theme='light'时生效） */
+  /** Whether to enable semi-dark sidebar (only effective when theme='light') */
   semiDarkSidebar: boolean;
 }
 
 interface TransitionPreferences {
-  /** 页面切换动画是否启用 */
+  /** Whether page transition animations are enabled */
   enable: boolean;
-  // /** 是否开启页面加载loading */
+  // /** Whether page loading loading is enabled */
   loading: boolean;
-  /** 页面切换动画 */
+  /** Page transition animation */
   name: PageTransitionType | string;
-  /** 是否开启页面加载进度动画 */
+  /** Whether page loading progress animation is enabled */
   progress: boolean;
 }
 
 interface WidgetPreferences {
-  /** 是否启用全屏部件 */
+  /** Whether fullscreen widgets are enabled */
   fullscreen: boolean;
-  /** 是否启用全局搜索部件 */
+  /** Whether global search widget is enabled */
   globalSearch: boolean;
-  /** 是否启用语言切换部件 */
+  /** Whether language switch widget is enabled */
   languageToggle: boolean;
-  /** 是否开启锁屏功能 */
+  /** Whether lock screen functionality is enabled */
   lockScreen: boolean;
-  /** 是否显示通知部件 */
+  /** Whether notification widget is displayed */
   notification: boolean;
-  /** 显示刷新按钮 */
+  /** Whether to show the refresh button */
   refresh: boolean;
-  /** 是否显示侧边栏显示/隐藏部件 */
+  /** Whether sidebar show/hide widget is displayed */
   sidebarToggle: boolean;
-  /** 是否显示主题切换部件 */
+  /** Whether theme switch widget is displayed */
   themeToggle: boolean;
 }
-
 interface Preferences {
-  /** 全局配置 */
+  /** Global configuration */
   app: AppPreferences;
-  /** 顶栏配置 */
+  /** Header configuration */
   breadcrumb: BreadcrumbPreferences;
-  /** 版权配置 */
+  /** Copyright configuration */
   copyright: CopyrightPreferences;
-  /** 底栏配置 */
+  /** Footer configuration */
   footer: FooterPreferences;
-  /** 面包屑配置 */
+  /** Breadcrumb configuration */
   header: HeaderPreferences;
-  /** logo配置 */
+  /** Logo configuration */
   logo: LogoPreferences;
-  /** 导航配置 */
+  /** Navigation configuration */
   navigation: NavigationPreferences;
-  /** 快捷键配置 */
+  /** Shortcut key configuration */
   shortcutKeys: ShortcutKeyPreferences;
-  /** 侧边栏配置 */
+  /** Sidebar configuration */
   sidebar: SidebarPreferences;
-  /** 标签页配置 */
+  /** Tab bar configuration */
   tabbar: TabbarPreferences;
-  /** 主题配置 */
+  /** Theme configuration */
   theme: ThemePreferences;
-  /** 动画配置 */
+  /** Animation configuration */
   transition: TransitionPreferences;
-  /** 功能配置 */
+  /** Widget configuration */
   widget: WidgetPreferences;
 }
 ```
 
 :::
 
-::: warning 注意
+::: warning Warning
 
-- `overridesPreferences`方法只需要覆盖项目中的一部分配置，不需要的配置不用覆盖，会自动使用默认配置。
-- 任何配置项都可以覆盖，只需要在`overridesPreferences`方法内覆盖即可，不要修改默认配置文件。
-- 更改配置后请清空缓存，否则可能不生效。
+- The `overridesPreferences` method only needs to override a part of the configurations in the project. There's no need to override configurations that are not needed; they will automatically use the default settings.
+- Any configuration item can be overridden. You just need to override it within the `overridesPreferences` method. Do not modify the default configuration file.
+- Please clear the cache after changing the configuration, otherwise it may not take effect.
 
 :::

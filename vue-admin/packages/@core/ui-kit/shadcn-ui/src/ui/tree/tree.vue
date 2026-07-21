@@ -6,7 +6,7 @@ import type { ClassType, Recordable } from '@vben-core/typings';
 
 import type { TreeProps } from './types';
 
-import { computed, onMounted, ref, watchEffect } from 'vue';
+import { computed, onMounted, ref, watch, watchEffect } from 'vue';
 
 import { ChevronRight, IconifyIcon } from '@vben-core/icons';
 import { cn, get } from '@vben-core/shared/utils';
@@ -87,6 +87,19 @@ onMounted(() => {
     }
   });
 });
+
+watch(
+  modelValue,
+  () => {
+    if (flattenData.value.length === 0) {
+      return;
+    }
+    updateTreeValue();
+  },
+  {
+    deep: true,
+  },
+);
 
 function getItemByValue(value: number | string) {
   return flattenData.value.find(

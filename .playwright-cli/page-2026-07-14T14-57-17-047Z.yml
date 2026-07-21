@@ -1,0 +1,42 @@
+- generic [ref=f2e7]:
+  - generic [ref=f2e8]:
+    - generic [ref=f2e9]:
+      - generic [ref=f2e10]:
+        - generic:
+          - button [ref=f2e11] [cursor=pointer]
+          - button [ref=f2e15] [cursor=pointer]
+          - button [ref=f2e17] [cursor=pointer]
+          - button [ref=f2e19] [cursor=pointer]
+          - button [ref=f2e21] [cursor=pointer]
+          - button [ref=f2e23] [cursor=pointer]
+          - button [ref=f2e25] [cursor=pointer]
+        - button [ref=f2e27] [cursor=pointer]
+      - button [ref=f2e34] [cursor=pointer]
+    - button [ref=f2e38] [cursor=pointer]
+    - button "light" [ref=f2e44] [cursor=pointer]
+  - generic [ref=f2e53]:
+    - img "统一身份与访问管理中心" [ref=f2e54]
+    - paragraph [ref=f2e55]: 统一身份与访问管理中心
+  - generic [ref=f2e59]:
+    - img "87667-SVG8" [ref=f2e60]
+    - generic [ref=f2e364]: 慧企星-科创云一站式企业服务网站
+    - generic [ref=f2e365]: 高效、专业的企业服务中心
+  - generic [ref=f2e366]:
+    - main [ref=f2e369]:
+      - generic [ref=f2e370]:
+        - generic [ref=f2e371]:
+          - generic [ref=f2e372]: IAM / SSO
+          - heading "统一登录" [level=1] [ref=f2e373]
+          - paragraph [ref=f2e374]: 使用统一账号继续访问已授权业务系统。
+        - generic [ref=f2e375]:
+          - generic [ref=f2e377]:
+            - generic "账号" [ref=f2e379]: "* 账号"
+            - textbox [ref=f2e383]: e2e_1784040468510_21047d_user
+          - generic "密码" [ref=f2e387]: "* 密码"
+          - button "继 续" [active] [ref=f2e390] [cursor=pointer]
+    - generic [ref=f2e393]:
+      - link "浙ICP备20029391号-2" [ref=f2e394] [cursor=pointer]:
+        - /url: https://beian.miit.gov.cn/
+      - text: Copyright © 2024
+      - link "慧企星-科创云" [ref=f2e395] [cursor=pointer]:
+        - /url: javascript:void(0)

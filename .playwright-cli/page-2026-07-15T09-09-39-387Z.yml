@@ -1,0 +1,99 @@
+- generic [ref=f1e7]:
+  - complementary [ref=f1e8]:
+    - generic [ref=f1e9]:
+      - link "统一身份与访问管理中心 统一身份与访问管理中心" [ref=f1e15] [cursor=pointer]:
+        - /url: javascript:void 0
+        - img "统一身份与访问管理中心" [ref=f1e18]
+        - generic [ref=f1e19]: 统一身份与访问管理中心
+      - menu [ref=f1e22]:
+        - listitem [ref=f1e23]:
+          - generic [ref=f1e24] [cursor=pointer]: 统一身份与访问管理
+          - list [ref=f1e32]:
+            - menuitem "工作台" [ref=f1e33] [cursor=pointer]
+            - listitem [ref=f1e42]:
+              - generic [ref=f1e43] [cursor=pointer]: 身份与组织
+            - listitem [ref=f1e52]:
+              - generic [ref=f1e53] [cursor=pointer]: 应用中心
+              - list [ref=f1e61]:
+                - menuitem "应用列表" [ref=f1e62] [cursor=pointer]
+                - menuitem "应用授权工作台" [ref=f1e69] [cursor=pointer]
+            - listitem [ref=f1e76]:
+              - generic [ref=f1e77] [cursor=pointer]: 安全与审计
+  - generic [ref=f1e89]:
+    - generic [ref=f1e90]:
+      - banner [ref=f1e91]:
+        - button [ref=f1e92] [cursor=pointer]
+        - button [ref=f1e95] [cursor=pointer]
+        - navigation "breadcrumb" [ref=f1e100]:
+          - list [ref=f1e101]:
+            - listitem [ref=f1e102]:
+              - link [ref=f1e103] [cursor=pointer]:
+                - /url: javascript:void 0
+              - listitem [ref=f1e109]
+            - listitem [ref=f1e112]:
+              - link [ref=f1e113] [cursor=pointer]:
+                - /url: javascript:void 0
+              - listitem [ref=f1e119]
+            - listitem [ref=f1e291]:
+              - link "应用授权概览" [disabled] [ref=f1e292]
+        - generic [ref=f1e130]:
+          - generic [ref=f1e132] [cursor=pointer]:
+            - generic [ref=f1e136]: 搜索
+            - generic [ref=f1e137]: Ctrl K
+          - button [ref=f1e139] [cursor=pointer]
+          - button "light" [ref=f1e144] [cursor=pointer]
+          - button [ref=f1e153] [cursor=pointer]
+          - button [ref=f1e159] [cursor=pointer]
+          - button [ref=f1e162] [cursor=pointer]
+          - button "理员" [ref=f1e168] [cursor=pointer]
+      - generic [ref=f1e175]:
+        - generic [ref=f1e180]:
+          - generic [ref=f1e181] [cursor=pointer]: 工作台
+          - generic [ref=f1e201] [cursor=pointer]: 应用授权工作台
+          - generic [ref=f1e295] [cursor=pointer]: 应用授权概览
+        - button [ref=f1e221] [cursor=pointer]
+    - main [ref=f1e239]:
+      - main [ref=f1e313]:
+        - generic [ref=f1e314]:
+          - generic [ref=f1e315]:
+            - heading "应用授权工作台" [level=1] [ref=f1e316]
+            - paragraph [ref=f1e317]: 角色、权限码、业务菜单和 SSO Client 始终按应用隔离管理。
+          - button "刷新应用" [ref=f1e318] [cursor=pointer]
+        - generic [ref=f1e324]:
+          - generic [ref=f1e325]:
+            - generic [ref=f1e326]: 当前应用
+            - strong [ref=f1e327]: 科创企服客户端
+          - generic [ref=f1e328] [cursor=pointer]:
+            - generic "科创企服客户端 (kjqb_client)" [ref=f1e329]:
+              - text: 科创企服客户端 (kjqb_client)
+              - combobox [ref=f1e330]
+            - img "down" [ref=f1e332]
+          - navigation "应用授权导航" [ref=f1e335]:
+            - button "概 览" [ref=f1e336] [cursor=pointer]
+            - button "角色与权限" [ref=f1e338] [cursor=pointer]
+            - button "业务菜单" [ref=f1e340] [cursor=pointer]
+            - button "SSO Client" [ref=f1e342] [cursor=pointer]
+        - generic [ref=f1e344]:
+          - generic [ref=f1e345]:
+            - generic [ref=f1e346]:
+              - text: kjqb_client
+              - heading "科创企服客户端" [level=2] [ref=f1e347]
+              - paragraph [ref=f1e348]: 用户访问授权和公司数据范围在全局目录中维护，应用内资源在此处维护。
+            - generic [ref=f1e349]: 已启用
+          - generic [ref=f1e350]:
+            - generic [ref=f1e352]:
+              - heading "角色与权限" [level=3] [ref=f1e357]
+              - paragraph [ref=f1e358]: 维护角色、权限码及角色授权关系。
+              - button "进入管理" [ref=f1e359] [cursor=pointer]
+            - generic [ref=f1e362]:
+              - heading "业务菜单" [level=3] [ref=f1e365]
+              - paragraph [ref=f1e366]: 维护该应用自己的目录、路由和按钮资源。
+              - button "进入管理" [ref=f1e367] [cursor=pointer]
+            - generic [ref=f1e370]:
+              - heading "SSO Client" [level=3] [ref=f1e373]
+              - paragraph [ref=f1e374]: 维护回调地址、授权方式和令牌有效期。
+              - button "进入配置" [ref=f1e375] [cursor=pointer]
+            - generic [ref=f1e378]:
+              - heading "用户与公司授权" [level=3] [ref=f1e384]
+              - paragraph [ref=f1e385]: 绑定用户访问、公司成员、负责人和数据范围。
+              - button "进入目录" [ref=f1e386] [cursor=pointer]

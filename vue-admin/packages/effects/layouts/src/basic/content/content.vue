@@ -46,42 +46,50 @@ const showComponent = (route: RouteLocationNormalizedLoadedGeneric) => {
         appear
         mode="out-in"
       >
-        <KeepAlive
-          v-if="keepAlive"
-          :exclude="getExcludeCachedTabs"
-          :include="getCachedTabs"
+        <div
+          v-if="showComponent(route) && !route.meta.iframeSrc"
+          :key="getTabKey(route)"
+          class="h-full"
         >
+          <KeepAlive
+            v-if="keepAlive"
+            :exclude="getExcludeCachedTabs"
+            :include="getCachedTabs"
+          >
+            <component
+              :is="transformComponent(Component, route)"
+              :key="getTabKey(route)"
+            />
+          </KeepAlive>
           <component
-            :is="transformComponent(Component, route)"
-            v-if="showComponent(route)"
-            v-show="!route.meta.iframeSrc"
+            v-else
+            :is="Component"
             :key="getTabKey(route)"
           />
-        </KeepAlive>
-        <component
-          :is="Component"
-          v-else-if="showComponent(route)"
-          :key="getTabKey(route)"
-        />
+        </div>
       </Transition>
       <template v-else>
-        <KeepAlive
-          v-if="keepAlive"
-          :exclude="getExcludeCachedTabs"
-          :include="getCachedTabs"
+        <div
+          v-if="showComponent(route) && !route.meta.iframeSrc"
+          :key="getTabKey(route)"
+          class="h-full"
         >
+          <KeepAlive
+            v-if="keepAlive"
+            :exclude="getExcludeCachedTabs"
+            :include="getCachedTabs"
+          >
+            <component
+              :is="transformComponent(Component, route)"
+              :key="getTabKey(route)"
+            />
+          </KeepAlive>
           <component
-            :is="transformComponent(Component, route)"
-            v-if="showComponent(route)"
-            v-show="!route.meta.iframeSrc"
+            v-else
+            :is="Component"
             :key="getTabKey(route)"
           />
-        </KeepAlive>
-        <component
-          :is="Component"
-          v-else-if="showComponent(route)"
-          :key="getTabKey(route)"
-        />
+        </div>
       </template>
     </RouterView>
   </div>

@@ -448,9 +448,6 @@ export class PolicyProjectService {
     const capabilities = value ?? {};
     const gaoxinScore = capabilities.gaoxinScore === true;
     const exportPackage = capabilities.exportPackage === true;
-    if (exportPackage && !gaoxinScore) {
-      throw new BadRequestException('启用申报数据包导出前，必须先启用高企测算');
-    }
     return {
       exportPackage,
       gaoxinScore,

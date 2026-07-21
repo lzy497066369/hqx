@@ -1,0 +1,101 @@
+- generic [ref=f4e4]:
+  - generic [ref=f4e7]:
+    - complementary [ref=f4e8]:
+      - generic [ref=f4e9]:
+        - link "统一身份与访问管理中心 统一身份与访问管理中心" [ref=f4e15] [cursor=pointer]:
+          - /url: javascript:void 0
+          - img "统一身份与访问管理中心" [ref=f4e18]
+          - generic [ref=f4e19]: 统一身份与访问管理中心
+        - menu [ref=f4e22]:
+          - listitem [ref=f4e23]:
+            - generic [ref=f4e24] [cursor=pointer]: 统一身份与访问管理
+            - list [ref=f4e32]:
+              - menuitem "概览" [ref=f4e33] [cursor=pointer]
+              - menuitem "用户管理" [ref=f4e42] [cursor=pointer]
+              - menuitem "应用管理" [ref=f4e49] [cursor=pointer]
+              - menuitem "角色与权限" [ref=f4e56] [cursor=pointer]
+              - menuitem "菜单管理" [ref=f4e63] [cursor=pointer]
+              - menuitem "公司与负责人" [ref=f4e68] [cursor=pointer]
+    - generic [ref=f4e82]:
+      - generic [ref=f4e83]:
+        - banner [ref=f4e84]:
+          - button [ref=f4e85] [cursor=pointer]
+          - button [ref=f4e88] [cursor=pointer]
+          - navigation "breadcrumb" [ref=f4e93]:
+            - list [ref=f4e94]:
+              - listitem [ref=f4e95]:
+                - link [ref=f4e96] [cursor=pointer]:
+                  - /url: javascript:void 0
+                - listitem [ref=f4e102]
+              - listitem [ref=f4e105]:
+                - link [disabled] [ref=f4e106]
+          - generic [ref=f4e114]:
+            - generic [ref=f4e116] [cursor=pointer]:
+              - generic [ref=f4e120]: 搜索
+              - generic [ref=f4e121]: Ctrl K
+            - button [ref=f4e123] [cursor=pointer]
+            - button "light" [ref=f4e128] [cursor=pointer]
+            - button [ref=f4e137] [cursor=pointer]
+            - button [ref=f4e143] [cursor=pointer]
+            - button [ref=f4e146] [cursor=pointer]
+            - button "理员" [ref=f4e152] [cursor=pointer]
+        - generic [ref=f4e159]:
+          - generic [ref=f4e164]:
+            - generic [ref=f4e165] [cursor=pointer]: 概览
+            - generic [ref=f4e185] [cursor=pointer]: 应用管理
+            - generic [ref=f4e205] [cursor=pointer]: 公司与负责人
+          - button [ref=f4e226] [cursor=pointer]
+      - main [ref=f4e244]:
+        - generic [ref=f4e249]:
+          - generic [ref=f4e250]:
+            - generic [ref=f4e251]:
+              - heading "公司与负责人" [level=1] [ref=f4e252]
+              - paragraph [ref=f4e253]: 维护公司主数据，并绑定每个应用下的公司负责人、成员与数据范围。
+            - generic [ref=f4e254]:
+              - button "刷新" [ref=f4e255] [cursor=pointer]
+              - button "新建公司" [ref=f4e261] [cursor=pointer]
+          - table [ref=f4e270]:
+            - rowgroup [ref=f4e278]:
+              - row [ref=f4e279]:
+                - columnheader "公司名称" [ref=f4e280]
+                - columnheader "统一社会信用代码" [ref=f4e281]
+                - columnheader "联系人" [ref=f4e282]
+                - columnheader "联系电话" [ref=f4e283]
+                - columnheader "状态" [ref=f4e284]
+                - columnheader "操作" [ref=f4e285]
+            - rowgroup [ref=f4e286]:
+              - row [ref=f4e287]:
+                - cell "M1 company 1784032945349419" [ref=f4e288]
+                - cell "M11784032945349419" [ref=f4e289]
+                - cell "M1 contact" [ref=f4e290]
+                - cell "13800000000" [ref=f4e291]
+                - cell "启用" [ref=f4e292]
+                - cell [ref=f4e294]:
+                  - button "成员负责人" [ref=f4e295] [cursor=pointer]
+                  - button "编辑" [ref=f4e297] [cursor=pointer]
+  - dialog "M1 company 1784032945349419 - 成员与负责人" [ref=f4e300]:
+    - generic [ref=f4e302]:
+      - button "关闭" [ref=f4e303] [cursor=pointer]:
+        - img "close" [ref=f4e304]
+      - generic [ref=f4e307]: M1 company 1784032945349419 - 成员与负责人
+    - generic [ref=f4e308]:
+      - generic [ref=f4e309]:
+        - generic [ref=f4e310]: 负责人会同时获得该公司在该应用下的数据范围。
+        - button "绑定成员" [ref=f4e311] [cursor=pointer]
+      - table [ref=f4e324]:
+        - rowgroup [ref=f4e325]:
+          - row [ref=f4e326]:
+            - columnheader "用户" [ref=f4e327]
+            - columnheader "账号" [ref=f4e328]
+            - columnheader "应用" [ref=f4e329]
+            - columnheader "关系" [ref=f4e330]
+            - columnheader "数据范围" [ref=f4e331]
+        - rowgroup [ref=f4e332]:
+          - row [ref=f4e333]:
+            - cell "M1 user" [ref=f4e334]
+            - cell "m1_user_1784032945349419" [ref=f4e335]
+            - cell "m1_1784032945349419" [ref=f4e336]
+            - cell "owner" [ref=f4e337]
+            - cell "assigned 主负责人" [ref=f4e339]:
+              - generic [ref=f4e340]: assigned
+              - generic [ref=f4e341]: 主负责人

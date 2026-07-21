@@ -1,0 +1,139 @@
+- generic [ref=e404]:
+  - complementary [ref=e405]:
+    - generic [ref=e406]:
+      - link "统一身份与访问管理中心 统一身份与访问管理中心" [ref=e412] [cursor=pointer]:
+        - /url: javascript:void 0
+        - img "统一身份与访问管理中心" [ref=e415]
+        - generic [ref=e416]: 统一身份与访问管理中心
+      - menu [ref=e419]:
+        - listitem [ref=e420]:
+          - generic [ref=e421] [cursor=pointer]: 统一身份与访问管理
+          - list [ref=e429]:
+            - menuitem "概览" [ref=e430] [cursor=pointer]
+            - menuitem "用户管理" [ref=e439] [cursor=pointer]
+            - menuitem "应用管理" [ref=e446] [cursor=pointer]
+            - menuitem "角色与权限" [ref=e453] [cursor=pointer]
+            - menuitem "菜单管理" [ref=e460] [cursor=pointer]
+            - menuitem "公司与负责人" [active] [ref=e465] [cursor=pointer]
+            - menuitem "部门与组织架构" [ref=e473] [cursor=pointer]
+            - menuitem "审计日志" [ref=e482] [cursor=pointer]
+  - generic [ref=e495]:
+    - generic [ref=e496]:
+      - banner [ref=e497]:
+        - button [ref=e498] [cursor=pointer]
+        - button [ref=e501] [cursor=pointer]
+        - navigation "breadcrumb" [ref=e506]:
+          - list [ref=e507]:
+            - listitem [ref=e508]:
+              - link [ref=e509] [cursor=pointer]:
+                - /url: javascript:void 0
+              - listitem [ref=e515]
+            - listitem [ref=e908]:
+              - link [disabled] [ref=e909]
+        - generic [ref=e528]:
+          - generic [ref=e530] [cursor=pointer]:
+            - generic [ref=e534]: 搜索
+            - generic [ref=e535]: Ctrl K
+          - button [ref=e537] [cursor=pointer]
+          - button "light" [ref=e542] [cursor=pointer]
+          - button [ref=e551] [cursor=pointer]
+          - button [ref=e557] [cursor=pointer]
+          - button [ref=e560] [cursor=pointer]
+          - button "理员" [ref=e566] [cursor=pointer]
+      - generic [ref=e573]:
+        - generic [ref=e578]:
+          - generic [ref=e579] [cursor=pointer]: 概览
+          - generic [ref=e686] [cursor=pointer]: 应用管理
+          - generic [ref=e917] [cursor=pointer]: 公司与负责人
+        - button [ref=e598] [cursor=pointer]
+    - main [ref=e616]:
+      - generic [ref=e940]:
+        - generic [ref=e941]:
+          - generic [ref=e942]:
+            - heading "公司与负责人" [level=1] [ref=e943]
+            - paragraph [ref=e944]: 维护公司主数据，并绑定每个应用下的公司负责人、成员与数据范围。
+          - generic [ref=e945]:
+            - button "刷新" [ref=e946] [cursor=pointer]
+            - button "新建公司" [ref=e952] [cursor=pointer]
+        - table [ref=e961]:
+          - rowgroup [ref=e969]:
+            - row [ref=e970]:
+              - columnheader "公司名称" [ref=e971]
+              - columnheader "统一社会信用代码" [ref=e972]
+              - columnheader "联系人" [ref=e973]
+              - columnheader "联系电话" [ref=e974]
+              - columnheader "状态" [ref=e975]
+              - columnheader "操作" [ref=e976]
+          - rowgroup [ref=e977]:
+            - row [ref=e978]:
+              - cell "All scope unassigned 1784098604258105" [ref=e979]
+              - cell [ref=e980]
+              - cell [ref=e981]
+              - cell [ref=e982]
+              - cell "启用" [ref=e983]
+              - cell [ref=e985]:
+                - button "成员负责人" [ref=e986] [cursor=pointer]
+                - button "编辑" [ref=e988] [cursor=pointer]
+            - row [ref=e990]:
+              - cell "All scope assigned 1784098604258105" [ref=e991]
+              - cell [ref=e992]
+              - cell [ref=e993]
+              - cell [ref=e994]
+              - cell "启用" [ref=e995]
+              - cell [ref=e997]:
+                - button "成员负责人" [ref=e998] [cursor=pointer]
+                - button "编辑" [ref=e1000] [cursor=pointer]
+            - row [ref=e1002]:
+              - cell "All scope unassigned 1784098562409875" [ref=e1003]
+              - cell [ref=e1004]
+              - cell [ref=e1005]
+              - cell [ref=e1006]
+              - cell "启用" [ref=e1007]
+              - cell [ref=e1009]:
+                - button "成员负责人" [ref=e1010] [cursor=pointer]
+                - button "编辑" [ref=e1012] [cursor=pointer]
+            - row [ref=e1014]:
+              - cell "All scope assigned 1784098562409875" [ref=e1015]
+              - cell [ref=e1016]
+              - cell [ref=e1017]
+              - cell [ref=e1018]
+              - cell "启用" [ref=e1019]
+              - cell [ref=e1021]:
+                - button "成员负责人" [ref=e1022] [cursor=pointer]
+                - button "编辑" [ref=e1024] [cursor=pointer]
+            - row [ref=e1026]:
+              - cell "苏州鸱吻消防科技有限公司" [ref=e1027]
+              - cell "91320594346110434Y" [ref=e1028]
+              - cell "吕壮志" [ref=e1029]
+              - cell "13375190119" [ref=e1030]
+              - cell "启用" [ref=e1031]
+              - cell [ref=e1033]:
+                - button "成员负责人" [ref=e1034] [cursor=pointer]
+                - button "编辑" [ref=e1036] [cursor=pointer]
+            - row [ref=e1038]:
+              - cell "杭州冉阳信息技术有限公司" [ref=e1039]
+              - cell "91330101053667925R" [ref=e1040]
+              - cell "王文洋" [ref=e1041]
+              - cell "18268885285" [ref=e1042]
+              - cell "启用" [ref=e1043]
+              - cell [ref=e1045]:
+                - button "成员负责人" [ref=e1046] [cursor=pointer]
+                - button "编辑" [ref=e1048] [cursor=pointer]
+            - row [ref=e1050]:
+              - cell "杭州一二三科技有限公司" [ref=e1051]
+              - cell "91330106MA2HYKGB8K" [ref=e1052]
+              - cell "lzy" [ref=e1053]
+              - cell "17631011497" [ref=e1054]
+              - cell "启用" [ref=e1055]
+              - cell [ref=e1057]:
+                - button "成员负责人" [ref=e1058] [cursor=pointer]
+                - button "编辑" [ref=e1060] [cursor=pointer]
+            - row [ref=e1062]:
+              - cell "杭州白鹭智慧科技有限公司" [ref=e1063]
+              - cell "91330106MA2HYKGB8U" [ref=e1064]
+              - cell "吴钦" [ref=e1065]
+              - cell "18506855588" [ref=e1066]
+              - cell "启用" [ref=e1067]
+              - cell [ref=e1069]:
+                - button "成员负责人" [ref=e1070] [cursor=pointer]
+                - button "编辑" [ref=e1072] [cursor=pointer]

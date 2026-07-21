@@ -1,6 +1,6 @@
 {
   "name": "new-kjqb-backend",
-  "version": "0.11.1",
+  "version": "0.2.0",
   "private": true,
   "description": "NestJS backend for new_kjqb",
   "scripts": {

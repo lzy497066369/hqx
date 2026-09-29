@@ -5,18 +5,22 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Request, Response } from 'express';
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readdir, rm, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { basename, extname, isAbsolute, join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { promisify } from 'node:util';
 import { inflateSync } from 'node:zlib';
-import { In, IsNull, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 
 import type { CurrentUser } from '../../common/interfaces/current-user.interface';
 import { formatDateTimeInBjt } from '../../common/utils/date.util';
 import { parseFlowDate } from '../../common/utils/flow-date.util';
+import { parseChineseIdCard } from '../../common/utils/chinese-id-card.util';
 import { isEnterpriseCertificateType } from '../../common/constants/enterprise-certificate-type';
 import { ENTERPRISE_METRIC_CATALOG, ENTERPRISE_METRIC_KEYS } from '../../common/constants/enterprise-metric';
 import { IamCompanyScopeService } from '../../common/auth/iam-company-scope.service';
@@ -44,6 +48,13 @@ import { EnterpriseEmployeeRecordEntity } from '../../infrastructure/database/en
 import { EnterpriseBasicInfoEntity } from '../../infrastructure/database/entities/enterprise-basic-info.entity';
 import { EnterpriseEntity } from '../../infrastructure/database/entities/enterprise.entity';
 import { EnterpriseFinanceRecordEntity } from '../../infrastructure/database/entities/enterprise-finance-record.entity';
+import {
+  normalizeFinanceAmount,
+  normalizeFinanceAmountUnit,
+  normalizeFinanceFileClass,
+  normalizeFinanceTaxCategory,
+  normalizeFinanceYear,
+} from '../enterprise/workspace/finance-record-rules';
 import { EnterpriseMaterialEntity } from '../../infrastructure/database/entities/enterprise-material.entity';
 import { EnterpriseMaterialParseErrorEntity } from '../../infrastructure/database/entities/enterprise-material-parse-error.entity';
 import { EnterpriseOwnerEntity } from '../../infrastructure/database/entities/enterprise-owner.entity';
@@ -68,6 +79,10 @@ import { AiService } from '../ai/ai.service';
 import { EnterpriseInput } from '../enterprise/profile/dto';
 import { EnterpriseProfileService } from '../enterprise/profile/profile.service';
 import {
+  HIGH_TECH_FIELD_CATALOG,
+  HIGH_TECH_FIELD_CATALOG_BY_NAME,
+} from './high-tech-field-catalog';
+import {
   ApproveClientAiDraftsDto,
   AdoptClientGaoxinDocumentPackageDto,
   BindCompanyDto,
@@ -88,6 +103,8 @@ import {
   UpdateClientEnterpriseProfileDto,
   UpdateClientMeDto,
 } from './dto';
+
+const execFileAsync = promisify(execFile);
 
 type ClientCompanyItem = {
   creditCode: null | string;
@@ -225,6 +242,14 @@ type EmployeeImportPreviewSummary = {
 type EmployeeImportPreviewResult = {
   materialId: string;
   rows: EmployeeImportPreviewRow[];
+  source: {
+    companyName: null | string;
+    creditCode: null | string;
+    fileName: string;
+    fileType: 'excel' | 'pdf' | 'unknown';
+    queryPeriod: null | string;
+    recognitionMode: 'excel' | 'pdf_text' | 'vision' | 'unknown';
+  };
   summary: EmployeeImportPreviewSummary;
 };
 
@@ -247,6 +272,7 @@ type FinanceImportSummary = {
 
 type FinanceAiParseDraftPayload = {
   confidence: number;
+  documentType?: 'financial_statement' | 'tax_audit' | 'other';
   existingFinancial?: null | Record<string, unknown>;
   existingTaxAudit?: null | Record<string, unknown>;
   financial?: null | Record<string, unknown>;
@@ -275,6 +301,19 @@ type StoredUploadFile = {
   originalname: string;
   path?: string;
   size: number;
+};
+
+type EnterpriseMaterialOwnershipScene =
+  | 'contract'
+  | 'employee'
+  | 'finance'
+  | 'invoice'
+  | 'ip'
+  | 'material';
+
+type EnterpriseMaterialOwnershipCheck = {
+  creditCodes: string[];
+  status: 'matched' | 'mismatched' | 'unverified';
 };
 
 type ClientAiDraftItem = {
@@ -325,8 +364,17 @@ type ClientPropertyEvidenceChain = {
   id: string;
   ip: ClientPropertyEvidenceNode[];
   name: string;
+  number: null | string;
   ps: ClientPropertyEvidenceNode[];
   transformation: ClientPropertyEvidenceNode[];
+};
+
+type ClientHighTechFieldClassification = {
+  confidence: 'high' | 'low' | 'medium';
+  field: null | string;
+  id: string;
+  recordType: string;
+  topLevel: null | string;
 };
 
 type ClientPropertyEvidenceChecklistItem = {
@@ -374,6 +422,30 @@ type ClientPropertyAiReadiness = {
 };
 
 type ClientPropertyRecordKind = 'ip' | 'ps' | 'rd' | 'transformation';
+type PropertyBusinessMode = 'auto' | 'mixed' | 'product' | 'service';
+
+type ResearchAutoMatchCategory = {
+  key: string;
+  label: string;
+  technicalField: string;
+};
+
+type ResearchAutoMatchPlan = {
+  plannedYears: number[];
+  targetCount: number;
+  warning: null | string;
+};
+
+type ResearchAutoMatchCandidate = {
+  activeRdDraftRows: AiDraftEntity[];
+  availableRows: EnterprisePropertyRecordEntity[];
+  blockedReasons: string[];
+  existingRdRows: EnterprisePropertyRecordEntity[];
+  skippedIpCount: number;
+  sourceValidIpCount: number;
+  sourceRows: EnterprisePropertyRecordEntity[];
+  validRows: EnterprisePropertyRecordEntity[];
+};
 
 type IpPdfTextStatus = 'empty' | 'failed' | 'success' | 'unreadable';
 
@@ -384,7 +456,7 @@ type IpPdfTextExtractionResult = {
   status: IpPdfTextStatus;
 };
 
-type PdfTextScene = 'finance' | 'ip';
+type PdfTextScene = 'finance' | 'ip' | 'social_security';
 
 type PdfParseFunction = (data: Buffer) => Promise<{ text?: string }>;
 
@@ -981,62 +1053,62 @@ const BUILTIN_MATERIAL_TEMPLATES: BuiltinMaterialTemplate[] = [
     materialType: 'employee_info',
     name: '员工花名册模板',
     required: true,
-    version: 'v2',
+    version: 'v3',
   },
   {
     content:
-      '\uFEFF记录类型,年度,销售收入,总资产,净资产,负债,负债率,利润总额,净利润,总收入,主营业务收入,研发费用,高新收入,人员人工,直接投入,折旧摊销,无形资产摊销,设计费,装备调试费,委托研发,其他费用,文件类型,税种/报告类别,文件路径,备注\r\n财务数据,2023,1000,2000,1200,800,40%,120,100,1000,900,80,500,30,20,10,5,3,2,5,5,,,,示例：金额单位建议统一为万元\r\n纳税审计,2023,,,,,,,,,,,,,,,,,,,,审计报告,年度审计报告,,示例：附件可先填写文件说明，后续再上传原件\r\n',
+      '\uFEFF企业名称,统一社会信用代码,记录类型,年度,销售收入,总资产,净资产,负债,负债率,利润总额,净利润,营业收入,研发费用,高新收入,人员人工,直接投入,折旧摊销,无形资产摊销,设计费,装备调试费,委托研发,其他费用,文件类型,税种/报告类别,文件路径,备注\r\n请填写当前企业名称,请填写18位统一社会信用代码,财务数据,2023,1000.00,2000.00,1200.00,800.00,40%,120.00,100.00,900.00,80.00,500.00,30.00,20.00,10.00,5.00,3.00,2.00,5.00,5.00,,,,示例：金额单位统一为万元，保留两位小数\r\n请填写当前企业名称,请填写18位统一社会信用代码,纳税审计,2023,,,,,,,,,,,,,,,,,,,审计报告,年度审计报告,,示例：附件可先填写文件说明，后续再上传原件\r\n',
     description: '用于批量维护三年财务数据和纳税审计清单，当前版本支持 CSV 导入。',
     fileName: '财务信息模板.csv',
     id: 'finance-info',
     materialType: 'finance_info',
     name: '财务信息模板',
     required: true,
-    version: 'v1',
+    version: 'v2',
   },
   {
     content:
-      '\uFEFF知识产权名称,类型,状态,登记号/专利号,申请日期,授权日期,I/II类,权利人,获得方式,发明人/著作权人,核心IP,技术先进程度,核心支持程度,关联RD,关联PS,关联成果,证书文件,备注\r\n示例发明专利,1,2,ZL202400000001,2024-01-01,2025-01-01,I类,本企业,自主研发,张三,是,国内领先,核心产品支撑,1,1,1,,示例行\r\n',
+      '\uFEFF企业名称,统一社会信用代码,知识产权名称,类型,状态,登记号/专利号,申请日期,授权日期,I/II类,权利人,获得方式,发明人/著作权人,核心IP,技术先进程度,核心支持程度,关联RD,关联PS,关联成果,证书文件,备注\r\n请填写当前企业名称,请填写18位统一社会信用代码,示例发明专利,1,2,ZL202400000001,2024-01-01,2025-01-01,I类,本企业,自主研发,张三,是,国内领先,核心产品支撑,1,1,1,,示例行\r\n',
     description: '用于批量维护专利、软著等知识产权信息，当前版本支持 CSV 导入。',
     fileName: '知识产权模板.csv',
     id: 'ip-info',
     materialType: 'intellectual_property',
     name: '知识产权模板',
     required: false,
-    version: 'v1',
+    version: 'v2',
   },
   {
     content:
-      '\uFEFF项目名称,项目编号,项目状态,立项日期,结题日期,项目负责人,项目类型,资金来源,项目经费,研发预算,研发费用,组织实施方式,核心技术,创新点,阶段成果,关联IP,关联PS,关联成果,立项报告,项目描述\r\n示例研发项目,RD01,1,2024-01-01,2024-12-31,张三,自主研发,4,100,120,80,项目组制,核心算法,性能提升,形成样机,1,1,1,,示例行\r\n',
+      '\uFEFF企业名称,统一社会信用代码,项目名称,项目编号,项目状态,立项日期,结题日期,项目负责人,项目类型,资金来源,项目经费,研发预算,研发费用,组织实施方式,核心技术,创新点,阶段成果,关联IP,关联PS,关联成果,立项报告,项目描述\r\n请填写当前企业名称,请填写18位统一社会信用代码,示例研发项目,RD01,1,2024-01-01,2024-12-31,张三,自主研发,4,100,120,80,项目组制,核心算法,性能提升,形成样机,1,1,1,,示例行\r\n',
     description: '用于批量维护研发项目 RD 信息，当前版本支持 CSV 导入。',
     fileName: '研发项目RD模板.csv',
     id: 'rd-info',
     materialType: 'research_project',
     name: '研发项目 RD 模板',
     required: false,
-    version: 'v1',
+    version: 'v2',
   },
   {
     content:
-      '\uFEFFPS编号,产品/服务名称,技术领域,技术来源,上年度收入,高新收入,关键技术,技术指标,竞争优势,关联RD,关联IP,关联成果,关联合同,关联发票,证明材料,备注\r\nPS01,示例高新产品,电子信息,自主研发,500,450,核心技术说明,指标说明,优势说明,1,1,1,1,1,,示例行\r\n',
+      '\uFEFF企业名称,统一社会信用代码,PS编号,产品/服务名称,技术领域,技术来源,上年度收入,高新收入,关键技术,技术指标,竞争优势,关联RD,关联IP,关联成果,关联合同,关联发票,证明材料,备注\r\n请填写当前企业名称,请填写18位统一社会信用代码,PS01,示例高新产品,电子信息,自主研发,500,450,核心技术说明,指标说明,优势说明,1,1,1,1,1,,示例行\r\n',
     description: '用于批量维护高新产品/服务 PS 信息，当前版本支持 CSV 导入。',
     fileName: '高新产品PS模板.csv',
     id: 'ps-info',
     materialType: 'product_service',
     name: '高新产品 PS 模板',
     required: false,
-    version: 'v1',
+    version: 'v2',
   },
   {
     content:
-      '\uFEFF成果编号,成果名称,转化年度,转化方式,转化收入,客户名称,应用场景,关联RD,关联IP,关联PS,关联合同,关联发票,证明材料,备注\r\nCG01,示例成果,2025,产品化,300,示例客户,应用场景说明,1,1,1,1,1,,示例行\r\n',
+      '\uFEFF企业名称,统一社会信用代码,成果编号,成果名称,转化方式,转化收入,客户名称,应用场景,关联RD,关联IP,关联PS,关联合同,关联发票,证明材料,备注\r\n请填写当前企业名称,请填写18位统一社会信用代码,CG01,示例成果,产品化,300,示例客户,应用场景说明,1,1,1,1,1,,示例行\r\n',
     description: '用于批量维护成果转化信息，当前版本支持 CSV 导入。',
     fileName: '成果转化模板.csv',
     id: 'transformation-info',
     materialType: 'transformation',
     name: '成果转化模板',
     required: false,
-    version: 'v1',
+    version: 'v2',
   },
 ];
 
@@ -1907,6 +1979,7 @@ export class ClientService {
     file: StoredUploadFile,
     request?: Request,
   ) {
+    await this.assertUploadedFilesBelongToEnterprise(enterpriseId, [file], 'material');
     const template = this.requireBuiltinTemplate(templateId);
     const filePath = normalizeStoredUploadPath(file.path);
     if (!filePath) {
@@ -1966,6 +2039,7 @@ export class ClientService {
     enterpriseId: string,
     file: StoredUploadFile,
   ): Promise<EmployeeImportPreviewResult> {
+    await this.assertUploadedFilesBelongToEnterprise(enterpriseId, [file], 'employee');
     const template = this.requireBuiltinTemplate('employee-info');
     const filePath = normalizeStoredUploadPath(file.path);
     if (!filePath) {
@@ -2108,6 +2182,7 @@ export class ClientService {
     if (validFiles.length === 0) {
       throw new BadRequestException('请上传至少一个财税文件');
     }
+    await this.assertUploadedFilesBelongToEnterprise(enterpriseId, validFiles, 'finance');
 
     const task = await this.aiTaskRepo.save(
       this.aiTaskRepo.create({
@@ -2125,7 +2200,10 @@ export class ClientService {
       }),
     );
 
-    const drafts: AiDraftEntity[] = [];
+    const draftInputs: Array<{
+      material: EnterpriseMaterialEntity;
+      payload: FinanceAiParseDraftPayload;
+    }> = [];
     for (const file of validFiles) {
       const filePath = normalizeStoredUploadPath(file.path);
       if (!filePath) {
@@ -2152,18 +2230,24 @@ export class ClientService {
         enterpriseId,
         material,
         file,
+        String(task.id),
         request,
       );
       if (!payload) {
         continue;
       }
+      draftInputs.push({ material, payload });
+    }
+
+    const drafts: AiDraftEntity[] = [];
+    for (const draftInput of this.mergeFinanceAiParseDraftInputs(draftInputs)) {
       drafts.push(
         await this.aiDraftRepo.save(
           this.aiDraftRepo.create({
-            draftPayload: JSON.stringify(payload),
+            draftPayload: JSON.stringify(draftInput.payload),
             draftType: 'finance_ai_parse',
             enterpriseId,
-            sourceIds: JSON.stringify([String(material.id)]),
+            sourceIds: JSON.stringify(draftInput.sourceIds),
             status: 'reviewing',
             taskId: String(task.id),
           }),
@@ -2199,6 +2283,62 @@ export class ClientService {
     };
   }
 
+  private mergeFinanceAiParseDraftInputs(
+    draftInputs: Array<{
+      material: EnterpriseMaterialEntity;
+      payload: FinanceAiParseDraftPayload;
+    }>,
+  ): Array<{ payload: FinanceAiParseDraftPayload; sourceIds: string[] }> {
+    const grouped = new Map<string, typeof draftInputs>();
+
+    for (const draftInput of draftInputs) {
+      const { payload } = draftInput;
+      const key = payload.documentType === 'financial_statement'
+        ? `financial_statement:${payload.year}`
+        : `single:${draftInput.material.id}`;
+      grouped.set(key, [...(grouped.get(key) ?? []), draftInput]);
+    }
+
+    return [...grouped.values()].map((items) => {
+      if (items.length === 1) {
+        const item = items[0]!;
+        return { payload: item.payload, sourceIds: [String(item.material.id)] };
+      }
+
+      const financial: Record<string, unknown> = {};
+      const warnings = new Set<string>();
+      for (const { payload } of items) {
+        payload.reviewWarnings.forEach((warning) => warnings.add(warning));
+        for (const [field, value] of Object.entries(payload.financial ?? {})) {
+          if (!this.isFilledValue(financial[field]) && this.isFilledValue(value)) {
+            financial[field] = value;
+          }
+        }
+      }
+
+      const sourceFileNames = [...new Set(items.map(({ payload }) => payload.sourceFileName))];
+      warnings.add(`已合并同年度财务报表：${sourceFileNames.join('、')}。`);
+      const first = items[0]!;
+      const parseStatus = items.some(({ payload }) => payload.parseStatus === 'success')
+        ? 'success'
+        : items.some(({ payload }) => payload.parseStatus === 'partial')
+          ? 'partial'
+          : 'review_required';
+
+      return {
+        payload: {
+          ...first.payload,
+          confidence: Math.max(...items.map(({ payload }) => payload.confidence)),
+          financial,
+          parseStatus,
+          reviewWarnings: [...warnings],
+          sourceFileName: sourceFileNames.join('、'),
+        },
+        sourceIds: items.map(({ material }) => String(material.id)),
+      };
+    });
+  }
+
   async listClientFinanceAiParseDrafts(userId: number, request?: Request) {
     const enterpriseId = await this.requireCurrentEnterpriseId(userId);
     return this.listEnterpriseFinanceAiParseDrafts(enterpriseId, request);
@@ -2215,6 +2355,7 @@ export class ClientService {
       where: {
         draftType: 'finance_ai_parse',
         enterpriseId,
+        status: Not('approved'),
       },
     });
 
@@ -2222,6 +2363,168 @@ export class ClientService {
       items: rows.map((draft) => this.toClientFinanceAiDraftItem(draft, request)),
       total: rows.length,
     };
+  }
+
+  async updateEnterpriseFinanceAiParseDraft(
+    enterpriseId: string,
+    id: string,
+    input: UpdateClientAiDraftDto,
+    request?: Request,
+  ): Promise<ClientAiDraftItem> {
+    const draft = await this.requireClientAiDraft(enterpriseId, id, 'finance_ai_parse');
+    if (draft.status === 'approved') {
+      throw new BadRequestException('已入库的财税草稿不能修改');
+    }
+
+    const payload = {
+      ...this.parseJsonObject(draft.draftPayload),
+      ...input.data,
+    } as FinanceAiParseDraftPayload;
+    const year = String(payload.year ?? '').trim();
+    if (!/^\d{4}$/u.test(year)) {
+      throw new BadRequestException('年度必须为 4 位年份');
+    }
+    payload.year = year;
+    payload.financial = this.readRecordObject(payload.financial);
+    payload.taxAudit = this.readRecordObject(payload.taxAudit);
+    payload.reviewWarnings = this.readStringArrayFromUnknown(payload.reviewWarnings, []);
+    draft.draftPayload = JSON.stringify(payload);
+    draft.status = 'reviewing';
+    return this.toClientFinanceAiDraftItem(await this.aiDraftRepo.save(draft), request);
+  }
+
+  async rejectEnterpriseFinanceAiParseDrafts(
+    enterpriseId: string,
+    reviewedBy: string,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)).filter(Boolean))];
+    if (ids.length === 0) {
+      throw new BadRequestException('请选择要作废的财税草稿');
+    }
+
+    const rows = await this.aiDraftRepo.find({
+      where: { draftType: 'finance_ai_parse', enterpriseId, id: In(ids) },
+    });
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    const failed = ids
+      .filter((id) => !rowsById.has(id))
+      .map((draftId) => ({ draftId, reason: '财税草稿不存在或已被删除' }));
+    const success: Array<{ draftId: string }> = [];
+
+    for (const draft of rows) {
+      if (draft.status === 'approved') {
+        failed.push({ draftId: String(draft.id), reason: '已入库草稿不能作废' });
+        continue;
+      }
+      draft.reviewedAt = new Date();
+      draft.reviewedBy = reviewedBy;
+      draft.status = 'rejected';
+      await this.aiDraftRepo.save(draft);
+      success.push({ draftId: String(draft.id) });
+    }
+
+    return { failed, success, total: ids.length };
+  }
+
+  async retryEnterpriseFinanceAiParseDrafts(
+    enterpriseId: string,
+    input: ApproveClientAiDraftsDto,
+    request?: Request,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)).filter(Boolean))];
+    if (ids.length === 0) {
+      throw new BadRequestException('请选择要重新识别的财税草稿');
+    }
+
+    const rows = await this.aiDraftRepo.find({
+      where: { draftType: 'finance_ai_parse', enterpriseId, id: In(ids) },
+    });
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    const failed = ids
+      .filter((id) => !rowsById.has(id))
+      .map((draftId) => ({ draftId, reason: '财税草稿不存在或已被删除' }));
+    const success: ClientAiDraftItem[] = [];
+
+    for (const draft of rows) {
+      if (draft.status === 'approved') {
+        failed.push({ draftId: String(draft.id), reason: '已入库草稿不能重新识别' });
+        continue;
+      }
+      const currentPayload = this.parseJsonObject(draft.draftPayload) as FinanceAiParseDraftPayload;
+      const materialIds = this.parseAiDraftSourceIds(draft.sourceIds);
+      if (materialIds.length === 0 && currentPayload.sourceMaterialId) {
+        materialIds.push(currentPayload.sourceMaterialId);
+      }
+      const materials = materialIds.length > 0
+        ? await this.enterpriseMaterialRepo.find({ where: { enterpriseId, id: In(materialIds) } })
+        : [];
+      if (
+        materials.length !== materialIds.length ||
+        materials.some((material) => !material.filePath)
+      ) {
+        failed.push({ draftId: String(draft.id), reason: '未找到可重新识别的源文件' });
+        continue;
+      }
+      if (!draft.taskId) {
+        failed.push({ draftId: String(draft.id), reason: '草稿缺少可用的识别任务' });
+        continue;
+      }
+      const draftInputs: Array<{
+        material: EnterpriseMaterialEntity;
+        payload: FinanceAiParseDraftPayload;
+      }> = [];
+      for (const material of materials) {
+        const filePath = this.resolveStoredFileAbsolutePath(material.filePath!);
+        if (!filePath) {
+          continue;
+        }
+        const payload = await this.buildFinanceAiParseDraftPayload(
+          enterpriseId,
+          material,
+          { originalname: material.fileName, path: filePath } as StoredUploadFile,
+          String(draft.taskId),
+          request,
+        );
+        if (payload) {
+          draftInputs.push({ material, payload });
+        }
+      }
+      const mergedDraft = this.mergeFinanceAiParseDraftInputs(draftInputs)[0];
+      if (!mergedDraft) {
+        failed.push({ draftId: String(draft.id), reason: '未识别到可用的财税字段' });
+        continue;
+      }
+      draft.draftPayload = JSON.stringify(mergedDraft.payload);
+      draft.sourceIds = JSON.stringify(mergedDraft.sourceIds);
+      draft.status = 'reviewing';
+      draft.reviewedAt = null;
+      draft.reviewedBy = null;
+      success.push(this.toClientFinanceAiDraftItem(await this.aiDraftRepo.save(draft), request));
+    }
+
+    return { failed, success, total: ids.length };
+  }
+
+  async deleteEnterpriseFinanceAiParseDraft(enterpriseId: string, id: string) {
+    const draft = await this.requireClientAiDraft(enterpriseId, id, 'finance_ai_parse');
+    await this.aiDraftRepo.delete({ enterpriseId, id: draft.id });
+    return { draftId: String(draft.id), success: true };
+  }
+
+  async deleteEnterpriseWorkspaceAiTask(enterpriseId: string, id: string) {
+    const task = await this.aiTaskRepo.findOne({
+      where: { bizId: enterpriseId, bizType: 'enterprise', id },
+    });
+    if (!task) {
+      throw new NotFoundException('后台任务不存在或不属于当前企业');
+    }
+    if (task.status !== 'failed') {
+      throw new BadRequestException('仅处理失败的后台任务可以删除');
+    }
+
+    await this.aiTaskRepo.remove(task);
+    return { taskId: String(task.id), success: true };
   }
 
   async rejectClientFinanceAiParseDrafts(
@@ -2363,6 +2666,7 @@ export class ClientService {
     if (validFiles.length === 0) {
       throw new BadRequestException('请上传至少一个 PDF 文件');
     }
+    await this.assertUploadedFilesBelongToEnterprise(enterpriseId, validFiles, 'ip');
 
     const task = await this.aiTaskRepo.save(
       this.aiTaskRepo.create({
@@ -2381,6 +2685,7 @@ export class ClientService {
     );
 
     const sources: Array<{
+      draftId?: string;
       filePath: string;
       materialId: string;
       publicFilePath: string;
@@ -2408,10 +2713,28 @@ export class ClientService {
           templateName: '知识产权 PDF 识别',
         }),
       );
+      const publicFilePath = buildUploadPublicUrl(filePath, request) ?? filePath;
+      const draft = await this.aiDraftRepo.save(
+        this.aiDraftRepo.create({
+          draftPayload: JSON.stringify({
+            recognition_note: '后台识别中',
+            review_warnings: [],
+            soft_work_file: publicFilePath,
+            source_file_name: file.originalname,
+            source_file_path: filePath,
+          }),
+          draftType: 'ip',
+          enterpriseId,
+          sourceIds: JSON.stringify([String(material.id)]),
+          status: 'processing',
+          taskId: String(task.id),
+        }),
+      );
       sources.push({
+        draftId: String(draft.id),
         filePath,
         materialId: String(material.id),
-        publicFilePath: buildUploadPublicUrl(filePath, request) ?? filePath,
+        publicFilePath,
         sourceName: file.originalname,
       });
     }
@@ -2444,6 +2767,7 @@ export class ClientService {
     taskId: string,
     enterpriseId: string,
     sources: Array<{
+      draftId?: string;
       filePath: string;
       materialId: string;
       publicFilePath: string;
@@ -2466,26 +2790,75 @@ export class ClientService {
       task.status = 'processing';
       await this.aiTaskRepo.save(task);
 
+      const enterprise = await this.enterpriseRepo.findOne({
+        where: { id: enterpriseId },
+      });
+      if (!enterprise) {
+        throw new NotFoundException('企业不存在');
+      }
+
       const drafts: AiDraftEntity[] = [];
+      const rejectedRecords: Array<{ reason: string; sourceName: string }> = [];
       for (const source of sources) {
-        const payload = await this.buildIpRecognitionDraftPayloadWithAi(
-          task,
-          source.sourceName,
-          source.filePath,
-          source.publicFilePath,
-        );
-        drafts.push(
-          await this.aiDraftRepo.save(
-            this.aiDraftRepo.create({
-              draftPayload: JSON.stringify(payload),
-              draftType: 'ip',
-              enterpriseId,
-              sourceIds: JSON.stringify([source.materialId]),
-              status: 'reviewing',
-              taskId: String(task.id),
-            }),
-          ),
-        );
+        const draft = source.draftId
+          ? await this.aiDraftRepo.findOne({
+              where: {
+                enterpriseId,
+                id: source.draftId,
+                taskId: String(task.id),
+              },
+            })
+          : await this.aiDraftRepo.save(
+              this.aiDraftRepo.create({
+                draftPayload: JSON.stringify({
+                  recognition_note: '后台识别中',
+                  review_warnings: [],
+                  soft_work_file: source.publicFilePath,
+                  source_file_name: source.sourceName,
+                  source_file_path: source.filePath,
+                }),
+                draftType: 'ip',
+                enterpriseId,
+                sourceIds: JSON.stringify([source.materialId]),
+                status: 'processing',
+                taskId: String(task.id),
+              }),
+            );
+        if (!draft) {
+          continue;
+        }
+        try {
+          const payload = await this.buildIpRecognitionDraftPayloadWithAi(
+            task,
+            source.sourceName,
+            source.filePath,
+            source.publicFilePath,
+          );
+          this.applyIpOwnerMatchHint(payload, enterprise);
+          if (!this.isIpOwnerMatched(payload, enterprise)) {
+            const reason = this.getIpOwnerMatchFailureReason(payload, enterprise);
+            draft.status = 'failed';
+            payload.recognition_note = '归属校验失败';
+            payload.review_warnings = [reason];
+            draft.draftPayload = JSON.stringify(payload);
+            await this.aiDraftRepo.save(draft);
+            rejectedRecords.push({ reason, sourceName: source.sourceName });
+            continue;
+          }
+          draft.draftPayload = JSON.stringify(payload);
+          draft.status = 'reviewing';
+          drafts.push(await this.aiDraftRepo.save(draft));
+        } catch (error) {
+          const reason = this.resolveErrorMessage(error);
+          draft.status = 'failed';
+          draft.draftPayload = JSON.stringify({
+            ...this.parseJsonObject(draft.draftPayload),
+            recognition_note: '识别失败',
+            review_warnings: [reason],
+          });
+          await this.aiDraftRepo.save(draft);
+          rejectedRecords.push({ reason, sourceName: source.sourceName });
+        }
       }
 
       await this.saveClientPropertyAiResult(task, {
@@ -2496,8 +2869,12 @@ export class ClientService {
           adapter: 'filename-hint-parser',
           materialIds: sources.map((source) => source.materialId),
           records: drafts.map((draft) => this.parseJsonObject(draft.draftPayload)),
+          rejectedRecords,
         },
-        summary: `已从 ${sources.length} 个 PDF 生成 ${drafts.length} 条知识产权识别草稿`,
+        summary:
+          rejectedRecords.length > 0
+            ? `已从 ${sources.length} 个 PDF 生成 ${drafts.length} 条知识产权识别草稿；${rejectedRecords.length} 个未通过识别或归属校验`
+            : `已从 ${sources.length} 个 PDF 生成 ${drafts.length} 条知识产权识别草稿`,
       });
     } catch (error) {
       await this.markClientPropertyAiTaskFailed(
@@ -2580,7 +2957,44 @@ export class ClientService {
 
   async listClientPropertyAiTasks(userId: number) {
     const enterpriseId = await this.requireCurrentEnterpriseId(userId);
+    const propertyScenes = new Set([
+      'ip_recognition',
+      'transformation_generation',
+      'research_generation',
+      'product_service_generation',
+    ]);
+    const taskResult = await this.listEnterpriseWorkspaceAiTasks(enterpriseId);
+    const propertyTasks = taskResult.items.filter((task) =>
+      propertyScenes.has(task.scene),
+    );
+    const taskIds = propertyTasks.map((task) => task.id);
+    const drafts = taskIds.length
+      ? await this.aiDraftRepo.find({
+          order: { id: 'DESC' },
+          where: { enterpriseId, taskId: In(taskIds) },
+        })
+      : [];
+    const draftsByTaskId = new Map<string, AiDraftEntity[]>();
+    drafts.forEach((draft) => {
+      const taskId = draft.taskId ? String(draft.taskId) : '';
+      draftsByTaskId.set(taskId, [...(draftsByTaskId.get(taskId) ?? []), draft]);
+    });
+
+    return {
+      items: propertyTasks.map((task) => ({
+        ...task,
+        drafts: (draftsByTaskId.get(task.id) ?? []).map((draft) =>
+          this.toClientAiDraftItem(draft),
+        ),
+      })),
+      total: propertyTasks.length,
+    };
+  }
+
+  async listEnterpriseWorkspaceAiTasks(enterpriseId: string) {
     const scenes = [
+      'contract_recognition',
+      'finance_ai_parse',
       'ip_recognition',
       'transformation_generation',
       'research_generation',
@@ -2596,23 +3010,6 @@ export class ClientService {
         scene: In(scenes),
       },
     });
-    const taskIds = tasks.map((task) => String(task.id));
-    const drafts = taskIds.length
-      ? await this.aiDraftRepo.find({
-          order: {
-            id: 'DESC',
-          },
-          where: {
-            enterpriseId,
-            taskId: In(taskIds),
-          },
-        })
-      : [];
-    const draftsByTaskId = new Map<string, AiDraftEntity[]>();
-    drafts.forEach((draft) => {
-      const taskId = draft.taskId ? String(draft.taskId) : '';
-      draftsByTaskId.set(taskId, [...(draftsByTaskId.get(taskId) ?? []), draft]);
-    });
     const resultIds = tasks
       .map((task) => (task.resultId ? String(task.resultId) : null))
       .filter((id): id is string => Boolean(id));
@@ -2626,15 +3023,12 @@ export class ClientService {
     const resultsById = new Map(
       results.map((result) => [String(result.id), result]),
     );
-    const items = tasks.map((task) => ({
-      ...this.toClientAiTaskItem(
+    const items = tasks.map((task) =>
+      this.toClientAiTaskItem(
         task,
         task.resultId ? (resultsById.get(String(task.resultId)) ?? null) : null,
       ),
-      drafts: (draftsByTaskId.get(String(task.id)) ?? []).map((draft) =>
-        this.toClientAiDraftItem(draft),
-      ),
-    }));
+    );
 
     return {
       items,
@@ -2661,6 +3055,7 @@ export class ClientService {
       where: {
         draftType: 'ip',
         enterpriseId,
+        status: Not('approved'),
       },
     });
 
@@ -2704,6 +3099,7 @@ export class ClientService {
     if (materials.length === 0) {
       throw new BadRequestException('未找到可识别的知识产权 PDF 材料');
     }
+    await this.assertStoredMaterialsBelongToEnterprise(enterpriseId, materials, 'ip');
 
     const task = await this.aiTaskRepo.save(
       this.aiTaskRepo.create({
@@ -2795,6 +3191,12 @@ export class ClientService {
         id: In(ids),
       },
     });
+    const enterprise = await this.enterpriseRepo.findOne({
+      where: { id: enterpriseId },
+    });
+    if (!enterprise) {
+      throw new NotFoundException('企业不存在');
+    }
     const task = await this.aiTaskRepo.save(
       this.aiTaskRepo.create({
         bizId: enterpriseId,
@@ -2838,6 +3240,18 @@ export class ClientService {
             sourceFilePath,
         )),
       };
+      this.applyIpOwnerMatchHint(payload, enterprise);
+      if (!this.isIpOwnerMatched(payload, enterprise)) {
+        draft.draftPayload = JSON.stringify(payload);
+        draft.status = 'rejected';
+        draft.taskId = String(task.id);
+        await this.aiDraftRepo.save(draft);
+        failed.push({
+          draftId: String(draft.id),
+          reason: this.getIpOwnerMatchFailureReason(payload, enterprise),
+        });
+        continue;
+      }
       draft.draftPayload = JSON.stringify(payload);
       draft.status = 'reviewing';
       draft.taskId = String(task.id);
@@ -2892,11 +3306,20 @@ export class ClientService {
     if (draft.status === 'approved') {
       throw new BadRequestException('已入库的草稿不能修改');
     }
+    if (draft.status === 'processing') {
+      throw new BadRequestException('草稿正在识别中，暂不能修改');
+    }
 
-    draft.draftPayload = JSON.stringify({
+    const payload = {
       ...this.parseJsonObject(draft.draftPayload),
       ...input.data,
+    };
+    const enterprise = await this.enterpriseRepo.findOne({
+      where: { id: enterpriseId },
     });
+    this.applyIpOwnerMatchHint(payload, enterprise);
+    payload.review_warnings = this.buildIpRecognitionDraftReviewWarnings(payload);
+    draft.draftPayload = JSON.stringify(payload);
     draft.status = 'reviewing';
     return this.toClientIpRecognitionDraftItem(
       await this.aiDraftRepo.save(draft),
@@ -2978,6 +3401,19 @@ export class ClientService {
     };
   }
 
+  async clearEnterprisePropertyResearchDrafts(enterpriseId: string) {
+    const result = await this.aiDraftRepo.delete({
+      enterpriseId,
+      draftType: In([
+        'ip',
+        'research_project',
+        'product_service',
+        'transformation',
+      ]),
+    });
+    return result.affected ?? 0;
+  }
+
   async approveClientIpRecognitionDrafts(
     userId: number,
     input: ApproveClientAiDraftsDto,
@@ -3029,6 +3465,13 @@ export class ClientService {
         });
         continue;
       }
+      if (draft.status !== 'reviewing') {
+        failed.push({
+          draftId: String(draft.id),
+          reason: '草稿尚未识别成功，不能入库',
+        });
+        continue;
+      }
 
       const payload = this.normalizeIpRecognitionDraftPayload(
         this.parseJsonObject(draft.draftPayload),
@@ -3042,7 +3485,6 @@ export class ClientService {
         failed.push({ draftId: String(draft.id), reason: validationMessage });
         continue;
       }
-
       const entity = this.enterprisePropertyRecordRepo.create({
         enterpriseId,
         recordType: config.recordType,
@@ -3088,12 +3530,9 @@ export class ClientService {
   async listClientTransformationGenerationSources(userId: number) {
     const enterpriseId = await this.requireCurrentEnterpriseId(userId);
     await this.renumberClientIpCodes(enterpriseId);
-    await this.syncClientTransformationCodesFromIpCodes(enterpriseId);
+    await this.renumberClientTransformationCodes(enterpriseId);
     const [ipRows, transformationRows] = await Promise.all([
       this.enterprisePropertyRecordRepo.find({
-        order: {
-          id: 'DESC',
-        },
         where: {
           enterpriseId,
           recordType: 'intellectual_property',
@@ -3108,13 +3547,15 @@ export class ClientService {
         },
       }),
     ]);
+    const orderedIpRows = this.sortClientIpRowsForNumbering(ipRows);
     const usedIpIds = this.collectRelatedIpIds(transformationRows);
 
     return {
-      items: ipRows.map((row) => ({
+      items: orderedIpRows.map((row) => ({
         authorizeDate: row.authorizeDate,
         hasTransformation: usedIpIds.has(String(row.id)),
         id: String(row.id),
+        ipCode: row.ipCode,
         ipLevel: row.ipLevel,
         name: row.softWorkName,
         number: row.softWorkNum,
@@ -3129,6 +3570,7 @@ export class ClientService {
     userId: number,
   ): Promise<ClientPropertyEvidenceSummary> {
     const enterpriseId = await this.requireCurrentEnterpriseId(userId);
+    await this.renumberClientIpCodes(enterpriseId);
     const propertyAiScenes = [
       'ip_recognition',
       'transformation_generation',
@@ -3178,7 +3620,11 @@ export class ClientService {
       }),
     ]);
 
-    const chains = rdRows.map((rd) =>
+    const orderedRdRows = this.sortClientPropertyRowsByRelatedIpCode(
+      rdRows,
+      ipRows,
+    );
+    const chains = orderedRdRows.map((rd) =>
       this.buildClientPropertyEvidenceChain(
         rd,
         ipRows,
@@ -3354,11 +3800,8 @@ export class ClientService {
   ) {
     await this.renumberClientIpCodes(enterpriseId);
     const selectedIds = new Set((input.ipIds ?? []).map((id) => String(id)));
-    const [ipRows, transformationRows] = await Promise.all([
+    const [ipRows, transformationRows, activeDrafts, activeTask] = await Promise.all([
       this.enterprisePropertyRecordRepo.find({
-        order: {
-          id: 'DESC',
-        },
         where: {
           enterpriseId,
           recordType: 'intellectual_property',
@@ -3372,17 +3815,55 @@ export class ClientService {
           status: 1,
         },
       }),
+      this.aiDraftRepo.find({
+        where: { draftType: 'transformation', enterpriseId, status: 'reviewing' },
+      }),
+      this.aiTaskRepo.findOne({
+        where: {
+          bizId: enterpriseId,
+          bizType: 'enterprise',
+          scene: 'transformation_generation',
+          status: In(['pending', 'processing']),
+        },
+      }),
     ]);
+    if (activeTask) {
+      throw new BadRequestException('成果转化生成任务处理中，请稍候');
+    }
+    const orderedIpRows = this.sortClientIpRowsForNumbering(ipRows);
     const usedIpIds = this.collectRelatedIpIds(transformationRows);
-    const sourceRows = ipRows.filter((row) => {
+    activeDrafts.forEach((draft) => {
+      const payload = this.normalizeTransformationGenerationDraftPayload(
+        this.parseJsonObject(draft.draftPayload),
+      );
+      this.parseRelationIds(
+        this.toNullableStringFromUnknown(payload.related_ip_ids),
+      ).forEach((id) => usedIpIds.add(id));
+      this.parseRelationIds(draft.sourceIds).forEach((id) => usedIpIds.add(id));
+    });
+    const sourceRows = orderedIpRows.filter((row) => {
       const selected = selectedIds.size === 0 || selectedIds.has(String(row.id));
-      const notGenerated = input.includeExisting || !usedIpIds.has(String(row.id));
-      return selected && notGenerated;
+      return selected && !usedIpIds.has(String(row.id));
     });
 
     if (sourceRows.length === 0) {
       throw new BadRequestException('没有可生成成果转化的知识产权');
     }
+    const requestedCount = this.resolveTargetCount(
+      input.targetCount,
+      1,
+      30,
+      sourceRows.length,
+    );
+    const targetCount = Math.min(
+      sourceRows.length,
+      requestedCount,
+      Math.max(0, 30 - transformationRows.length - activeDrafts.length),
+    );
+    if (targetCount <= 0) {
+      throw new BadRequestException('成果转化正式记录和待审核草稿已达到 30 条上限');
+    }
+    const plannedRows = sourceRows.slice(0, targetCount);
 
     const task = await this.aiTaskRepo.save(
       this.aiTaskRepo.create({
@@ -3390,8 +3871,9 @@ export class ClientService {
         bizType: 'enterprise',
         createdBy: operatorId,
         inputSnapshot: JSON.stringify({
-          includeExisting: Boolean(input.includeExisting),
-          ipIds: sourceRows.map((row) => String(row.id)),
+          businessMode: input.businessMode ?? 'auto',
+          ipIds: plannedRows.map((row) => String(row.id)),
+          targetCount,
         }),
         scene: 'transformation_generation',
         status: 'processing',
@@ -3402,15 +3884,15 @@ export class ClientService {
       void this.runTransformationGenerationTask(
         String(task.id),
         enterpriseId,
-        sourceRows.map((row) => String(row.id)),
-        Boolean(input.includeExisting),
+        plannedRows.map((row) => String(row.id)),
+        input.businessMode ?? 'auto',
       );
     });
 
     return {
       drafts: [],
       taskId: String(task.id),
-      total: sourceRows.length,
+      total: targetCount,
     };
   }
 
@@ -3418,7 +3900,7 @@ export class ClientService {
     taskId: string,
     enterpriseId: string,
     sourceIds: string[],
-    includeExisting: boolean,
+    businessMode: PropertyBusinessMode,
   ): Promise<void> {
     let task: AiTaskEntity | null = null;
     try {
@@ -3435,9 +3917,6 @@ export class ClientService {
       }
 
       const sourceRows = await this.enterprisePropertyRecordRepo.find({
-        order: {
-          id: 'DESC',
-        },
         where: {
           enterpriseId,
           id: In(sourceIds),
@@ -3448,15 +3927,30 @@ export class ClientService {
       if (sourceRows.length === 0) {
         throw new BadRequestException('没有可生成成果转化的知识产权');
       }
+      const orderedSourceRows = this.sortClientIpRowsForNumbering(sourceRows);
 
       const drafts: AiDraftEntity[] = [];
-      for (const row of sourceRows) {
+      for (const row of orderedSourceRows) {
+        const payload = await this.buildTransformationGenerationDraftPayloadWithAi(
+          task,
+          row,
+        );
+        const resolvedBusinessMode = businessMode === 'mixed'
+          ? this.resolveBusinessModeFromDraft(payload)
+          : await this.resolvePropertyBusinessMode(enterpriseId, businessMode);
+        payload.transformation_name = await this.resolveGeneratedPropertyName(
+          enterpriseId,
+          'transformation',
+          'transformation_name',
+          this.applyBusinessModeToPropertyName(
+            this.toNullableStringFromUnknown(payload.transformation_name) ?? '',
+            resolvedBusinessMode,
+          ),
+        );
         drafts.push(
           await this.aiDraftRepo.save(
             this.aiDraftRepo.create({
-              draftPayload: JSON.stringify(
-                await this.buildTransformationGenerationDraftPayloadWithAi(task, row),
-              ),
+              draftPayload: JSON.stringify(payload),
               draftType: 'transformation',
               enterpriseId,
               sourceIds: JSON.stringify([String(row.id)]),
@@ -3470,7 +3964,6 @@ export class ClientService {
         confidence: 'medium',
         structuredResult: {
           adapter: 'rule-based-transformation-generator',
-          includeExisting,
           records: drafts.map((draft) => this.parseJsonObject(draft.draftPayload)),
         },
         summary: `已基于 ${sourceRows.length} 条知识产权生成 ${drafts.length} 条成果转化草稿`,
@@ -3502,16 +3995,11 @@ export class ClientService {
       where: {
         draftType: 'transformation',
         enterpriseId,
+        status: Not('approved'),
       },
     });
 
-    return {
-      items: await this.enrichClientPropertyDraftItemsWithReviewWarnings(
-        enterpriseId,
-        rows.map((row) => this.toClientAiDraftItem(row)),
-      ),
-      total: rows.length,
-    };
+    return this.listClientPropertyDraftsSortedByIpCode(enterpriseId, rows);
   }
 
   async updateClientTransformationGenerationDraft(
@@ -3573,6 +4061,7 @@ export class ClientService {
     });
     const success: Array<{ draftId: string; recordId: string }> = [];
     const failed: Array<{ draftId: string; reason: string }> = [];
+    const pendingIpIds = new Set<string>();
     const rowsById = new Map(rows.map((row) => [String(row.id), row]));
     ids
       .filter((id) => !rowsById.has(id))
@@ -3596,6 +4085,17 @@ export class ClientService {
       const payload = this.normalizeTransformationGenerationDraftPayload(
         this.parseJsonObject(draft.draftPayload),
       );
+      const relatedIpIds = this.parseRelationIds(
+        this.toNullableStringFromUnknown(payload.related_ip_ids),
+      );
+      const duplicatedIpId = relatedIpIds.find((id) => pendingIpIds.has(id));
+      if (duplicatedIpId) {
+        failed.push({
+          draftId: String(draft.id),
+          reason: `知识产权 ${duplicatedIpId} 在本次入库草稿中重复关联`,
+        });
+        continue;
+      }
       const validationMessage = await this.validateTransformationDraftForApproval(
         enterpriseId,
         payload,
@@ -3612,6 +4112,7 @@ export class ClientService {
         status: 1,
       });
       Object.assign(entity, this.toProfileRecordEntityData(payload, config));
+      relatedIpIds.forEach((id) => pendingIpIds.add(id));
       await this.applyTransformationCodeFromRelatedIp(enterpriseId, entity);
       const saved = await this.enterprisePropertyRecordRepo.save(entity);
       await this.syncClientPropertyReverseRelations(
@@ -3668,7 +4169,7 @@ export class ClientService {
   async listClientResearchGenerationSources(userId: number) {
     const enterpriseId = await this.requireCurrentEnterpriseId(userId);
     await this.renumberClientIpCodes(enterpriseId);
-    await this.syncClientTransformationCodesFromIpCodes(enterpriseId);
+    await this.renumberClientTransformationCodes(enterpriseId);
     const [ipRows, researchRows] = await Promise.all([
       this.enterprisePropertyRecordRepo.find({
         order: {
@@ -3690,11 +4191,13 @@ export class ClientService {
     ]);
     const usedIpIds = this.collectRelatedIpIds(researchRows);
 
+    const orderedIpRows = this.sortClientIpRowsForNumbering(ipRows);
     return {
-      items: ipRows.map((row) => ({
+      items: orderedIpRows.map((row) => ({
         authorizeDate: row.authorizeDate,
         hasResearchProject: usedIpIds.has(String(row.id)),
         id: String(row.id),
+        ipCode: row.ipCode,
         ipLevel: row.ipLevel,
         name: row.softWorkName,
         number: row.softWorkNum,
@@ -3737,7 +4240,9 @@ export class ClientService {
         status: 1,
       },
     });
-    const sourceRows = ipRows.filter((row) => selectedIds.has(String(row.id)));
+    const sourceRows = this.sortClientIpRowsForNumbering(
+      ipRows.filter((row) => selectedIds.has(String(row.id))),
+    );
     if (sourceRows.length === 0) {
       throw new BadRequestException('未找到可关联的知识产权');
     }
@@ -3801,59 +4306,338 @@ export class ClientService {
     );
   }
 
+  async classifyClientPropertyTechnologyFields(userId: number) {
+    const enterpriseId = await this.requireCurrentEnterpriseId(userId);
+    const [propertyRows, contractRows] = await Promise.all([
+      this.enterprisePropertyRecordRepo.find({
+        where: { enterpriseId, status: 1 },
+      }),
+      this.enterpriseContractRecordRepo.find({
+        where: { enterpriseId, status: 1 },
+      }),
+    ]);
+    const targets = propertyRows
+      .map((row) => {
+        if (row.recordType === 'intellectual_property') {
+          return {
+            currentField: row.ipTechCategory,
+            fieldKey: 'ipTechCategory' as const,
+            id: String(row.id),
+            name: row.softWorkName,
+            recordType: row.recordType,
+          };
+        }
+        if (row.recordType === 'research_project') {
+          return {
+            currentField: row.projectType,
+            fieldKey: 'projectType' as const,
+            id: String(row.id),
+            name: row.kyProjectName,
+            recordType: row.recordType,
+          };
+        }
+        if (row.recordType === 'product_service') {
+          return {
+            currentField: row.techField,
+            fieldKey: 'techField' as const,
+            id: String(row.id),
+            name: row.psName,
+            recordType: row.recordType,
+          };
+        }
+        return null;
+      })
+      .filter(
+        (
+          item,
+        ): item is {
+          currentField: null | string;
+          fieldKey: 'ipTechCategory' | 'projectType' | 'techField';
+          id: string;
+          name: null | string;
+          recordType: string;
+        } => item !== null && !item.currentField && Boolean(item.name),
+      );
+    if (targets.length === 0) {
+      return { adapterStatus: 'skipped', items: [], total: 0, updated: 0 };
+    }
+
+    const evidenceText = contractRows
+      .filter((row) => row.recordType === 'contract' || row.recordType === 'invoice')
+      .map((row) => [row.htName, row.htDes, row.remark].filter(Boolean).join('；'))
+      .filter(Boolean)
+      .join('\n')
+      .slice(0, 6000);
+    const fallbackItems = targets.map((target) => ({
+      ...this.resolveHighTechFieldByKeywords(target.name ?? ''),
+      id: target.id,
+      recordType: target.recordType,
+    }));
+    let adapterStatus = 'rule';
+    let classifiedItems = fallbackItems;
+    const task = await this.aiTaskRepo.save(
+      this.aiTaskRepo.create({
+        bizId: enterpriseId,
+        bizType: 'enterprise',
+        inputSnapshot: JSON.stringify({ targetCount: targets.length }),
+        scene: 'property_technology_field_classification',
+        status: 'processing',
+      }),
+    );
+
+    if (this.canUseClientPropertyAi()) {
+      try {
+        const aiResult = await this.aiService.runStructuredJsonCompletion({
+          input: {
+            catalog: HIGH_TECH_FIELD_CATALOG_BY_NAME,
+            contractAndInvoiceEvidence: evidenceText || '无可用销售合同或发票文本',
+            targets: targets.map((target) => ({
+              id: target.id,
+              name: target.name,
+              recordType: target.recordType,
+            })),
+          },
+          outputSchema: {
+            records: [
+              {
+                confidence: 'high|medium|low',
+                evidence: '仅列出实际命中的名称或合同/发票关键词',
+                field: '目录中的二级领域名称',
+                id: '目标记录 ID',
+                topLevel: '目录中的一级领域名称',
+              },
+            ],
+          },
+          scene: 'property_technology_field_classification',
+          systemPrompt:
+            '你是高新技术领域分类助手。必须从提供的《国家重点支持的高新技术领域》目录中选择一级和二级领域；优先依据知识产权、研发或PS名称，合同和发票仅作为辅助证据。不得杜撰证据；无法判断时返回 low 置信度且 field 为空。输出 JSON 对象。',
+          taskId: String(task.id),
+        });
+        classifiedItems = this.resolveAiHighTechFieldItems(
+          aiResult.structuredResult,
+          fallbackItems,
+        );
+        adapterStatus = 'ai';
+      } catch {
+        adapterStatus = 'rule_after_ai_error';
+      }
+    }
+
+    const itemsById = new Map(classifiedItems.map((item) => [item.id, item]));
+    const changedRows: EnterprisePropertyRecordEntity[] = [];
+    targets.forEach((target) => {
+      const classification = itemsById.get(target.id);
+      if (!classification?.topLevel) {
+        return;
+      }
+      const row = propertyRows.find((item) => String(item.id) === target.id);
+      if (!row) {
+        return;
+      }
+      row[target.fieldKey] = classification.field
+        ? `${classification.topLevel} / ${classification.field}`
+        : classification.topLevel;
+      changedRows.push(row);
+    });
+    if (changedRows.length > 0) {
+      await this.enterprisePropertyRecordRepo.save(changedRows);
+    }
+    await this.saveClientPropertyAiResult(task, {
+      confidence: adapterStatus === 'ai' ? 'medium' : 'low',
+      structuredResult: { adapterStatus, items: classifiedItems },
+      summary: `已识别 ${changedRows.length}/${targets.length} 条技术领域`,
+    });
+
+    return {
+      adapterStatus,
+      items: classifiedItems,
+      taskId: String(task.id),
+      total: targets.length,
+      updated: changedRows.length,
+    };
+  }
+
+  private resolveHighTechFieldByKeywords(
+    value: string,
+  ): Omit<ClientHighTechFieldClassification, 'id' | 'recordType'> {
+    const normalized = value.toLowerCase();
+    const ranked = HIGH_TECH_FIELD_CATALOG.map((item) => ({
+      ...item,
+      score: item.keywords.filter((keyword) =>
+        normalized.includes(keyword.toLowerCase()),
+      ).length,
+    })).sort((left, right) => right.score - left.score);
+    const matched = ranked[0];
+    if (!matched || matched.score === 0) {
+      return { confidence: 'low', field: null, topLevel: null };
+    }
+    return {
+      confidence: matched.score > 1 ? 'high' : 'medium',
+      field: matched.field,
+      topLevel: matched.topLevel,
+    };
+  }
+
+  private resolveAiHighTechFieldItems(
+    value: Record<string, unknown>,
+    fallbackItems: ClientHighTechFieldClassification[],
+  ): ClientHighTechFieldClassification[] {
+    const records = Array.isArray(value.records) ? value.records : [];
+    const aiItemsById = new Map(
+      records
+        .filter(
+          (item): item is Record<string, unknown> =>
+            Boolean(item) && typeof item === 'object' && !Array.isArray(item),
+        )
+        .map((item) => [String(item.id ?? ''), item]),
+    );
+    return fallbackItems.map((fallback) => {
+      const item = aiItemsById.get(fallback.id);
+      const topLevel = this.toNullableStringFromUnknown(item?.topLevel);
+      const field = this.toNullableStringFromUnknown(item?.field);
+      const matched = HIGH_TECH_FIELD_CATALOG.find(
+        (catalogItem) =>
+          catalogItem.topLevel === topLevel && catalogItem.field === field,
+      );
+      if (!matched) {
+        return fallback;
+      }
+      const confidence = this.toNullableStringFromUnknown(item?.confidence);
+      return {
+        ...fallback,
+        confidence:
+          confidence === 'high' || confidence === 'medium' || confidence === 'low'
+            ? confidence
+            : 'medium',
+        field: matched.field,
+        topLevel: matched.topLevel,
+      };
+    });
+  }
+
+  async previewClientResearchAutoMatch(
+    userId: number,
+    input: CreateClientResearchAutoMatchDto = {},
+  ) {
+    const enterpriseId = await this.requireCurrentEnterpriseId(userId);
+    await this.renumberClientIpCodes(enterpriseId);
+    await this.renumberClientTransformationCodes(enterpriseId);
+    const candidate = await this.resolveResearchAutoMatchCandidate(
+      enterpriseId,
+      input,
+    );
+    if (candidate.validRows.length === 0) {
+      return {
+        availableIpCount: candidate.availableRows.length,
+        blockedReasons: candidate.blockedReasons,
+        candidateCount: 0,
+        items: [],
+        skippedIpCount: candidate.skippedIpCount,
+        targetCount: 0,
+      };
+    }
+
+    const transformationRows = await this.enterprisePropertyRecordRepo.find({
+      where: { enterpriseId, recordType: 'transformation', status: 1 },
+    });
+    const ipById = new Map(
+      candidate.validRows.map((row) => [String(row.id), row]),
+    );
+    const groups = this.buildResearchAutoMatchGroups(
+      candidate.validRows,
+      transformationRows,
+      10,
+    );
+    const plan = this.resolveResearchAutoMatchPlan(
+      candidate,
+      groups.length,
+      input.targetCount,
+    );
+    const items = await Promise.all(
+      groups.slice(0, plan.targetCount).map(async (group, index) => {
+        const ips = group
+          .map((id) => ipById.get(id))
+          .filter((row): row is EnterprisePropertyRecordEntity => Boolean(row));
+        const category = this.describeResearchAutoMatchGroup(ips);
+        return {
+          category: category.label,
+          ipIds: group,
+          ipNames: ips.map(
+            (ip) => ip.softWorkName || ip.softWorkNum || `知识产权${ip.id}`,
+          ),
+          plannedYear: plan.plannedYears[index] ?? plan.plannedYears[0],
+          technicalField: category.technicalField,
+          transformationIds: await this.resolveTransformationIdsByIpIds(
+            enterpriseId,
+            group,
+          ),
+        };
+      }),
+    );
+
+    return {
+      availableIpCount: candidate.availableRows.length,
+      blockedReasons: [...candidate.blockedReasons, ...(plan.warning ? [plan.warning] : [])],
+      candidateCount: items.length,
+      items,
+      skippedIpCount: candidate.skippedIpCount,
+      targetCount: plan.targetCount,
+    };
+  }
+
   async createEnterpriseResearchAutoMatchTask(
     enterpriseId: string,
     operatorId: string,
     input: CreateClientResearchAutoMatchDto = {},
   ) {
     await this.renumberClientIpCodes(enterpriseId);
-    await this.syncClientTransformationCodesFromIpCodes(enterpriseId);
+    await this.renumberClientTransformationCodes(enterpriseId);
+    const activeTask = await this.aiTaskRepo.findOne({
+      where: {
+        bizId: enterpriseId,
+        bizType: 'enterprise',
+        scene: 'research_generation',
+        status: In(['pending', 'processing']),
+      },
+    });
+    if (activeTask) {
+      throw new BadRequestException('RD 自动匹配任务处理中，请稍候');
+    }
 
-    const selectedIds = new Set((input.ipIds ?? []).map((id) => String(id)));
-    const [ipRows, existingRdRows] = await Promise.all([
-      this.enterprisePropertyRecordRepo.find({
-        order: {
-          id: 'ASC',
-        },
-        where: {
-          enterpriseId,
-          recordType: 'intellectual_property',
-          status: 1,
-        },
-      }),
-      this.enterprisePropertyRecordRepo.find({
-        where: {
-          enterpriseId,
-          recordType: 'research_project',
-          status: 1,
-        },
-      }),
-    ]);
-    const sourceRows =
-      selectedIds.size > 0
-        ? ipRows.filter((row) => selectedIds.has(String(row.id)))
-        : ipRows;
-    const validRows = sourceRows.filter((row) =>
-      this.parseDateOnlyTime(row.authorizeDate),
+    const candidate = await this.resolveResearchAutoMatchCandidate(
+      enterpriseId,
+      input,
     );
-
-    if (sourceRows.length === 0) {
+    if (candidate.sourceRows.length === 0) {
       throw new BadRequestException('暂无可自动匹配的知识产权');
     }
-    if (validRows.length === 0) {
+    if (candidate.availableRows.length === 0) {
+      throw new BadRequestException(
+        '所选知识产权均已关联正式 RD 或待审核 RD 草稿，请选择未占用的知识产权。',
+      );
+    }
+    if (candidate.validRows.length === 0) {
       throw new BadRequestException(
         '知识产权缺少登记/授权日期，无法自动规划早于登记日的 RD 时间',
       );
     }
 
-    const existingRdCount = existingRdRows.length;
-    const targetCount = this.resolveResearchAutoMatchDraftCount(
-      validRows.length,
-      existingRdCount,
+    const transformationRows = await this.enterprisePropertyRecordRepo.find({
+      where: { enterpriseId, recordType: 'transformation', status: 1 },
+    });
+    const groups = this.buildResearchAutoMatchGroups(
+      candidate.validRows,
+      transformationRows,
+      10,
     );
-    if (targetCount <= 0) {
+    const plan = this.resolveResearchAutoMatchPlan(
+      candidate,
+      groups.length,
+      input.targetCount,
+    );
+    if (plan.targetCount <= 0) {
       throw new BadRequestException(
-        `当前已存在 ${existingRdCount} 条 RD，已覆盖本次自动生成目标；如需补充，请改为手动选择知识产权生成。`,
+        '现有正式 RD 和待审核 RD 草稿已达到自动匹配上限，无需继续生成。',
       );
     }
     const task = await this.aiTaskRepo.save(
@@ -3863,12 +4647,19 @@ export class ClientService {
         createdBy: operatorId,
         inputSnapshot: JSON.stringify({
           adapter: 'auto-match-rd-planner',
-          existingRdCount,
-          ipIds: validRows.map((row) => String(row.id)),
-          skippedIpIds: sourceRows
-            .filter((row) => !this.parseDateOnlyTime(row.authorizeDate))
-            .map((row) => String(row.id)),
-          targetCount,
+          existingRdCount: candidate.existingRdRows.length,
+          activeRdDraftCount: candidate.activeRdDraftRows.length,
+          ipIds: candidate.validRows.map((row) => String(row.id)),
+          matchingStrategy: 'software-copyright-first',
+          plannedYears: plan.plannedYears,
+          skippedReasons: candidate.blockedReasons,
+          softwareCopyrightCount: candidate.validRows.filter(
+            (row) => row.softWorkType === 3,
+          ).length,
+          sourceValidIpCount: candidate.sourceValidIpCount,
+          targetCount: plan.targetCount,
+          requestedTargetCount: input.targetCount ?? null,
+          warning: plan.warning,
         }),
         scene: 'research_generation',
         status: 'processing',
@@ -3879,15 +4670,16 @@ export class ClientService {
       void this.runResearchAutoMatchTask(
         String(task.id),
         enterpriseId,
-        validRows.map((row) => String(row.id)),
-        targetCount,
+        groups.slice(0, plan.targetCount),
+        plan,
       );
     });
 
     return {
       drafts: [],
       taskId: String(task.id),
-      total: targetCount,
+      total: plan.targetCount,
+      warning: plan.warning,
     };
   }
 
@@ -3912,9 +4704,6 @@ export class ClientService {
       }
 
       const sourceRows = await this.enterprisePropertyRecordRepo.find({
-        order: {
-          id: 'DESC',
-        },
         where: {
           enterpriseId,
           id: In(sourceIds),
@@ -3925,13 +4714,14 @@ export class ClientService {
       if (sourceRows.length === 0) {
         throw new BadRequestException('未找到可关联的知识产权');
       }
+      const orderedSourceRows = this.sortClientIpRowsForNumbering(sourceRows);
 
       const initDate = this.toNullableStringFromUnknown(input.initDate) ?? '';
       const endDate = this.toNullableStringFromUnknown(input.endDate) ?? '';
       const dateValidationMessage = this.validateResearchPeriodBeforeIpDates(
         initDate,
         endDate,
-        sourceRows,
+        orderedSourceRows,
       );
       if (dateValidationMessage) {
         throw new BadRequestException(dateValidationMessage);
@@ -3942,17 +4732,22 @@ export class ClientService {
         'kyProjectNum',
         'RD',
       );
+      const payload = await this.buildResearchGenerationDraftPayloadWithAi(
+        task,
+        orderedSourceRows,
+        input,
+        nextRdCode,
+      );
+      payload.ky_project_name = await this.resolveGeneratedPropertyName(
+        enterpriseId,
+        'research_project',
+        'ky_project_name',
+        this.toNullableStringFromUnknown(payload.ky_project_name) ?? `研发项目${nextRdCode}`,
+      );
 
       const draft = await this.aiDraftRepo.save(
         this.aiDraftRepo.create({
-          draftPayload: JSON.stringify(
-            await this.buildResearchGenerationDraftPayloadWithAi(
-              task,
-              sourceRows,
-              input,
-              nextRdCode,
-            ),
-          ),
+          draftPayload: JSON.stringify(payload),
           draftType: 'research_project',
           enterpriseId,
           sourceIds: JSON.stringify(sourceRows.map((row) => String(row.id))),
@@ -3987,8 +4782,8 @@ export class ClientService {
   private async runResearchAutoMatchTask(
     taskId: string,
     enterpriseId: string,
-    sourceIds: string[],
-    targetCount: number,
+    groups: string[][],
+    plan: ResearchAutoMatchPlan,
   ): Promise<void> {
     let task: AiTaskEntity | null = null;
     try {
@@ -4004,22 +4799,12 @@ export class ClientService {
         return;
       }
 
-      const [sourceRows, transformationRows, employeeRows] = await Promise.all([
+      const [sourceRows, employeeRows] = await Promise.all([
         this.enterprisePropertyRecordRepo.find({
           where: {
             enterpriseId,
-            id: In(sourceIds),
+            id: In([...new Set(groups.flat())]),
             recordType: 'intellectual_property',
-            status: 1,
-          },
-        }),
-        this.enterprisePropertyRecordRepo.find({
-          order: {
-            id: 'ASC',
-          },
-          where: {
-            enterpriseId,
-            recordType: 'transformation',
             status: 1,
           },
         }),
@@ -4037,15 +4822,9 @@ export class ClientService {
         throw new BadRequestException('未找到可自动匹配的知识产权');
       }
 
-      const groups = this.buildResearchAutoMatchGroups(
-        sourceRows,
-        transformationRows,
-        targetCount,
-      );
       const researchLeaders = employeeRows
         .filter((row) => row.isKjyf === 1 && this.toNullableStringFromUnknown(row.ygName))
         .map((row) => this.toNullableStringFromUnknown(row.ygName) as string);
-      const years = this.resolveRecentResearchYears();
       const firstRdCode = await this.getNextClientPropertySequentialCode(
         enterpriseId,
         'research_project',
@@ -4065,14 +4844,21 @@ export class ClientService {
           continue;
         }
 
+        const year =
+          plan.plannedYears[index] ??
+          plan.plannedYears[plan.plannedYears.length - 1];
+        if (!year) {
+          continue;
+        }
         const durationMonths = 6 + (index % 5);
         const period = this.resolveAutoMatchedResearchPeriod(
-          years[index % years.length] ?? years[0],
+          year,
           durationMonths,
           index,
           groupIps,
         );
         const technicalField = this.inferResearchTechnicalField(groupIps);
+        const category = this.describeResearchAutoMatchGroup(groupIps);
         const leader =
           researchLeaders.length > 0
             ? researchLeaders[index % researchLeaders.length]
@@ -4084,14 +4870,21 @@ export class ClientService {
           leader,
           rdBudget: '',
           remark:
-            '自动匹配：基于当前知识产权与成果转化关系生成，入库前请结合真实研发过程、人员和费用台账核对补充。',
+            `自动匹配：按${category.label}规划，基于当前知识产权与成果转化关系生成；入库前请结合真实研发过程、人员和费用台账核对补充。`,
           technicalField,
         };
         const rdCode = this.formatSequentialCode('RD', firstIndex + index);
-        const payload = this.buildResearchGenerationDraftPayload(
+        const payload = await this.buildResearchGenerationDraftPayloadWithAi(
+          task,
           groupIps,
           input,
           rdCode,
+        );
+        payload.ky_project_name = await this.resolveGeneratedPropertyName(
+          enterpriseId,
+          'research_project',
+          'ky_project_name',
+          this.toNullableStringFromUnknown(payload.ky_project_name) ?? `研发项目${rdCode}`,
         );
         const transformationIds = await this.resolveTransformationIdsByIpIds(
           enterpriseId,
@@ -4099,7 +4892,7 @@ export class ClientService {
         );
         payload.related_transformation_ids = transformationIds.join(',');
         payload.remark =
-          '自动匹配 RD 草稿，已按 IP/成果关系、近三年年度和 6-10 个月研发周期生成。';
+          `自动匹配 RD 草稿，分类：${category.label}；已按 IP/成果关系、下证日前三年年度和 6-10 个月研发周期生成。`;
 
         const draft = await this.aiDraftRepo.save(
           this.aiDraftRepo.create({
@@ -4119,7 +4912,8 @@ export class ClientService {
           ipIds: groupIps.map((row) => String(row.id)),
           rdCode,
           transformationIds,
-          year: years[index % years.length],
+          category: category.label,
+          year,
         });
       }
 
@@ -4128,8 +4922,15 @@ export class ClientService {
         structuredResult: {
           adapter: 'auto-match-rd-planner',
           records,
+          softwareCopyrightCount: sourceRows.filter(
+            (row) => row.softWorkType === 3,
+          ).length,
+          strategy: 'software-copyright-first',
         },
-        summary: `已自动匹配生成 ${drafts.length} 条研发立项报告草稿`,
+        summary:
+          drafts.length === plan.targetCount
+            ? `已按软著优先分类生成 ${drafts.length} 条研发立项报告草稿`
+            : `已按软著优先分类生成 ${drafts.length} 条研发立项报告草稿，目标 ${plan.targetCount} 条；剩余数量需补充更多未关联 RD 的知识产权后再生成。`,
       });
     } catch (error) {
       if (task) {
@@ -4158,16 +4959,11 @@ export class ClientService {
       where: {
         draftType: 'research_project',
         enterpriseId,
+        status: Not('approved'),
       },
     });
 
-    return {
-      items: await this.enrichClientPropertyDraftItemsWithReviewWarnings(
-        enterpriseId,
-        rows.map((row) => this.toClientAiDraftItem(row)),
-      ),
-      total: rows.length,
-    };
+    return this.listClientPropertyDraftsSortedByIpCode(enterpriseId, rows);
   }
 
   async updateClientResearchGenerationDraft(
@@ -4220,6 +5016,7 @@ export class ClientService {
     }
 
     const config = this.getProfileRecordConfig('property', 'researchProject');
+    const pendingResearchNames = new Set<string>();
     const rows = await this.aiDraftRepo.find({
       where: {
         draftType: 'research_project',
@@ -4252,6 +5049,15 @@ export class ClientService {
       const payload = this.normalizeResearchGenerationDraftPayload(
         this.parseJsonObject(draft.draftPayload),
       );
+      const projectName = this.toNullableStringFromUnknown(payload.ky_project_name) ?? '';
+      const normalizedProjectName = this.normalizePropertyName(projectName);
+      if (pendingResearchNames.has(normalizedProjectName)) {
+        failed.push({
+          draftId: String(draft.id),
+          reason: '本次入库的 RD 草稿名称重复',
+        });
+        continue;
+      }
       const validationMessage = await this.validateResearchDraftForApproval(
         enterpriseId,
         payload,
@@ -4260,6 +5066,7 @@ export class ClientService {
         failed.push({ draftId: String(draft.id), reason: validationMessage });
         continue;
       }
+      pendingResearchNames.add(normalizedProjectName);
 
       const entity = this.enterprisePropertyRecordRepo.create({
         enterpriseId,
@@ -4328,9 +5135,40 @@ export class ClientService {
     );
   }
 
+  async deleteClientResearchGenerationDrafts(
+    userId: number,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    const enterpriseId = await this.requireCurrentEnterpriseId(userId);
+    return this.deleteEnterpriseResearchGenerationDrafts(
+      enterpriseId,
+      input,
+    );
+  }
+
+  async deleteEnterpriseResearchGenerationDrafts(
+    enterpriseId: string,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    return this.deleteEnterprisePropertyGenerationDrafts(
+      enterpriseId,
+      input,
+      'research_project',
+      'RD 草稿',
+    );
+  }
+
   async listClientProductServiceGenerationSources(userId: number) {
     const enterpriseId = await this.requireCurrentEnterpriseId(userId);
-    const [rdRows, psRows] = await Promise.all([
+    await this.renumberClientIpCodes(enterpriseId);
+    const [ipRows, rdRows, psRows] = await Promise.all([
+      this.enterprisePropertyRecordRepo.find({
+        where: {
+          enterpriseId,
+          recordType: 'intellectual_property',
+          status: 1,
+        },
+      }),
       this.enterprisePropertyRecordRepo.find({
         order: {
           id: 'DESC',
@@ -4350,9 +5188,19 @@ export class ClientService {
       }),
     ]);
     const usedRdIds = this.collectRelatedRdIds(psRows);
+    const ipLabels = new Map(
+      ipRows.map((ip) => [
+        String(ip.id),
+        this.formatClientPropertyRelationLabel(ip.ipCode, ip.softWorkName),
+      ]),
+    );
 
+    const orderedRdRows = this.sortClientPropertyRowsByRelatedIpCode(
+      rdRows,
+      ipRows,
+    );
     return {
-      items: rdRows.map((row) => ({
+      items: orderedRdRows.map((row) => ({
         endDate: row.endDate,
         hasProductService: usedRdIds.has(String(row.id)),
         id: String(row.id),
@@ -4361,6 +5209,9 @@ export class ClientService {
         number: row.kyProjectNum,
         projectType: row.projectType,
         relatedIpIds: row.relatedIpIds,
+        relatedIpLabels: this.parseRelationIds(row.relatedIpIds)
+          .map((id) => ipLabels.get(id) ?? id)
+          .join('、'),
       })),
       total: rdRows.length,
     };
@@ -4383,8 +5234,27 @@ export class ClientService {
     operatorId: string,
     input: CreateClientProductServiceGenerationDto,
   ) {
+    await this.renumberClientIpCodes(enterpriseId);
+    const activeTask = await this.aiTaskRepo.findOne({
+      where: {
+        bizId: enterpriseId,
+        bizType: 'enterprise',
+        scene: 'product_service_generation',
+        status: In(['pending', 'processing']),
+      },
+    });
+    if (activeTask) {
+      throw new BadRequestException('PS 草稿生成任务处理中，请稍候');
+    }
     const selectedIds = new Set((input.rdIds ?? []).map((id) => String(id)));
-    const [rdRows, psRows] = await Promise.all([
+    const [ipRows, rdRows, psRows, activeDrafts, transformationRows] = await Promise.all([
+      this.enterprisePropertyRecordRepo.find({
+        where: {
+          enterpriseId,
+          recordType: 'intellectual_property',
+          status: 1,
+        },
+      }),
       this.enterprisePropertyRecordRepo.find({
         order: {
           id: 'DESC',
@@ -4402,24 +5272,42 @@ export class ClientService {
           status: 1,
         },
       }),
+      this.aiDraftRepo.find({
+        where: { draftType: 'product_service', enterpriseId, status: 'reviewing' },
+      }),
+      this.enterprisePropertyRecordRepo.find({
+        where: { enterpriseId, recordType: 'transformation', status: 1 },
+      }),
     ]);
     const usedRdIds = this.collectRelatedRdIds(psRows);
-    const sourceRows = rdRows.filter((row) => {
-      const selected = selectedIds.size === 0 || selectedIds.has(String(row.id));
-      const notGenerated = input.includeExisting || !usedRdIds.has(String(row.id));
-      return selected && notGenerated;
-    });
+    const sourceRows = this.sortClientPropertyRowsByRelatedIpCode(
+      rdRows.filter((row) => {
+        const selected = selectedIds.size === 0 || selectedIds.has(String(row.id));
+        const notGenerated = input.includeExisting || !usedRdIds.has(String(row.id));
+        const rdIpIds = this.parseRelationIds(row.relatedIpIds);
+        const hasTransformation =
+          this.parseRelationIds(row.relatedTransformationIds).length > 0 ||
+          transformationRows.some((item) =>
+            this.parseRelationIds(item.relatedIpIds).some((id) =>
+              rdIpIds.includes(id),
+            ),
+          );
+        return selected && notGenerated && hasTransformation;
+      }),
+      ipRows,
+    );
 
     if (sourceRows.length === 0) {
-      throw new BadRequestException('没有可生成 PS 的 RD 项目');
+      throw new BadRequestException('没有已关联成果转化的 RD 项目，请先生成并审核成果转化');
     }
     const existingPsCount = psRows.length;
-    const maxDraftCount = input.includeExisting
-      ? 5
-      : Math.max(0, 5 - existingPsCount);
+    const maxDraftCount = Math.min(
+      this.resolveTargetCount(input.targetCount, 1, 10, 5),
+      Math.max(0, 10 - existingPsCount - activeDrafts.length),
+    );
     if (maxDraftCount <= 0) {
       throw new BadRequestException(
-        `当前已存在 ${existingPsCount} 条 PS，请先复核现有内容；如需重生成，请勾选包含已有 PS 关联 RD。`,
+        `当前已存在 ${existingPsCount} 条正式 PS 和 ${activeDrafts.length} 条待审核草稿，已达到 10 条上限。`,
       );
     }
 
@@ -4430,6 +5318,7 @@ export class ClientService {
         createdBy: operatorId,
         inputSnapshot: JSON.stringify({
           existingPsCount,
+          businessMode: input.businessMode ?? 'auto',
           includeExisting: Boolean(input.includeExisting),
           maxDraftCount,
           rdIds: sourceRows.map((row) => String(row.id)),
@@ -4451,6 +5340,7 @@ export class ClientService {
         Boolean(input.includeExisting),
         maxDraftCount,
         existingPsCount,
+        input.businessMode ?? 'auto',
       );
     });
 
@@ -4468,6 +5358,7 @@ export class ClientService {
     includeExisting: boolean,
     maxDraftCount: number,
     existingPsCount: number,
+    businessMode: PropertyBusinessMode,
   ): Promise<void> {
     let task: AiTaskEntity | null = null;
     try {
@@ -4514,25 +5405,40 @@ export class ClientService {
         throw new BadRequestException('娌℃湁鍙敓鎴?PS 鐨?RD 椤圭洰');
       }
 
+      const orderedRdRows = this.sortClientPropertyRowsByRelatedIpCode(
+        rdRows,
+        ipRows,
+      );
       const drafts: AiDraftEntity[] = [];
       const groups = this.groupResearchRowsForProductService(
-        rdRows,
+        orderedRdRows,
         maxDraftCount,
       );
       for (const [index, groupRows] of groups.entries()) {
+        const payload = await this.buildProductServiceGenerationDraftPayloadWithAi(
+          task,
+          groupRows,
+          ipRows,
+          transformationRows,
+          index + 1,
+          existingPsCount,
+        );
+        const resolvedBusinessMode = businessMode === 'mixed'
+          ? this.resolveBusinessModeFromDraft(payload)
+          : await this.resolvePropertyBusinessMode(enterpriseId, businessMode);
+        payload.ps_name = await this.resolveGeneratedPropertyName(
+          enterpriseId,
+          'product_service',
+          'ps_name',
+          this.applyBusinessModeToPropertyName(
+            this.toNullableStringFromUnknown(payload.ps_name) ?? '',
+            resolvedBusinessMode,
+          ),
+        );
         drafts.push(
           await this.aiDraftRepo.save(
             this.aiDraftRepo.create({
-              draftPayload: JSON.stringify(
-                await this.buildProductServiceGenerationDraftPayloadWithAi(
-                  task,
-                  groupRows,
-                  ipRows,
-                  transformationRows,
-                  index + 1,
-                  existingPsCount,
-                ),
-              ),
+              draftPayload: JSON.stringify(payload),
               draftType: 'product_service',
               enterpriseId,
               sourceIds: JSON.stringify(groupRows.map((row) => String(row.id))),
@@ -4580,16 +5486,11 @@ export class ClientService {
       where: {
         draftType: 'product_service',
         enterpriseId,
+        status: Not('approved'),
       },
     });
 
-    return {
-      items: await this.enrichClientPropertyDraftItemsWithReviewWarnings(
-        enterpriseId,
-        rows.map((row) => this.toClientAiDraftItem(row)),
-      ),
-      total: rows.length,
-    };
+    return this.listClientPropertyDraftsSortedByIpCode(enterpriseId, rows);
   }
 
   async updateClientProductServiceGenerationDraft(
@@ -4748,7 +5649,8 @@ export class ClientService {
       const payload = this.normalizeProductServiceGenerationDraftPayload(
         this.parseJsonObject(draft.draftPayload),
       );
-      const validationMessage = this.validateProductServiceDraftForApproval(
+      const validationMessage = await this.validateProductServiceDraftForApproval(
+        enterpriseId,
         payload,
       );
       if (validationMessage) {
@@ -4934,20 +5836,37 @@ export class ClientService {
     enterpriseId: string,
     response: Response,
   ): Promise<void> {
-    const rows = await this.enterpriseEmployeeRecordRepo.find({
-      order: {
-        id: 'ASC',
-      },
-      where: {
-        enterpriseId,
-        status: 1,
-      },
-    });
+    const [enterprise, rows] = await Promise.all([
+      this.enterpriseRepo.findOne({ where: { id: enterpriseId } }),
+      this.enterpriseEmployeeRecordRepo.find({
+        order: {
+          id: 'ASC',
+        },
+        where: {
+          enterpriseId,
+          status: 1,
+        },
+      }),
+    ]);
+    if (!enterprise) {
+      throw new NotFoundException('企业不存在');
+    }
 
     const ExcelJS = this.requireExcelRuntime();
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'new-kjqb';
     workbook.created = new Date();
+
+    const enterpriseSheet = workbook.addWorksheet('企业信息');
+    enterpriseSheet.columns = [
+      { header: '企业名称', key: 'name', width: 32 },
+      { header: '统一社会信用代码', key: 'creditCode', width: 28 },
+    ];
+    enterpriseSheet.getRow(1).font = { bold: true };
+    enterpriseSheet.addRow({
+      creditCode: enterprise.creditCode,
+      name: enterprise.name,
+    });
 
     const sheet = workbook.addWorksheet('员工花名册');
     sheet.columns = EMPLOYEE_IMPORT_COLUMNS.map((column) => ({
@@ -5103,6 +6022,994 @@ export class ClientService {
     }
   }
 
+  private async runEnterpriseContractRecognitionTask(
+    taskId: string,
+    enterpriseId: string,
+    sources: Array<{
+      draftId: string;
+      filePath: string;
+      materialId: string;
+      sourceName: string;
+    }>,
+  ): Promise<void> {
+    const task = await this.aiTaskRepo.findOne({
+      where: { bizId: enterpriseId, bizType: 'enterprise', id: taskId, scene: 'contract_recognition' },
+    });
+    if (!task) {
+      return;
+    }
+    try {
+      task.status = 'processing';
+      await this.aiTaskRepo.save(task);
+      const drafts: AiDraftEntity[] = [];
+      const failedRecords: Array<{ reason: string; sourceName: string }> = [];
+      for (const source of sources) {
+        const draft = await this.aiDraftRepo.findOne({
+          where: { enterpriseId, id: source.draftId, taskId: String(task.id) },
+        });
+        if (!draft) {
+          continue;
+        }
+        try {
+          const payload = await this.buildContractRecognitionDraftPayloadWithAi(
+            task,
+            source.sourceName,
+            source.filePath,
+          );
+          draft.draftPayload = JSON.stringify(payload);
+          draft.status = 'reviewing';
+          drafts.push(await this.aiDraftRepo.save(draft));
+        } catch (error) {
+          const reason = this.resolveErrorMessage(error);
+          draft.status = 'failed';
+          draft.draftPayload = JSON.stringify({
+            ...this.parseJsonObject(draft.draftPayload),
+            recognition_note: '识别失败',
+            review_warnings: [reason],
+          });
+          await this.aiDraftRepo.save(draft);
+          failedRecords.push({ reason, sourceName: source.sourceName });
+        }
+      }
+      await this.saveClientPropertyAiResult(task, {
+        confidence: this.resolveDraftsConfidenceLabel(
+          drafts.map((draft) => this.parseJsonObject(draft.draftPayload)),
+        ),
+        structuredResult: {
+          failedRecords,
+          materialIds: sources.map((source) => source.materialId),
+          records: drafts.map((draft) => this.parseJsonObject(draft.draftPayload)),
+        },
+        summary: `已从 ${sources.length} 个 PDF 生成 ${drafts.length} 条合同识别草稿，失败 ${failedRecords.length} 条`,
+      });
+    } catch (error) {
+      await this.markClientPropertyAiTaskFailed(task, this.resolveErrorMessage(error));
+    }
+  }
+
+  private async buildContractRecognitionDraftPayloadWithAi(
+    task: AiTaskEntity,
+    sourceName: string,
+    filePath: string,
+  ): Promise<Record<string, unknown>> {
+    const pdfText = await this.extractPdfTextFromStoredPath(filePath, 'finance');
+    const fallback = this.buildContractRecognitionDraftPayloadFromSource(
+      sourceName,
+      filePath,
+      pdfText,
+    );
+    const textAiPayload = pdfText.status !== 'success'
+      ? {
+        ...fallback,
+        ai_adapter: 'pdf-text-parser',
+        ai_adapter_status: 'fallback_only',
+        pdf_text_error: pdfText.errorMessage ?? null,
+      }
+      : await this.generateClientPropertyDraftWithAi({
+        fallback,
+        fallbackAdapter: 'pdf-text-rule',
+        input: {
+          fileName: sourceName,
+          pdfText: pdfText.snippet,
+          textQuality: { fieldHitScore: pdfText.fieldHitScore, status: pdfText.status },
+        },
+        outputSchema: {
+          record: {
+            confidence: '0-100 数字',
+            end_date: '合同截止日期，YYYY-MM-DD 或空字符串',
+            ht_des: '合同内容摘要，缺失则为空字符串',
+            ht_money: '合同金额，只保留数字和小数点，缺失则为空字符串',
+            ht_name: '合同名称',
+            ht_num: '合同编号，缺失则为空字符串',
+            kh_name: '甲方或客户名称，缺失则为空字符串',
+            qd_date: '签订日期，YYYY-MM-DD 或空字符串',
+            recognition_note: '不超过12字的识别说明',
+            start_date: '合同生效日期，YYYY-MM-DD 或空字符串',
+          },
+        },
+        protectedKeys: ['ht_path', 'source_file_name', 'source_file_path'],
+        sceneLabel: '合同 PDF 识别',
+        systemPrompt: '你是企业合同资料助手。请只根据 PDF 真实可读文本和文件名识别合同字段：合同名称、合同编号、甲方/客户名称、签订日期、生效日期、截止日期、合同金额和合同摘要。合同名称必须优先使用首页的项目、产品、标的或服务全称；不得只输出“合同”“购销合同”“服务合同”“技术开发合同”等泛化文种。若标题只有文种，应结合项目/产品/服务名称组成完整名称；仍无法确定时使用去除盖章标记后的文件名。无法确认的字段必须为空字符串，绝不能编造合同编号、客户、日期或金额。金额只输出阿拉伯数字和小数点。recognition_note使用不超过12字的业务短句。输出必须是JSON对象。',
+        task,
+      });
+    const normalizedTextPayload = this.normalizeContractRecognitionDraftPayload(textAiPayload);
+    if (!this.shouldUseContractVisionFallback(normalizedTextPayload, pdfText)) {
+      return normalizedTextPayload;
+    }
+
+    return (await this.tryBuildContractRecognitionDraftFromVision(
+      task,
+      sourceName,
+      filePath,
+      normalizedTextPayload,
+    )) ?? normalizedTextPayload;
+  }
+
+  private shouldUseContractVisionFallback(
+    payload: Record<string, unknown>,
+    pdfText: IpPdfTextExtractionResult,
+  ): boolean {
+    if (pdfText.status !== 'success') {
+      return true;
+    }
+    const recognizedCount = [
+      payload.ht_num,
+      payload.kh_name,
+      payload.qd_date,
+      payload.ht_money,
+    ].filter((value) => Boolean(this.toNullableStringFromUnknown(value))).length;
+    return recognizedCount < 3 || (this.toNullableNumber(payload.confidence) ?? 0) < 70;
+  }
+
+  private async tryBuildContractRecognitionDraftFromVision(
+    task: AiTaskEntity,
+    sourceName: string,
+    filePath: string,
+    fallback: Record<string, unknown>,
+  ): Promise<Record<string, unknown> | null> {
+    if (
+      process.env.AI_CONTRACT_VISION_ENABLE === '0' ||
+      !process.env.AI_API_KEY ||
+      !process.env.AI_VISION_MODEL
+    ) {
+      return null;
+    }
+    const absolutePath = this.resolveStoredFileAbsolutePath(filePath);
+    if (!absolutePath || extname(filePath || sourceName).toLowerCase() !== '.pdf') {
+      return null;
+    }
+
+    try {
+      const maxPages = this.resolvePositiveIntegerEnv(
+        'AI_CONTRACT_VISION_MAX_PAGES',
+        4,
+        1,
+        6,
+      );
+      const imageDataUrls = await this.renderPdfPagesToImageDataUrls(
+        absolutePath,
+        maxPages,
+      );
+      if (imageDataUrls.length === 0) {
+        return null;
+      }
+      const results = await Promise.all(
+        imageDataUrls.map((imageDataUrl, index) =>
+          this.aiService.runVisionJsonCompletion({
+            imageDataUrl,
+            outputSchema: this.getContractVisionOutputSchema(),
+            scene: 'contract_recognition_vision',
+            systemPrompt: this.getContractVisionSystemPrompt(),
+            taskId: String(task.id),
+            userPrompt: [
+              `文件名：${sourceName}`,
+              `当前为第 ${index + 1} 页。`,
+              '请只识别合同真实可见字段。若不是合同，请在 document_type 中明确标记。',
+              '只返回 JSON，不要输出 Markdown。无法确认的字段返回空字符串或 null。',
+            ].join('\n'),
+          }),
+        ),
+      );
+      const merged = this.mergeContractVisionResults(
+        results.map((result) => result.structuredResult),
+      );
+      return this.normalizeContractRecognitionVisionResult(
+        merged,
+        fallback,
+        results[0]?.model ?? '视觉模型',
+        imageDataUrls.length,
+      );
+    } catch (error) {
+      console.warn(
+        '[CONTRACT_RECOGNITION_VISION_FAILED]',
+        this.resolveErrorMessage(error),
+      );
+      return null;
+    }
+  }
+
+  private getContractVisionOutputSchema(): Record<string, unknown> {
+    return {
+      confidence: '0-100 数字',
+      document_type: 'contract=合同，invoice=发票，other=其他',
+      record: {
+        end_date: '合同截止日期，YYYY-MM-DD 或空字符串',
+        ht_des: '合同服务或项目内容摘要，缺失则为空字符串',
+        ht_money: '合同金额，只保留数字和小数点，缺失则为空字符串',
+        ht_name: '合同名称，必须包含项目/产品/服务等具体标的，不能只写购销合同、服务合同等泛化文种',
+        ht_num: '合同编号，缺失则为空字符串',
+        kh_name: '甲方或客户名称，缺失则为空字符串',
+        qd_date: '签订日期，YYYY-MM-DD 或空字符串',
+        recognition_note: '不超过12字的识别说明',
+        start_date: '合同生效日期，YYYY-MM-DD 或空字符串',
+      },
+      warnings: ['需要人工核对的问题'],
+    };
+  }
+
+  private getContractVisionSystemPrompt(): string {
+    return [
+      '你是企业合同资料视觉识别助手。',
+      '只根据提供的合同页面图片识别字段，看不清或页面不存在的内容必须为空。',
+      '识别合同名称、合同编号、甲方或客户名称、签订日期、生效日期、截止日期、合同金额和合同内容摘要。',
+      '合同名称必须包含具体项目、产品、标的或服务名称；不得只输出“合同”“购销合同”“服务合同”“技术开发合同”等泛化文种。标题只有文种时，请从首页项目或标的内容补全。',
+      '金额只保留阿拉伯数字和小数点；日期统一为 YYYY-MM-DD。',
+      '严禁编造合同编号、客户、日期、金额或盖章信息。若文件不是合同，document_type 必须为 invoice 或 other。',
+      '必须只返回 JSON 对象，不要输出 Markdown。',
+    ].join('\n');
+  }
+
+  private mergeContractVisionResults(
+    values: Record<string, unknown>[],
+  ): Record<string, unknown> {
+    const records = values
+      .map((value) =>
+        this.compactRecord(
+          this.normalizeContractVisionRecord(
+            this.resolveClientPropertyAiRecord(value),
+          ),
+        ),
+      )
+      .filter((value) => Object.keys(value).length > 0);
+    const record = records.reduce(
+      (result, value) => ({ ...value, ...result }),
+      {} as Record<string, unknown>,
+    );
+    const documentType = values
+      .map((value) => this.toNullableStringFromUnknown(value.document_type))
+      .find((value) => value === 'contract')
+      ?? values
+        .map((value) => this.toNullableStringFromUnknown(value.document_type))
+        .find(Boolean)
+      ?? 'other';
+    const modelConfidence = Math.max(
+      ...[...values, ...records]
+        .map((value) => this.toNullableNumber(value.confidence))
+        .filter((value): value is number => value !== null),
+      0,
+    );
+    const recognizedFieldCount = ['ht_name', 'ht_num', 'kh_name', 'ht_money']
+      .filter((field) => records.some((recordItem) => this.toNullableStringFromUnknown(recordItem[field])))
+      .length;
+    const fieldConfidence =
+      recognizedFieldCount >= 4
+        ? 88
+        : recognizedFieldCount >= 3
+          ? 78
+          : recognizedFieldCount >= 2
+            ? 65
+            : recognizedFieldCount >= 1
+              ? 50
+              : 0;
+    const confidence = Math.max(modelConfidence, fieldConfidence);
+    const warnings = values.flatMap((value) =>
+      this.readStringArrayFromUnknown(value.warnings, []),
+    );
+    return { ...record, confidence, document_type: documentType, warnings };
+  }
+
+  private normalizeContractVisionRecord(
+    value: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const normalized = { ...value };
+    const aliases: Record<string, string[]> = {
+      end_date: ['expiry_date', 'expiration_date'],
+      ht_des: ['contract_summary', 'contract_content_summary'],
+      ht_money: ['contract_amount', 'amount'],
+      ht_name: ['contract_name', 'agreement_name'],
+      ht_num: ['contract_number', 'contract_no', 'agreement_number'],
+      kh_name: [
+        'party_a_or_customer_name',
+        'party_a_or_client',
+        'party_a_name',
+        'client_name',
+      ],
+      qd_date: ['signing_date', 'contract_date'],
+      start_date: ['effective_date', 'start_effective_date'],
+    };
+
+    for (const [field, fieldAliases] of Object.entries(aliases)) {
+      if (this.toNullableStringFromUnknown(normalized[field])) {
+        continue;
+      }
+      const aliasValue = fieldAliases
+        .map((alias) => this.toNullableStringFromUnknown(normalized[alias]))
+        .find((item): item is string => Boolean(item));
+      if (aliasValue) {
+        normalized[field] = aliasValue;
+      }
+    }
+
+    return normalized;
+  }
+
+  private normalizeContractRecognitionVisionResult(
+    result: Record<string, unknown>,
+    fallback: Record<string, unknown>,
+    model: string,
+    pageCount: number,
+  ): Record<string, unknown> {
+    const documentType = this.toNullableStringFromUnknown(result.document_type) ?? 'other';
+    const normalized = this.normalizeContractRecognitionDraftPayload({
+      ...fallback,
+      ...this.removeEmptyAiDraftValues(result),
+      ai_adapter: 'xiaomi-mimo-vision',
+      ai_adapter_status: 'success',
+      ai_model: model,
+      confidence: Math.max(
+        this.normalizeConfidenceScore(fallback.confidence, 0),
+        this.normalizeConfidenceScore(result.confidence, 0, 40, 95),
+      ),
+      document_type: documentType,
+      recognition_note: this.toShortRecognitionNote(
+        result.recognition_note,
+        documentType === 'contract' ? '视觉识别' : '非合同待核对',
+      ),
+      review_warnings: [
+        `已使用 ${model} 视觉模型识别 ${pageCount} 页，请核对合同编号、客户和金额后再确认。`,
+        ...this.readStringArrayFromUnknown(result.warnings, []),
+        ...(documentType === 'contract' ? [] : ['视觉识别结果非合同，不能直接入库。']),
+        ...this.readStringArrayFromUnknown(fallback.review_warnings, []),
+      ],
+      source_file_name: fallback.source_file_name,
+      source_file_path: fallback.source_file_path,
+      ht_path: fallback.ht_path,
+    });
+    return normalized;
+  }
+
+  private buildContractRecognitionDraftPayloadFromSource(
+    sourceName: string,
+    filePath: string,
+    pdfText: IpPdfTextExtractionResult,
+  ): Record<string, unknown> {
+    const text = pdfText.status === 'success' ? pdfText.snippet.replace(/\s+/gu, ' ').trim() : '';
+    const contractTitle = this.extractContractRecognitionField(text, ['合同名称', '协议名称']);
+    const projectName = this.extractContractRecognitionField(text, [
+      '项目名称',
+      '产品名称',
+      '标的名称',
+      '服务名称',
+    ]);
+    const htName = this.resolveContractRecognitionName(
+      contractTitle,
+      sourceName,
+      projectName,
+    ) || '待确认合同';
+    const htNum = this.extractContractRecognitionField(text, ['合同编号', '合同号', '协议编号', '编号']).slice(0, 128);
+    const khName = this.extractContractRecognitionField(text, ['甲方', '采购人', '买方', '客户'])
+      .replace(/^(?:名称|单位名称)\s*[:：]?\s*/u, '')
+      .replace(/(?:乙方|联系人|地址|统一社会信用代码).*$/u, '')
+      .trim()
+      .slice(0, 255);
+    const qdDate = this.extractContractRecognitionDate(text, ['签订日期', '合同签订日期', '签约日期']);
+    const startDate = this.extractContractRecognitionDate(text, ['生效日期', '起始日期', '开始日期']);
+    const endDate = this.extractContractRecognitionDate(text, ['截止日期', '终止日期', '结束日期']);
+    const htMoney = this.extractContractRecognitionAmount(text);
+    const recognizedCount = [htNum, khName, qdDate, htMoney].filter(Boolean).length;
+    const reviewWarnings = this.buildContractRecognitionReviewWarnings({
+      end_date: endDate,
+      ht_money: htMoney,
+      ht_name: htName,
+      ht_num: htNum,
+      kh_name: khName,
+      qd_date: qdDate,
+      start_date: startDate,
+    });
+    return {
+      confidence: recognizedCount >= 3 ? 88 : recognizedCount >= 1 ? 68 : 40,
+      end_date: endDate || null,
+      ht_des: recognizedCount ? `已识别 ${recognizedCount} 项合同关键信息，请人工核对。` : '未识别到明确合同字段，请人工补全。',
+      ht_money: htMoney || null,
+      ht_name: htName,
+      ht_num: htNum || null,
+      ht_path: filePath,
+      ht_status: 1,
+      kh_name: khName || null,
+      qd_date: qdDate || null,
+      recognition_note: pdfText.status === 'success' ? (recognizedCount >= 3 ? '识别成功' : '部分识别') : '需人工补全',
+      review_warnings: reviewWarnings,
+      source_file_name: sourceName,
+      source_file_path: filePath,
+      start_date: startDate || null,
+    };
+  }
+
+  private normalizeContractRecognitionDraftPayload(
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const htName = this.resolveContractRecognitionName(
+      this.toNullableStringFromUnknown(payload.ht_name),
+      this.toNullableStringFromUnknown(payload.source_file_name),
+    );
+    const normalized = {
+      ...payload,
+      confidence: this.normalizeConfidenceScore(payload.confidence, 0),
+      end_date: this.toNullableStringFromUnknown(payload.end_date)?.slice(0, 32) ?? null,
+      ht_des: this.toNullableStringFromUnknown(payload.ht_des)?.slice(0, 1000) ?? null,
+      ht_money: this.toNullableStringFromUnknown(payload.ht_money)?.slice(0, 64) ?? null,
+      ht_name: htName?.slice(0, 255) ?? null,
+      ht_num: this.toNullableStringFromUnknown(payload.ht_num)?.slice(0, 128) ?? null,
+      ht_path: this.toNullableStringFromUnknown(payload.ht_path)?.slice(0, 500) ?? null,
+      ht_status: this.toNullableNumber(payload.ht_status) ?? 1,
+      kh_name: this.toNullableStringFromUnknown(payload.kh_name)?.slice(0, 255) ?? null,
+      qd_date: this.toNullableStringFromUnknown(payload.qd_date)?.slice(0, 32) ?? null,
+      recognition_note: this.toShortRecognitionNote(payload.recognition_note, '部分识别'),
+      source_file_name: this.toNullableStringFromUnknown(payload.source_file_name)?.slice(0, 255) ?? null,
+      source_file_path: this.toNullableStringFromUnknown(payload.source_file_path)?.slice(0, 500) ?? null,
+      start_date: this.toNullableStringFromUnknown(payload.start_date)?.slice(0, 32) ?? null,
+    };
+    return {
+      ...normalized,
+      review_warnings: [
+        ...new Set([
+          ...this.readStringArrayFromUnknown(payload.review_warnings, []),
+          ...this.buildContractRecognitionReviewWarnings(normalized),
+        ]),
+      ],
+    };
+  }
+
+  private resolveContractRecognitionName(
+    name: null | string,
+    sourceName: null | string,
+    projectName?: null | string,
+  ): null | string {
+    const normalizedName = this.toNullableStringFromUnknown(name);
+    const normalizedProjectName = this.toNullableStringFromUnknown(projectName);
+    const normalizedSourceName = this.normalizeContractRecognitionSourceName(sourceName);
+    if (normalizedName && !this.isGenericContractRecognitionName(normalizedName)) {
+      return normalizedName;
+    }
+    if (normalizedProjectName && !this.isGenericContractRecognitionName(normalizedProjectName)) {
+      return normalizedName
+        ? `${normalizedProjectName}${normalizedName}`.slice(0, 255)
+        : normalizedProjectName;
+    }
+    if (normalizedSourceName && !this.isGenericContractRecognitionName(normalizedSourceName)) {
+      return normalizedSourceName;
+    }
+    return normalizedName ?? normalizedSourceName;
+  }
+
+  private normalizeContractRecognitionSourceName(sourceName: null | string): null | string {
+    const normalized = this.toNullableStringFromUnknown(sourceName)
+      ?.replace(/\.[^.]+$/u, '')
+      .replace(/[【[][^】\]]{0,30}(?:盖章|签章|扫描件|已签署)[^】\]]*[】\]]/gu, '')
+      .replace(/\s+/gu, ' ')
+      .trim();
+    return normalized || null;
+  }
+
+  private isGenericContractRecognitionName(value: string): boolean {
+    return new Set([
+      '合同',
+      '合同书',
+      '协议',
+      '协议书',
+      '购销合同',
+      '采购合同',
+      '销售合同',
+      '服务合同',
+      '技术服务合同',
+      '技术开发合同',
+      '合作协议',
+    ]).has(value.replace(/[\s《》【】\[\]()（）_-]/gu, ''));
+  }
+
+  private buildContractRecognitionReviewWarnings(payload: Record<string, unknown>): string[] {
+    const warnings: string[] = [];
+    if (!this.toNullableStringFromUnknown(payload.ht_name)) warnings.push('合同名称待确认');
+    if (!this.toNullableStringFromUnknown(payload.ht_num)) warnings.push('合同编号待确认');
+    if (!this.toNullableStringFromUnknown(payload.kh_name)) warnings.push('客户名称待确认');
+    if (!this.toNullableStringFromUnknown(payload.ht_money)) warnings.push('合同金额待确认');
+    return warnings;
+  }
+
+  private async runEnterpriseInvoiceRecognitionTask(
+    taskId: string,
+    enterpriseId: string,
+    sources: Array<{
+      draftId: string;
+      filePath: string;
+      materialId: string;
+      sourceName: string;
+    }>,
+  ): Promise<void> {
+    const task = await this.aiTaskRepo.findOne({
+      where: { bizId: enterpriseId, bizType: 'enterprise', id: taskId, scene: 'invoice_recognition' },
+    });
+    if (!task) return;
+    try {
+      task.status = 'processing';
+      await this.aiTaskRepo.save(task);
+      const drafts: AiDraftEntity[] = [];
+      const failedRecords: Array<{ reason: string; sourceName: string }> = [];
+      for (const source of sources) {
+        const draft = await this.aiDraftRepo.findOne({
+          where: { enterpriseId, id: source.draftId, taskId: String(task.id) },
+        });
+        if (!draft) continue;
+        try {
+          const payload = await this.buildInvoiceRecognitionDraftPayloadWithAi(
+            task,
+            enterpriseId,
+            source.sourceName,
+            source.filePath,
+          );
+          draft.draftPayload = JSON.stringify(payload);
+          draft.status = 'reviewing';
+          drafts.push(await this.aiDraftRepo.save(draft));
+        } catch (error) {
+          const reason = this.resolveErrorMessage(error);
+          draft.status = 'failed';
+          draft.draftPayload = JSON.stringify({
+            ...this.parseJsonObject(draft.draftPayload),
+            recognition_note: '识别失败',
+            review_warnings: [reason],
+          });
+          await this.aiDraftRepo.save(draft);
+          failedRecords.push({ reason, sourceName: source.sourceName });
+        }
+      }
+      await this.saveClientPropertyAiResult(task, {
+        confidence: this.resolveDraftsConfidenceLabel(
+          drafts.map((draft) => this.parseJsonObject(draft.draftPayload)),
+        ),
+        structuredResult: {
+          failedRecords,
+          materialIds: sources.map((source) => source.materialId),
+          records: drafts.map((draft) => this.parseJsonObject(draft.draftPayload)),
+        },
+        summary: `已从 ${sources.length} 个 PDF 生成 ${drafts.length} 条发票识别草稿，失败 ${failedRecords.length} 条`,
+      });
+    } catch (error) {
+      await this.markClientPropertyAiTaskFailed(task, this.resolveErrorMessage(error));
+    }
+  }
+
+  private async buildInvoiceRecognitionDraftPayloadWithAi(
+    task: AiTaskEntity,
+    enterpriseId: string,
+    sourceName: string,
+    filePath: string,
+  ): Promise<Record<string, unknown>> {
+    const pdfText = await this.extractPdfTextFromStoredPath(filePath, 'finance');
+    const fallback = this.buildInvoiceRecognitionDraftPayloadFromSource(
+      sourceName,
+      filePath,
+      pdfText,
+    );
+    const textAiPayload = pdfText.status !== 'success'
+      ? { ...fallback, ai_adapter: 'pdf-text-parser', ai_adapter_status: 'fallback_only' }
+      : await this.generateClientPropertyDraftWithAi({
+        fallback,
+        fallbackAdapter: 'pdf-text-rule',
+        input: {
+          fileName: sourceName,
+          pdfText: pdfText.snippet,
+          textQuality: { fieldHitScore: pdfText.fieldHitScore, status: pdfText.status },
+        },
+        outputSchema: this.getInvoiceRecognitionOutputSchema(),
+        protectedKeys: ['fp_path', 'source_file_name', 'source_file_path'],
+        sceneLabel: '发票 PDF 识别',
+        systemPrompt: this.getInvoiceRecognitionSystemPrompt(),
+        task,
+      });
+    const normalizedTextPayload = this.normalizeInvoiceRecognitionDraftPayload(textAiPayload);
+    const payload = this.shouldUseInvoiceVisionFallback(normalizedTextPayload, pdfText)
+      ? (await this.tryBuildInvoiceRecognitionDraftFromVision(
+          task,
+          sourceName,
+          filePath,
+          normalizedTextPayload,
+        )) ?? normalizedTextPayload
+      : normalizedTextPayload;
+    return this.applyInvoiceRecognitionContractMatch(enterpriseId, payload);
+  }
+
+  private buildInvoiceRecognitionDraftPayloadFromSource(
+    sourceName: string,
+    filePath: string,
+    pdfText: IpPdfTextExtractionResult,
+  ): Record<string, unknown> {
+    const text = pdfText.status === 'success' ? pdfText.snippet.replace(/\s+/gu, ' ').trim() : '';
+    const fpNum = this.extractInvoiceRecognitionField(
+      text,
+      ['发票号码', '发票号', '号码'],
+    ) || this.extractInvoiceNumberFromFileName(sourceName);
+    const fpDate = this.extractInvoiceRecognitionDate(text);
+    const fpMoney = this.extractInvoiceRecognitionAmount(text);
+    const recognizedCount = [fpNum, fpDate, fpMoney].filter(Boolean).length;
+    return {
+      confidence: recognizedCount >= 3 ? 88 : recognizedCount >= 2 ? 70 : recognizedCount ? 50 : 40,
+      fp_date: fpDate || null,
+      fp_money: fpMoney || null,
+      fp_num: fpNum || null,
+      fp_path: filePath,
+      fp_status: 1,
+      recognition_note: pdfText.status === 'success' ? (recognizedCount >= 2 ? '部分识别' : '需人工补全') : '需人工补全',
+      review_warnings: this.buildInvoiceRecognitionReviewWarnings({ fp_money: fpMoney, fp_num: fpNum }),
+      source_file_name: sourceName,
+      source_file_path: filePath,
+    };
+  }
+
+  private getInvoiceRecognitionOutputSchema(): Record<string, unknown> {
+    return {
+      record: {
+        contract_number: '关联的合同编号，无法确认则为空字符串',
+        confidence: '0-100 数字',
+        fp_date: '开票日期，YYYY-MM-DD 或空字符串',
+        fp_money: '价税合计金额，只保留数字和小数点，缺失则为空字符串',
+        fp_num: '发票号码',
+        purchaser_name: '购买方/客户名称，缺失则为空字符串',
+        recognition_note: '不超过12字的识别说明',
+        remark: '发票内容或货物服务名称摘要，缺失则为空字符串',
+      },
+    };
+  }
+
+  private getInvoiceRecognitionSystemPrompt(): string {
+    return [
+      '你是企业增值税发票资料识别助手。',
+      '只根据 PDF 真实可见内容识别发票号码、开票日期、价税合计金额、购买方名称、货物或服务摘要和合同编号。',
+      '发票号码、日期、金额、合同编号看不清时必须为空，不得猜测；金额只输出阿拉伯数字和小数点，日期统一为 YYYY-MM-DD。',
+      '合同编号仅在发票中真实出现时输出，用于系统自动关联现有合同。',
+      '必须只返回 JSON 对象，不要输出 Markdown。',
+    ].join('\n');
+  }
+
+  private shouldUseInvoiceVisionFallback(
+    payload: Record<string, unknown>,
+    pdfText: IpPdfTextExtractionResult,
+  ): boolean {
+    if (pdfText.status !== 'success') return true;
+    const recognizedCount = [payload.fp_num, payload.fp_date, payload.fp_money]
+      .filter((value) => Boolean(this.toNullableStringFromUnknown(value))).length;
+    return recognizedCount < 3 || (this.toNullableNumber(payload.confidence) ?? 0) < 70;
+  }
+
+  private async tryBuildInvoiceRecognitionDraftFromVision(
+    task: AiTaskEntity,
+    sourceName: string,
+    filePath: string,
+    fallback: Record<string, unknown>,
+  ): Promise<Record<string, unknown> | null> {
+    if (
+      process.env.AI_INVOICE_VISION_ENABLE === '0' ||
+      !process.env.AI_API_KEY ||
+      !process.env.AI_VISION_MODEL
+    ) return null;
+    const absolutePath = this.resolveStoredFileAbsolutePath(filePath);
+    if (!absolutePath || extname(filePath || sourceName).toLowerCase() !== '.pdf') return null;
+    try {
+      const imageDataUrls = await this.renderPdfPagesToImageDataUrls(
+        absolutePath,
+        this.resolvePositiveIntegerEnv('AI_INVOICE_VISION_MAX_PAGES', 1, 1, 3),
+      );
+      if (imageDataUrls.length === 0) return null;
+      const results = await Promise.all(
+        imageDataUrls.map((imageDataUrl, index) => this.aiService.runVisionJsonCompletion({
+          imageDataUrl,
+          outputSchema: this.getInvoiceVisionOutputSchema(),
+          scene: 'invoice_recognition_vision',
+          systemPrompt: this.getInvoiceRecognitionSystemPrompt(),
+          taskId: String(task.id),
+          userPrompt: [
+            `文件名：${sourceName}`,
+            `当前为第 ${index + 1} 页。`,
+            '请只识别真实可见的发票字段；若不是发票，document_type 必须标记为 contract 或 other。',
+            '只返回 JSON，不要输出 Markdown。',
+          ].join('\n'),
+        })),
+      );
+      return this.normalizeInvoiceRecognitionVisionResult(
+        this.mergeInvoiceVisionResults(results.map((result) => result.structuredResult)),
+        fallback,
+        results[0]?.model ?? '视觉模型',
+        imageDataUrls.length,
+      );
+    } catch (error) {
+      console.warn('[INVOICE_RECOGNITION_VISION_FAILED]', this.resolveErrorMessage(error));
+      return null;
+    }
+  }
+
+  private getInvoiceVisionOutputSchema(): Record<string, unknown> {
+    return {
+      confidence: '0-100 数字',
+      document_type: 'invoice=发票，contract=合同，other=其他',
+      record: this.getInvoiceRecognitionOutputSchema().record,
+      warnings: ['需要人工核对的问题'],
+    };
+  }
+
+  private mergeInvoiceVisionResults(values: Record<string, unknown>[]): Record<string, unknown> {
+    const records = values
+      .map((value) => this.compactRecord(this.normalizeInvoiceRecognitionRecord(this.resolveClientPropertyAiRecord(value))))
+      .filter((value) => Object.keys(value).length > 0);
+    const record = records.reduce(
+      (result, value) => ({ ...value, ...result }),
+      {} as Record<string, unknown>,
+    );
+    const documentType = values
+      .map((value) => this.toNullableStringFromUnknown(value.document_type))
+      .find((value) => value === 'invoice')
+      ?? values.map((value) => this.toNullableStringFromUnknown(value.document_type)).find(Boolean)
+      ?? 'other';
+    const modelConfidence = Math.max(
+      ...[...values, ...records]
+        .map((value) => this.toNullableNumber(value.confidence))
+        .filter((value): value is number => value !== null),
+      0,
+    );
+    const fieldCount = ['fp_num', 'fp_date', 'fp_money']
+      .filter((field) => records.some((item) => this.toNullableStringFromUnknown(item[field])))
+      .length;
+    const fieldConfidence = fieldCount >= 3 ? 88 : fieldCount >= 2 ? 70 : fieldCount ? 50 : 0;
+    return {
+      ...record,
+      confidence: Math.max(modelConfidence, fieldConfidence),
+      document_type: documentType,
+      warnings: values.flatMap((value) => this.readStringArrayFromUnknown(value.warnings, [])),
+    };
+  }
+
+  private normalizeInvoiceRecognitionRecord(value: Record<string, unknown>): Record<string, unknown> {
+    const normalized = { ...value };
+    const aliases: Record<string, string[]> = {
+      contract_number: ['related_contract_number', 'contract_no', 'ht_num'],
+      fp_date: ['invoice_date', 'issue_date', 'billing_date'],
+      fp_money: ['invoice_amount', 'total_amount', 'tax_inclusive_amount', 'amount'],
+      fp_num: ['invoice_number', 'invoice_no', 'number'],
+      purchaser_name: ['buyer_name', 'customer_name', 'party_a_name'],
+      remark: ['invoice_summary', 'goods_or_service_name', 'item_summary'],
+    };
+    for (const [field, fieldAliases] of Object.entries(aliases)) {
+      if (this.toNullableStringFromUnknown(normalized[field])) continue;
+      const aliasValue = fieldAliases
+        .map((alias) => this.toNullableStringFromUnknown(normalized[alias]))
+        .find((item): item is string => Boolean(item));
+      if (aliasValue) normalized[field] = aliasValue;
+    }
+    return normalized;
+  }
+
+  private normalizeInvoiceRecognitionVisionResult(
+    result: Record<string, unknown>,
+    fallback: Record<string, unknown>,
+    model: string,
+    pageCount: number,
+  ): Record<string, unknown> {
+    const documentType = this.toNullableStringFromUnknown(result.document_type) ?? 'other';
+    return this.normalizeInvoiceRecognitionDraftPayload({
+      ...fallback,
+      ...this.removeEmptyAiDraftValues(result),
+      ai_adapter: 'xiaomi-mimo-vision',
+      ai_adapter_status: 'success',
+      ai_model: model,
+      confidence: Math.max(
+        this.normalizeConfidenceScore(fallback.confidence, 0),
+        this.normalizeConfidenceScore(result.confidence, 0, 40, 95),
+      ),
+      document_type: documentType,
+      fp_path: fallback.fp_path,
+      recognition_note: this.toShortRecognitionNote(
+        result.recognition_note,
+        documentType === 'invoice' ? '视觉识别' : '非发票待核对',
+      ),
+      review_warnings: [
+        `已使用 ${model} 视觉模型识别 ${pageCount} 页，请核对发票号码、日期和金额后再确认。`,
+        ...this.readStringArrayFromUnknown(result.warnings, []),
+        ...(documentType === 'invoice' ? [] : ['视觉识别结果非发票，不能直接入库。']),
+        ...this.readStringArrayFromUnknown(fallback.review_warnings, []),
+      ],
+      source_file_name: fallback.source_file_name,
+      source_file_path: fallback.source_file_path,
+    });
+  }
+
+  private normalizeInvoiceRecognitionDraftPayload(payload: Record<string, unknown>): Record<string, unknown> {
+    const normalized = this.normalizeInvoiceRecognitionRecord(payload);
+    return {
+      ...normalized,
+      confidence: this.normalizeConfidenceScore(normalized.confidence, 0),
+      fp_date: this.toNullableStringFromUnknown(normalized.fp_date)?.slice(0, 32) ?? null,
+      fp_money: this.toNullableStringFromUnknown(normalized.fp_money)?.slice(0, 64) ?? null,
+      fp_num: this.toNullableStringFromUnknown(normalized.fp_num)?.slice(0, 128) ?? null,
+      fp_path: this.toNullableStringFromUnknown(normalized.fp_path)?.slice(0, 500) ?? null,
+      fp_status: this.toNullableNumber(normalized.fp_status) ?? 1,
+      ht_id: this.toNullableStringFromUnknown(normalized.ht_id)?.slice(0, 32) ?? null,
+      recognition_note: this.toShortRecognitionNote(normalized.recognition_note, '部分识别'),
+      remark: this.toNullableStringFromUnknown(normalized.remark)?.slice(0, 500) ?? null,
+      source_file_name: this.toNullableStringFromUnknown(normalized.source_file_name)?.slice(0, 255) ?? null,
+      source_file_path: this.toNullableStringFromUnknown(normalized.source_file_path)?.slice(0, 500) ?? null,
+      zf_date: this.toNullableStringFromUnknown(normalized.zf_date)?.slice(0, 32) ?? null,
+    };
+  }
+
+  private buildInvoiceRecognitionReviewWarnings(payload: Record<string, unknown>): string[] {
+    const warnings: string[] = [];
+    if (!this.toNullableStringFromUnknown(payload.fp_num)) warnings.push('发票号码待确认');
+    if (!this.toNullableStringFromUnknown(payload.fp_date)) warnings.push('开票日期待确认');
+    if (!this.toNullableStringFromUnknown(payload.fp_money)) warnings.push('发票金额待确认');
+    return warnings;
+  }
+
+  private async applyInvoiceRecognitionContractMatch(
+    enterpriseId: string,
+    payload: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const normalized = this.normalizeInvoiceRecognitionDraftPayload(payload);
+    if (normalized.ht_id) return normalized;
+    const contractNo = this.toNullableStringFromUnknown(normalized.contract_number);
+    if (!contractNo) return normalized;
+    const matched = await this.enterpriseContractRecordRepo.findOne({
+      where: { enterpriseId, htNum: contractNo, recordType: 'contract', status: 1 },
+    });
+    if (!matched) return normalized;
+    const relationNote = `已按合同编号自动关联：${matched.htName ?? contractNo}`;
+    return {
+      ...normalized,
+      ht_id: String(matched.id),
+      remark: [this.toNullableStringFromUnknown(normalized.remark), relationNote]
+        .filter(Boolean)
+        .join('；')
+        .slice(0, 500),
+    };
+  }
+
+  private async validateInvoiceRecognitionDraftForApproval(
+    enterpriseId: string,
+    draft: AiDraftEntity,
+    payload: Record<string, unknown>,
+  ): Promise<null | string> {
+    const documentType = this.toNullableStringFromUnknown(payload.document_type);
+    if (documentType && documentType !== 'invoice') return '识别结果不是发票，请确认文件后再入库';
+    const reviewWarnings = this.buildInvoiceRecognitionReviewWarnings(payload);
+    if (reviewWarnings.length > 0) return `${reviewWarnings.join('、')}，请补充后再入库`;
+    const filePath = normalizeStoredUploadPath(this.toNullableStringFromUnknown(payload.fp_path));
+    if (!filePath) return '发票 PDF 路径无效';
+    const materialId = this.parseAiDraftSourceIds(draft.sourceIds)[0];
+    const material = materialId ? await this.enterpriseMaterialRepo.findOne({
+      where: { enterpriseId, id: materialId, materialType: 'invoice_pdf' },
+    }) : null;
+    if (!material || normalizeStoredUploadPath(material.filePath) !== filePath) {
+      return '发票 PDF 不属于当前企业材料台账';
+    }
+    if (payload.ht_id) {
+      await this.requireEnterpriseContractRecordForInvoice(enterpriseId, String(payload.ht_id));
+    }
+    return null;
+  }
+
+  private async requireEnterpriseContractRecordForInvoice(enterpriseId: string, id: string) {
+    const contract = await this.enterpriseContractRecordRepo.findOne({
+      where: { enterpriseId, id, recordType: 'contract', status: 1 },
+    });
+    if (!contract) throw new BadRequestException('关联合同不存在或不属于当前企业');
+    return contract;
+  }
+
+  private async rejectEnterpriseRecognitionDrafts(
+    enterpriseId: string,
+    reviewedBy: string,
+    input: ApproveClientAiDraftsDto,
+    draftType: string,
+    label: string,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)))];
+    if (ids.length === 0) throw new BadRequestException(`请选择要标记无效的${label}草稿`);
+    const rows = await this.aiDraftRepo.find({ where: { draftType, enterpriseId, id: In(ids) } });
+    const success: Array<{ draftId: string }> = [];
+    const failed: Array<{ draftId: string; reason: string }> = [];
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    ids.filter((id) => !rowsById.has(id)).forEach((id) => {
+      failed.push({ draftId: id, reason: `${label}识别草稿不存在或已被删除` });
+    });
+    for (const draft of rows) {
+      if (draft.status === 'approved') {
+        failed.push({ draftId: String(draft.id), reason: '已入库草稿不能标记无效' });
+        continue;
+      }
+      draft.status = 'rejected';
+      draft.reviewedAt = new Date();
+      draft.reviewedBy = reviewedBy;
+      await this.aiDraftRepo.save(draft);
+      success.push({ draftId: String(draft.id) });
+    }
+    return { failed, success, total: ids.length };
+  }
+
+  private extractInvoiceRecognitionField(text: string, labels: string[]): string {
+    if (!text) return '';
+    const pattern = labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    return text.match(new RegExp(`(?:${pattern})\\s*[:：]?\\s*([0-9A-Z-]{6,32})`, 'iu'))?.[1]?.trim() ?? '';
+  }
+
+  private extractInvoiceNumberFromFileName(sourceName: string): string {
+    return sourceName.match(/(?:发票|fp)[^0-9A-Z]*([0-9A-Z]{8,20})/iu)?.[1] ?? '';
+  }
+
+  private extractInvoiceRecognitionDate(text: string): string {
+    const matched = text.match(/(?:开票日期|日期)\\s*[:：]?\\s*(20\\d{2})[.年/-](\\d{1,2})[.月/-](\\d{1,2})/u);
+    return matched?.[1] && matched[2] && matched[3]
+      ? `${matched[1]}-${matched[2].padStart(2, '0')}-${matched[3].padStart(2, '0')}`
+      : '';
+  }
+
+  private extractInvoiceRecognitionAmount(text: string): string {
+    return text.match(/(?:价税合计|合计金额|金额)\\s*[:：]?\\s*(?:人民币|RMB|￥)?\\s*([\\d,]+(?:\\.\\d{1,2})?)/iu)?.[1]?.replaceAll(',', '') ?? '';
+  }
+
+  private async validateContractRecognitionDraftForApproval(
+    enterpriseId: string,
+    draft: AiDraftEntity,
+    payload: Record<string, unknown>,
+  ): Promise<null | string> {
+    const documentType = this.toNullableStringFromUnknown(payload.document_type);
+    if (documentType && documentType !== 'contract') {
+      return '识别结果不是合同，请确认文件后再入库';
+    }
+    const reviewWarnings = this.buildContractRecognitionReviewWarnings(payload);
+    if (reviewWarnings.length > 0) {
+      return `${reviewWarnings.join('、')}，请补充后再入库`;
+    }
+    const filePath = normalizeStoredUploadPath(this.toNullableStringFromUnknown(payload.ht_path));
+    if (!filePath) {
+      return '合同 PDF 路径无效';
+    }
+    const materialId = this.parseAiDraftSourceIds(draft.sourceIds)[0];
+    const material = materialId ? await this.enterpriseMaterialRepo.findOne({
+      where: { enterpriseId, id: materialId, materialType: 'contract_pdf' },
+    }) : null;
+    if (!material || normalizeStoredUploadPath(material.filePath) !== filePath) {
+      return '合同 PDF 不属于当前企业材料台账';
+    }
+    return null;
+  }
+
+  private extractContractRecognitionField(text: string, labels: string[]): string {
+    if (!text) return '';
+    const labelPattern = labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const match = text.match(new RegExp(`(?:${labelPattern})\\s*[:：]\\s*([^\\n]{1,160})`, 'u'));
+    return match?.[1]?.replace(/\s+/gu, ' ').trim() ?? '';
+  }
+
+  private extractContractRecognitionDate(text: string, labels: string[]): string {
+    if (!text) return '';
+    const labelPattern = labels.map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const match = text.match(new RegExp(`(?:${labelPattern})\\s*[:：]?\\s*(20\\d{2})[.年/-](\\d{1,2})[.月/-](\\d{1,2})`, 'u'));
+    if (!match?.[1] || !match[2] || !match[3]) return '';
+    return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+  }
+
+  private extractContractRecognitionAmount(text: string): string {
+    const match = text.match(/(?:合同金额|含税金额|合同价款|金额)\s*[:：]?\s*(?:人民币|RMB|￥)?\s*([\d,]+(?:\.\d{1,2})?)/iu);
+    return match?.[1]?.replaceAll(',', '') ?? '';
+  }
+
   private buildIpRecognitionDraftPayload(
     file: StoredUploadFile,
     filePath: string,
@@ -5131,6 +7038,33 @@ export class ClientService {
       '',
       pdfText,
     );
+    const protectedKeys = ['soft_work_file', 'source_file_name', 'source_file_path'];
+    const fallbackCertificateNo = this.toNullableStringFromUnknown(
+      fallback.soft_work_num,
+    );
+    if (
+      fallbackCertificateNo &&
+      !this.isPlaceholderIpNumber(fallbackCertificateNo)
+    ) {
+      protectedKeys.push('soft_work_num');
+    }
+    if (this.toNullableNumber(fallback.soft_work_type)) {
+      protectedKeys.push('ip_level', 'soft_work_type');
+    }
+    if (this.shouldUseIpVisionFallback(pdfText)) {
+      const visionPayload = await this.tryBuildIpRecognitionDraftFromVision(
+        task,
+        sourceName,
+        filePath,
+        publicFilePath,
+        fallback,
+        pdfText,
+      );
+      if (visionPayload) {
+        return visionPayload;
+      }
+    }
+
     if (pdfText.status !== 'success') {
       return {
         ...fallback,
@@ -5156,8 +7090,8 @@ export class ClientService {
       outputSchema: {
         record: {
           advanced_degree: '技术先进程度，缺失则为空字符串',
-          apply_date: '软著开发完成日期或首次发表日期，YYYY-MM-DD 或空字符串',
-          authorize_date: '软著登记日期，YYYY-MM-DD 或空字符串',
+          apply_date: '专利申请日期或软著开发完成/首次发表日期，YYYY-MM-DD 或空字符串',
+          authorize_date: '专利授权公告日或软著登记日期，YYYY-MM-DD 或空字符串',
           confidence: '0-100 数字',
           inventor: '发明人/设计人/开发者，缺失则为空字符串',
           ip_level: 'I类或II类',
@@ -5172,12 +7106,395 @@ export class ClientService {
           support_effect: '对RD、成果转化、PS的支撑说明',
         },
       },
-      protectedKeys: ['soft_work_file', 'source_file_name', 'source_file_path'],
+      protectedKeys,
       sceneLabel: '知识产权 PDF 识别',
       systemPrompt:
-        '你是高新技术企业申报资料助手。请只根据文件名和PDF真实可读文本识别知识产权证书字段。软著重点识别登记号、软件名称、著作权人、开发完成日期、首次发表日期、登记日期。无法确认的字段必须写空字符串，不得编造证书号、权利人、日期、合同、收入或客户。recognition_note必须是不超过12字的业务短句，不要解释PDF乱码、OCR、兜底或AI状态。输出必须是JSON对象。',
+        '你是高新技术企业申报资料助手。请只根据文件名和PDF真实可读文本识别知识产权证书字段。专利重点识别发明专利、实用新型或外观设计类型、名称、专利号、专利权人、发明人/设计人、申请日期和授权公告日；软著重点识别登记号、软件名称、著作权人、开发完成日期、首次发表日期、登记日期。无法确认的字段必须写空字符串，不得编造证书号、权利人、日期、合同、收入或客户。recognition_note必须是不超过12字的业务短句，不要解释PDF乱码、OCR、兜底或AI状态。输出必须是JSON对象。',
       task,
     });
+  }
+
+  private async resolveResearchAutoMatchCandidate(
+    enterpriseId: string,
+    input: CreateClientResearchAutoMatchDto,
+  ): Promise<ResearchAutoMatchCandidate> {
+    const selectedIds = new Set((input.ipIds ?? []).map((id) => String(id)));
+    const [ipRows, existingRdRows, existingRdDraftRows] = await Promise.all([
+      this.enterprisePropertyRecordRepo.find({
+        order: { id: 'ASC' },
+        where: {
+          enterpriseId,
+          recordType: 'intellectual_property',
+          status: 1,
+        },
+      }),
+      this.enterprisePropertyRecordRepo.find({
+        where: {
+          enterpriseId,
+          recordType: 'research_project',
+          status: 1,
+        },
+      }),
+      this.aiDraftRepo.find({
+        where: { draftType: 'research_project', enterpriseId },
+      }),
+    ]);
+    const sourceRows = this.sortClientIpRowsForNumbering(
+      selectedIds.size > 0
+        ? ipRows.filter((row) => selectedIds.has(String(row.id)))
+        : ipRows,
+    );
+    const sourceValidIpCount = sourceRows.filter((row) =>
+      this.parseDateOnlyTime(row.authorizeDate),
+    ).length;
+    const existingRdIpIds = this.collectRelatedIpIds(existingRdRows);
+    const pendingRdDraftIpIds = new Set(
+      existingRdDraftRows
+        .filter((draft) => !['approved', 'failed', 'rejected'].includes(draft.status))
+        .flatMap((draft) => this.parseRelationIds(draft.sourceIds)),
+    );
+    const availableRows = sourceRows.filter(
+      (row) =>
+        !existingRdIpIds.has(String(row.id)) &&
+        !pendingRdDraftIpIds.has(String(row.id)),
+    );
+    const validRows = availableRows.filter((row) =>
+      this.parseDateOnlyTime(row.authorizeDate),
+    );
+    const blockedReasons = [
+      ...sourceRows
+        .filter((row) => existingRdIpIds.has(String(row.id)))
+        .map((row) => `IP ${row.ipCode ?? row.id} 已关联正式 RD`),
+      ...sourceRows
+        .filter((row) => pendingRdDraftIpIds.has(String(row.id)))
+        .map((row) => `IP ${row.ipCode ?? row.id} 已存在待审核 RD 草稿`),
+      ...availableRows
+        .filter((row) => !this.parseDateOnlyTime(row.authorizeDate))
+        .map((row) => `IP ${row.ipCode ?? row.id} 缺少登记/授权日期`),
+    ];
+
+    return {
+      activeRdDraftRows: existingRdDraftRows.filter(
+        (draft) => !['approved', 'failed', 'rejected'].includes(draft.status),
+      ),
+      availableRows,
+      blockedReasons,
+      existingRdRows,
+      skippedIpCount: sourceRows.length - validRows.length,
+      sourceValidIpCount,
+      sourceRows,
+      validRows,
+    };
+  }
+
+  private shouldUseIpVisionFallback(pdfText: IpPdfTextExtractionResult): boolean {
+    return pdfText.status !== 'success' || pdfText.fieldHitScore < 3;
+  }
+
+  private async tryBuildIpRecognitionDraftFromVision(
+    task: AiTaskEntity,
+    sourceName: string,
+    filePath: string,
+    publicFilePath: string,
+    fallback: Record<string, unknown>,
+    pdfText: IpPdfTextExtractionResult,
+  ): Promise<Record<string, unknown> | null> {
+    if (process.env.AI_IP_VISION_ENABLE === '0') {
+      return null;
+    }
+    if (!process.env.AI_API_KEY || !process.env.AI_VISION_MODEL) {
+      return null;
+    }
+    if (extname(filePath || sourceName).toLowerCase() !== '.pdf') {
+      return null;
+    }
+
+    const absolutePath = this.resolveStoredFileAbsolutePath(filePath);
+    if (!absolutePath) {
+      return null;
+    }
+
+    try {
+      const imageDataUrl = await this.renderFirstPdfPageToImageDataUrl(absolutePath);
+      const aiResult = await this.aiService.runVisionJsonCompletion({
+        imageDataUrl,
+        outputSchema: this.getIpVisionOutputSchema(),
+        scene: 'ip_recognition_vision',
+        systemPrompt: this.getIpVisionSystemPrompt(),
+        taskId: String(task.id),
+        userPrompt: [
+          `文件名：${sourceName}`,
+          '请识别该 PDF 首页图片中的知识产权、审计报告、合同、发票或其他申报材料信息。',
+          '如果不是知识产权证书，请在 document_type 和 warnings 中说明，并且不要编造知识产权字段。',
+          '只返回 JSON，不要输出 Markdown。没有识别到的字段用空字符串或 null。',
+        ].join('\n'),
+      });
+      const record = this.normalizeIpVisionResult(aiResult.structuredResult);
+      const nonIpDocument = this.isNonIpVisionDocument(record);
+      const basePayload = nonIpDocument
+        ? this.clearIpRecognitionFieldsForNonIpDocument(fallback)
+        : fallback;
+      const protectedPayload = this.pickProtectedPayloadFields(fallback, [
+        'soft_work_file',
+        'source_file_name',
+        'source_file_path',
+      ]);
+      const warnings = [
+        `已使用 ${aiResult.model} 视觉模型识别，请核对证书号、权利人和日期后再确认。`,
+        ...(nonIpDocument
+          ? ['视觉识别为非知识产权材料，未生成知识产权字段。']
+          : []),
+        ...this.readStringArrayFromUnknown(aiResult.structuredResult.warnings, []),
+      ];
+
+      return {
+        ...basePayload,
+        ...record,
+        ...protectedPayload,
+        ai_adapter: 'xiaomi-mimo-vision',
+        ai_adapter_status: 'success',
+        ai_model: aiResult.model,
+        confidence: this.normalizeConfidenceScore(
+          record.confidence,
+          this.normalizeConfidenceScore(fallback.confidence, 0),
+        ),
+        needs_review: true,
+        pdf_text_error: pdfText.errorMessage ?? null,
+        pdf_text_field_hit_score: pdfText.fieldHitScore,
+        pdf_text_status: pdfText.status,
+        recognition_note: this.toShortRecognitionNote(
+          record.recognition_note,
+          '视觉识别',
+        ),
+        review_warnings: [...new Set(warnings)],
+        soft_work_file: publicFilePath,
+        source_file_name: sourceName,
+        source_file_path: filePath,
+      };
+    } catch (error) {
+      const errorMessage = this.resolveErrorMessage(error);
+      console.warn('[IP_RECOGNITION_VISION_FAILED]', errorMessage);
+      return null;
+    }
+  }
+
+  private async renderFirstPdfPageToImageDataUrl(pdfPath: string): Promise<string> {
+    const [firstPage] = await this.renderPdfPagesToImageDataUrls(pdfPath, 1);
+    if (!firstPage) {
+      throw new Error('PDF 渲染未生成图片');
+    }
+    return firstPage;
+  }
+
+  private async renderPdfPagesToImageDataUrls(
+    pdfPath: string,
+    maxPages: number,
+  ): Promise<string[]> {
+    const tempDir = join(tmpdir(), 'new-kjqb-ip-vision', randomUUID());
+    mkdirSync(tempDir, { recursive: true });
+    try {
+      const outputPrefix = join(tempDir, 'page');
+      const dpi = this.resolvePositiveIntegerEnv('PDF_RENDER_DPI', 180, 72, 300);
+      const pdfToPpmPath = this.resolvePdfToPpmExecutable();
+      await execFileAsync(
+        pdfToPpmPath,
+        ['-png', '-f', '1', '-l', String(maxPages), '-r', String(dpi), pdfPath, outputPrefix],
+        { timeout: 60_000 },
+      );
+      const files = (await readdir(tempDir))
+        .filter((file) => file.toLowerCase().endsWith('.png'))
+        .sort((left, right) => left.localeCompare(right, 'en-US', { numeric: true }));
+      return files
+        .map((file) => join(tempDir, file))
+        .filter((file) => existsSync(file))
+        .map((file) => `data:image/png;base64,${readFileSync(file).toString('base64')}`);
+    } finally {
+      await rm(tempDir, { force: true, recursive: true });
+    }
+  }
+
+  private getIpVisionOutputSchema(): Record<string, unknown> {
+    return {
+      record: {
+        advanced_degree: '技术先进程度，缺失则为空字符串',
+        apply_date: '专利申请日期或软著开发完成/首次发表日期，YYYY-MM-DD 或空字符串',
+        authorize_date: '专利授权公告日或软著登记日期，YYYY-MM-DD 或空字符串',
+        confidence: '0-100 数字',
+        document_type: '软著证书、专利证书、审计报告、合同、发票、其他',
+        inventor: '发明人/设计人/开发者，缺失则为空字符串',
+        ip_level: 'I类或II类，无法判断则为空字符串',
+        obtain_method: '自主研发、受让、许可等，缺失则为空字符串',
+        recognition_note: '短句：识别成功、部分识别、需人工核对',
+        remark: '证书或材料摘要',
+        right_holder: '权利人/著作权人/专利权人',
+        soft_work_name: '知识产权名称',
+        soft_work_num: '登记号/专利号/证书号',
+        soft_work_status: '状态数字，默认2',
+        soft_work_type: '1发明专利、2实用新型、3软件著作权、4外观设计；非知识产权为空',
+        support_effect: '对RD、成果转化、PS的支撑说明',
+      },
+      warnings: ['需要人工核对的问题'],
+    };
+  }
+
+  private getIpVisionSystemPrompt(): string {
+    return [
+      '你是高新技术企业申报资料视觉识别助手。',
+      '请只根据用户提供的 PDF 页面图片识别字段，看不清或页面不存在的内容必须留空。',
+      '优先识别知识产权证书。专利识别类型、名称、专利号、专利权人、发明人/设计人、申请日期、授权公告日；软件著作权识别登记号、软件名称、著作权人、开发完成日期、首次发表日期、登记日期。',
+      '同时识别页面类型是否为审计报告、合同、发票或其他申报材料；如果不是知识产权证书，不要编造登记号、权利人、日期、合同、收入或客户。',
+      '日期统一输出 YYYY-MM-DD；只能确定年月时可输出 YYYY-MM；无法确定则输出空字符串。',
+      '必须只返回 JSON 对象，不要输出 Markdown。',
+    ].join('\n');
+  }
+
+  private normalizeIpVisionResult(
+    value: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const record = this.resolveClientPropertyAiRecord(value);
+    const documentType = this.toNullableStringFromUnknown(record.document_type);
+    const softWorkType = this.toNullableNumber(record.soft_work_type);
+    const normalized = this.removeEmptyAiDraftValues({
+      advanced_degree: this.toNullableStringFromUnknown(record.advanced_degree),
+      apply_date: this.toNullableStringFromUnknown(record.apply_date),
+      authorize_date: this.toNullableStringFromUnknown(record.authorize_date),
+      confidence: this.normalizeOptionalConfidenceScore(record.confidence),
+      document_type: documentType,
+      inventor: this.toNullableStringFromUnknown(record.inventor),
+      ip_level: this.toNullableStringFromUnknown(record.ip_level),
+      obtain_method: this.toNullableStringFromUnknown(record.obtain_method),
+      recognition_note: this.toNullableStringFromUnknown(record.recognition_note),
+      remark: this.toNullableStringFromUnknown(record.remark),
+      right_holder: this.toNullableStringFromUnknown(record.right_holder),
+      soft_work_name: this.toNullableStringFromUnknown(record.soft_work_name),
+      soft_work_num: this.toNullableStringFromUnknown(record.soft_work_num),
+      soft_work_status: this.toNullableNumber(record.soft_work_status) ?? 2,
+      soft_work_type: softWorkType,
+      support_effect: this.toNullableStringFromUnknown(record.support_effect),
+    });
+
+    if (!normalized.ip_level && softWorkType) {
+      normalized.ip_level = softWorkType === 1 ? 'I类' : 'II类';
+    }
+    if (normalized.confidence === undefined) {
+      const fieldCount = [
+        normalized.soft_work_name,
+        normalized.soft_work_num,
+        normalized.right_holder,
+        normalized.apply_date,
+        normalized.authorize_date,
+      ].filter(Boolean).length;
+      normalized.confidence = Math.min(90, 45 + fieldCount * 10);
+    }
+    if (!normalized.recognition_note && documentType && !/证书|专利|软著|软件著作权/u.test(documentType)) {
+      normalized.recognition_note = '非知识产权';
+    }
+
+    return normalized;
+  }
+
+  private isNonIpVisionDocument(record: Record<string, unknown>): boolean {
+    const documentType = this.toNullableStringFromUnknown(record.document_type);
+    if (!documentType) {
+      return false;
+    }
+    if (/软著|软件著作权|专利|知识产权|证书/u.test(documentType)) {
+      return false;
+    }
+    return /审计|合同|发票|报表|财税|其他/u.test(documentType);
+  }
+
+  private clearIpRecognitionFieldsForNonIpDocument(
+    fallback: Record<string, unknown>,
+  ): Record<string, unknown> {
+    return {
+      ...fallback,
+      advanced_degree: '',
+      apply_date: '',
+      authorize_date: '',
+      inventor: '',
+      ip_level: '',
+      obtain_method: '',
+      remark: '',
+      right_holder: '',
+      soft_work_name: '',
+      soft_work_num: '',
+      soft_work_type: '',
+      support_effect: '',
+    };
+  }
+
+  private resolvePositiveIntegerEnv(
+    key: string,
+    fallback: number,
+    min: number,
+    max: number,
+  ): number {
+    const value = Number(process.env[key]);
+    if (!Number.isFinite(value)) {
+      return fallback;
+    }
+    return Math.min(max, Math.max(min, Math.floor(value)));
+  }
+
+  private resolvePdfToPpmExecutable(): string {
+    const configuredPath = this.toNullableStringFromUnknown(process.env.PDFTOPPM_PATH);
+    if (configuredPath) {
+      return configuredPath;
+    }
+    if (process.platform !== 'win32') {
+      return 'pdftoppm';
+    }
+
+    const codexBundledExecutable = join(
+      homedir(),
+      '.cache',
+      'codex-runtimes',
+      'codex-primary-runtime',
+      'dependencies',
+      'native',
+      'poppler',
+      'Library',
+      'bin',
+      'pdftoppm.exe',
+    );
+    if (existsSync(codexBundledExecutable)) {
+      return codexBundledExecutable;
+    }
+
+    const pathExecutable = this.findExecutableOnPath('pdftoppm.exe');
+    if (pathExecutable) {
+      return pathExecutable;
+    }
+
+    const commandWrapper = this.findExecutableOnPath('pdftoppm.cmd');
+    if (commandWrapper) {
+      const bundledExecutable = [
+        join(dirname(commandWrapper), '..', 'Library', 'bin', 'pdftoppm.exe'),
+        join(
+          dirname(dirname(commandWrapper)),
+          'native',
+          'poppler',
+          'Library',
+          'bin',
+          'pdftoppm.exe',
+        ),
+      ].find((candidate) => existsSync(candidate));
+      if (bundledExecutable) {
+        return bundledExecutable;
+      }
+    }
+
+    return 'pdftoppm';
+  }
+
+  private findExecutableOnPath(fileName: string): null | string {
+    return (process.env.PATH ?? process.env.Path ?? '')
+      .split(';')
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .map((entry) => join(entry, fileName))
+      .find((candidate) => existsSync(candidate)) ?? null;
   }
 
   private buildIpRecognitionDraftPayloadFromSource(
@@ -5205,7 +7522,12 @@ export class ClientService {
           ? Math.min(92, 45 + recognizedPdfFields * 10)
           : hints.confidence,
       inventor: hints.inventor,
-      ip_level: hints.ipLevel,
+      ip_level:
+        (pdfHints.ipType ?? hints.ipType) === 1
+          ? 'I类'
+          : (pdfHints.ipType ?? hints.ipType)
+            ? 'II类'
+            : hints.ipLevel,
       is_core_ip: 0,
       needs_review: true,
       obtain_method: pdfHints.obtainMethod ?? hints.obtainMethod,
@@ -5218,7 +7540,7 @@ export class ClientService {
       soft_work_name: pdfHints.name ?? hints.name,
       soft_work_num: pdfHints.certificateNo ?? hints.certificateNo,
       soft_work_status: 2,
-      soft_work_type: hints.ipType,
+      soft_work_type: pdfHints.ipType ?? hints.ipType,
       source_file_name: sourceName,
       source_file_path: filePath,
       support_effect: hints.supportEffect,
@@ -5304,7 +7626,10 @@ export class ClientService {
 
   private extractIpCertificateNo(value: string) {
     const patterns = [
-      /ZL\s?\d{4}\s?\d{1,2}\s?\d{5,8}(?:\.\d)?/iu,
+      /ZL\s*(?:\d\s*){12}(?:[.．]?\s*[0-9X])?/iu,
+      /(?:申请号\s*\/\s*专利号|专利号|申请号)\s*[:：]?\s*((?:\d\s*){12}(?:[.．]?\s*[0-9X])?)/iu,
+      /\(\s*21\s*\)\s*申请\s*号\s*((?:\d\s*){12}(?:[.．]?\s*[0-9X])?)/iu,
+      /(?:\d\s*){12}[.．]\s*[0-9X]/iu,
       /CN\s?\d{8,14}(?:\.\d)?/iu,
       /\d{4}SR\d{4,8}/iu,
       /(?:登记号|证书号|专利号|申请号|著作权号)[:：\s]*([A-Z0-9.\-]{6,24})/iu,
@@ -5312,10 +7637,25 @@ export class ClientService {
     for (const pattern of patterns) {
       const match = value.match(pattern);
       if (match) {
-        return (match[1] ?? match[0]).replace(/\s+/gu, '').trim();
+        return this.normalizeIpCertificateNo(match[1] ?? match[0]);
       }
     }
     return '';
+  }
+
+  private normalizeIpCertificateNo(value: string) {
+    const compact = value
+      .replace(/．/gu, '.')
+      .replace(/\s+/gu, '')
+      .trim()
+      .toUpperCase();
+    const prefix = compact.startsWith('ZL') ? 'ZL' : '';
+    const body = prefix ? compact.slice(2) : compact;
+    const normalizedBody = body.replace(
+      /^((?:19|20)\d{10})([0-9X])$/u,
+      '$1.$2',
+    );
+    return `${prefix}${normalizedBody}`;
   }
 
   private extractDateNearKeyword(value: string, keywords: string[]) {
@@ -5543,6 +7883,11 @@ export class ClientService {
     if (!rightHolder || /待核对/u.test(rightHolder)) {
       warnings.push('缺少权利人');
     }
+    if (payload.right_holder_match_status === 'mismatched') {
+      warnings.push('权利人与当前企业不匹配');
+    } else if (payload.right_holder_match_status === 'unchecked') {
+      warnings.push('待确认权利人归属');
+    }
     if (confidence > 0 && confidence < 60) {
       warnings.push('低置信度');
     }
@@ -5562,28 +7907,54 @@ export class ClientService {
     payload: Record<string, unknown>,
     enterprise: EnterpriseEntity | null,
   ): void {
-    const rightHolder = this.toNullableStringFromUnknown(payload.right_holder);
-    const enterpriseNames = [enterprise?.name, enterprise?.shortName]
-      .map((value) => this.normalizeCompanyNameForMatch(value))
-      .filter(Boolean);
+    const status = this.getIpOwnerMatchStatus(payload, enterprise);
+    payload.right_holder_match_status = status;
+    payload.right_holder_match_text =
+      status === 'matched' ? '本公司' : status === 'mismatched' ? '不匹配' : '待核对';
+  }
 
-    if (!rightHolder || enterpriseNames.length === 0) {
-      payload.right_holder_match_status = 'unchecked';
-      payload.right_holder_match_text = '待核对';
-      return;
+  private getIpOwnerMatchStatus(
+    payload: Record<string, unknown>,
+    enterprise: EnterpriseEntity | null,
+  ): 'matched' | 'mismatched' | 'unchecked' {
+    const rightHolder = this.toNullableStringFromUnknown(payload.right_holder);
+    const enterpriseName = this.normalizeCompanyNameForMatch(enterprise?.name);
+    const enterpriseShortName = this.normalizeCompanyNameForMatch(
+      enterprise?.shortName,
+    );
+
+    if (!rightHolder || (!enterpriseName && !enterpriseShortName)) {
+      return 'unchecked';
     }
 
     const normalizedHolder = this.normalizeCompanyNameForMatch(rightHolder);
-    const matched = enterpriseNames.some(
-      (name) => normalizedHolder === name || normalizedHolder.includes(name),
-    );
-    payload.right_holder_match_status = matched ? 'matched' : 'mismatched';
-    payload.right_holder_match_text = matched ? '本公司' : '不匹配';
+    const matched =
+      Boolean(enterpriseName && normalizedHolder.includes(enterpriseName)) ||
+      Boolean(
+        enterpriseShortName && normalizedHolder === enterpriseShortName,
+      );
+    return matched ? 'matched' : 'mismatched';
+  }
+
+  private isIpOwnerMatched(
+    payload: Record<string, unknown>,
+    enterprise: EnterpriseEntity | null,
+  ): boolean {
+    return this.getIpOwnerMatchStatus(payload, enterprise) === 'matched';
+  }
+
+  private getIpOwnerMatchFailureReason(
+    payload: Record<string, unknown>,
+    enterprise: EnterpriseEntity | null,
+  ): string {
+    return this.getIpOwnerMatchStatus(payload, enterprise) === 'mismatched'
+      ? '权利人与当前企业不匹配，不能添加'
+      : '未能确认权利人为当前企业，不能添加';
   }
 
   private normalizeCompanyNameForMatch(value?: null | string): string {
     return String(value ?? '')
-      .replace(/[（）()\s]/gu, '')
+      .replace(/[（）()\s,，.。·_—-]/gu, '')
       .trim()
       .toLowerCase();
   }
@@ -5607,6 +7978,13 @@ export class ClientService {
     }
     if (!rightHolder) {
       return '权利人不能为空';
+    }
+
+    const enterprise = await this.enterpriseRepo.findOne({
+      where: { id: enterpriseId },
+    });
+    if (!this.isIpOwnerMatched(payload, enterprise)) {
+      return this.getIpOwnerMatchFailureReason(payload, enterprise);
     }
 
     const existing = await this.enterprisePropertyRecordRepo.findOne({
@@ -5960,20 +8338,36 @@ export class ClientService {
       ],
       id: rdId || String(rd.kyProjectNum ?? rd.kyProjectName ?? ''),
       ip: this.toClientPropertyEvidenceNodes(
-        ipIds,
+        this.sortClientRelationIdsByRelatedIpCode(
+          ipIds,
+          'intellectual_property',
+          ipRows,
+          ipRows,
+        ),
         ipRows,
         'softWorkName',
-        'softWorkNum',
+        'ipCode',
       ),
       name: rd.kyProjectName ?? rd.kyProjectNum ?? '未命名RD项目',
+      number: rd.kyProjectNum,
       ps: this.toClientPropertyEvidenceNodes(
-        psIds,
+        this.sortClientRelationIdsByRelatedIpCode(
+          psIds,
+          'product_service',
+          psRows,
+          ipRows,
+        ),
         psRows,
         'psName',
         'psCode',
       ),
       transformation: this.toClientPropertyEvidenceNodes(
-        transformationIds,
+        this.sortClientRelationIdsByRelatedIpCode(
+          transformationIds,
+          'transformation',
+          transformationRows,
+          ipRows,
+        ),
         transformationRows,
         'transformationName',
         'transformationCode',
@@ -6266,15 +8660,145 @@ export class ClientService {
     return [...new Set(values.map((item) => item.trim()).filter(Boolean))];
   }
 
+  private normalizePropertyName(value: string): string {
+    return value
+      .normalize('NFKC')
+      .replace(/[（）]/gu, '(')
+      .replace(/\s+/gu, ' ')
+      .trim()
+      .toLocaleLowerCase();
+  }
+
+  private resolveTargetCount(
+    value: unknown,
+    min: number,
+    max: number,
+    fallback: number,
+  ): number {
+    return typeof value === 'number' && Number.isInteger(value)
+      ? Math.min(max, Math.max(min, value))
+      : fallback;
+  }
+
+  private isForbiddenProductServiceName(value: string): boolean {
+    return /^(产品（服务）|产品\/?服务|产品服务|高新产品|技术服务产品|未命名产品)$/u.test(
+      value.trim(),
+    );
+  }
+
+  private applyBusinessModeToPropertyName(
+    value: string,
+    businessMode: Exclude<PropertyBusinessMode, 'auto' | 'mixed'>,
+  ): string {
+    const fallback = businessMode === 'service' ? '技术服务' : '技术产品';
+    const base = value
+      .replace(/产品（服务）|产品\/?服务|产品服务|高新产品|技术服务产品/gu, '')
+      .replace(/(产品|服务)$/u, '')
+      .trim() || fallback.replace(/(产品|服务)$/u, '');
+    return `${base}${businessMode === 'service' ? '服务' : '产品'}`;
+  }
+
+  private async resolvePropertyBusinessMode(
+    enterpriseId: string,
+    requestedMode: PropertyBusinessMode,
+  ): Promise<Exclude<PropertyBusinessMode, 'auto' | 'mixed'>> {
+    if (requestedMode === 'product' || requestedMode === 'service') {
+      return requestedMode;
+    }
+    const [enterprise, basicInfo] = await Promise.all([
+      this.enterpriseRepo.findOne({ where: { id: enterpriseId } }),
+      this.enterpriseBasicInfoRepo.findOne({ where: { enterpriseId } }),
+    ]);
+    const context = [
+      enterprise?.enterpriseType,
+      enterprise?.industry,
+      enterprise?.remark,
+      basicInfo?.businessScope,
+      basicInfo?.industry,
+    ].filter(Boolean).join(' ');
+    const serviceScore = (context.match(/服务|咨询|运维|检测|设计|代理|培训|租赁|软件开发/gu) ?? []).length;
+    const productScore = (context.match(/生产|制造|设备|材料|产品|销售|加工|装配/gu) ?? []).length;
+    return serviceScore > productScore ? 'service' : 'product';
+  }
+
+  private resolveBusinessModeFromDraft(
+    payload: Record<string, unknown>,
+  ): Exclude<PropertyBusinessMode, 'auto' | 'mixed'> {
+    const context = JSON.stringify(payload);
+    const serviceScore = (context.match(/服务|咨询|运维|检测|设计|代理|培训/gu) ?? []).length;
+    const productScore = (context.match(/生产|制造|设备|材料|产品|销售|加工|装配/gu) ?? []).length;
+    return serviceScore > productScore ? 'service' : 'product';
+  }
+
+  private async resolveGeneratedPropertyName(
+    enterpriseId: string,
+    draftType: 'product_service' | 'research_project' | 'transformation',
+    payloadKey: 'ky_project_name' | 'ps_name' | 'transformation_name',
+    proposedName: string,
+  ): Promise<string> {
+    const recordType = draftType;
+    const recordField = draftType === 'research_project'
+      ? 'kyProjectName'
+      : draftType === 'product_service'
+        ? 'psName'
+        : 'transformationName';
+    const [records, drafts] = await Promise.all([
+      this.enterprisePropertyRecordRepo.find({
+        where: { enterpriseId, recordType, status: 1 },
+      }),
+      this.aiDraftRepo.find({ where: { draftType, enterpriseId } }),
+    ]);
+    const occupied = new Set<string>();
+    records.forEach((record) => {
+      const value = recordField === 'kyProjectName'
+        ? record.kyProjectName
+        : recordField === 'psName'
+          ? record.psName
+          : record.transformationName;
+      if (value) occupied.add(this.normalizePropertyName(value));
+    });
+    drafts
+      .filter((draft) => draft.status !== 'rejected')
+      .forEach((draft) => {
+        const value = this.toNullableStringFromUnknown(
+          this.parseJsonObject(draft.draftPayload)[payloadKey],
+        );
+        if (value) occupied.add(this.normalizePropertyName(value));
+      });
+    const base = proposedName.trim() || '未命名技术项目';
+    let candidate = base;
+    let index = 2;
+    while (occupied.has(this.normalizePropertyName(candidate))) {
+      candidate = `${base}（${index}）`;
+      index += 1;
+    }
+    return candidate;
+  }
+
+  private async validatePropertyNameUnique(
+    enterpriseId: string,
+    recordType: 'product_service' | 'research_project' | 'transformation',
+    name: string,
+  ): Promise<null | string> {
+    const target = this.normalizePropertyName(name);
+    const records = await this.enterprisePropertyRecordRepo.find({
+      where: { enterpriseId, recordType, status: 1 },
+    });
+    const duplicate = records.some((record) => this.normalizePropertyName(
+      recordType === 'research_project'
+        ? record.kyProjectName ?? ''
+        : recordType === 'product_service'
+          ? record.psName ?? ''
+          : record.transformationName ?? '',
+    ) === target);
+    return duplicate ? '名称已存在，请修改后再入库' : null;
+  }
+
   private buildTransformationGenerationDraftPayload(
     ip: EnterprisePropertyRecordEntity,
   ): Record<string, unknown> {
     const ipName = ip.softWorkName ?? ip.softWorkNum ?? `知识产权${ip.id}`;
-    const year = this.resolveTransformationYear(ip);
     const ipTypeText = this.formatIpType(ip.softWorkType);
-    const transformationCode =
-      this.toTransformationCodeFromIpCode(ip.ipCode) ?? `成果${String(ip.id).padStart(2, '0')}`;
-
     return {
       application_scene: `围绕“${ipName}”形成可用于企业产品、服务或内部技术能力提升的成果，后续可补充具体应用场景、客户案例、验收记录或产品证明。`,
       customer_name: '',
@@ -6285,13 +8809,13 @@ export class ClientService {
       related_ps_ids: '',
       related_rd_ids: '',
       remark: `技术内容：以${ipTypeText}“${ipName}”为基础，提炼其核心技术方案、解决的技术问题、创新点和实施效果；请结合实际业务补充技术指标和转化成效。`,
+      source_ip_code: ip.ipCode,
       source_ip_name: ipName,
       source_ip_num: ip.softWorkNum,
-      transformation_code: transformationCode,
+      transformation_code: '',
       transformation_income: '',
       transformation_method: '自行实施',
-      transformation_name: `${transformationCode}-${ipName}`,
-      transformation_year: year,
+      transformation_name: ipName,
     };
   }
 
@@ -6321,10 +8845,14 @@ export class ClientService {
           remark: '技术内容/技术描述，突出核心技术、创新点、技术效果',
           transformation_method: '转化方式，默认自行实施或待核对',
           transformation_name: '成果名称，不能直接复制知识产权名称',
-          transformation_year: '转化年度，无法确认则沿用输入建议',
         },
       },
-      protectedKeys: ['related_ip_ids', 'source_ip_name', 'source_ip_num'],
+      protectedKeys: [
+        'related_ip_ids',
+        'source_ip_code',
+        'source_ip_name',
+        'source_ip_num',
+      ],
       sceneLabel: '成果转化批量生成',
       systemPrompt:
         '你是高企成果转化材料助手。请基于单个知识产权生成一条成果转化草稿，必须体现技术到应用的转化，不得编造合同、收入、客户、发票、验收结论。输出必须是JSON对象。',
@@ -6363,9 +8891,6 @@ export class ClientService {
       transformation_name: this.toNullableStringFromUnknown(
         payload.transformation_name,
       ),
-      transformation_year: this.toNullableStringFromUnknown(
-        payload.transformation_year,
-      ),
     };
   }
 
@@ -6380,6 +8905,17 @@ export class ClientService {
     );
     if (!name) {
       return '成果名称不能为空';
+    }
+    if (this.isForbiddenProductServiceName(name)) {
+      return '成果名称不能使用“产品（服务）”等泛化名称';
+    }
+    const nameValidationMessage = await this.validatePropertyNameUnique(
+      enterpriseId,
+      'transformation',
+      name,
+    );
+    if (nameValidationMessage) {
+      return nameValidationMessage;
     }
     if (relatedIpIds.length === 0) {
       return '至少需要关联一个知识产权';
@@ -6422,12 +8958,6 @@ export class ClientService {
       uniqueIpIds.includes(id),
     );
     return duplicatedIpId ? `知识产权 ${duplicatedIpId} 已有关联成果` : null;
-  }
-
-  private resolveTransformationYear(ip: EnterprisePropertyRecordEntity): string {
-    const dateText = ip.authorizeDate || ip.applyDate || '';
-    const yearMatch = dateText.match(/\d{4}/u);
-    return yearMatch?.[0] ?? String(new Date().getFullYear());
   }
 
   private formatIpType(value: null | number): string {
@@ -6616,6 +9146,14 @@ export class ClientService {
     if (!name) {
       return '研发项目名称不能为空';
     }
+    const nameValidationMessage = await this.validatePropertyNameUnique(
+      enterpriseId,
+      'research_project',
+      name,
+    );
+    if (nameValidationMessage) {
+      return nameValidationMessage;
+    }
     if (!initDate || !endDate) {
       return '研发起止时间不能为空';
     }
@@ -6718,6 +9256,16 @@ export class ClientService {
   }
 
   private inferResearchTechnicalField(ips: EnterprisePropertyRecordEntity[]) {
+    const configuredCategories = [
+      ...new Set(
+        ips
+          .map((ip) => this.toNullableStringFromUnknown(ip.ipTechCategory))
+          .filter((category): category is string => Boolean(category)),
+      ),
+    ];
+    if (configuredCategories.length === 1) {
+      return configuredCategories[0];
+    }
     const names = ips
       .map((ip) => `${ip.softWorkName ?? ''}${ip.remark ?? ''}`)
       .join(' ');
@@ -6758,11 +9306,6 @@ export class ClientService {
     return fieldThemeMap[technicalField] ?? `${technicalField}应用`;
   }
 
-  private resolveRecentResearchYears(): number[] {
-    const currentYear = new Date().getFullYear();
-    return [currentYear - 3, currentYear - 2, currentYear - 1];
-  }
-
   private resolveAutoMatchedResearchPeriod(
     year: number,
     durationMonths: number,
@@ -6799,15 +9342,7 @@ export class ClientService {
     transformations: EnterprisePropertyRecordEntity[],
     targetCount: number,
   ): string[][] {
-    const sortedIps = [...ips].sort((left, right) => {
-      const typeDiff =
-        this.resolveClientIpTypeSort(left.softWorkType) -
-        this.resolveClientIpTypeSort(right.softWorkType);
-      if (typeDiff !== 0) {
-        return typeDiff;
-      }
-      return this.resolveClientIpSortTime(left) - this.resolveClientIpSortTime(right);
-    });
+    const sortedIps = this.sortClientIpRowsForNumbering(ips);
     const ipById = new Map(sortedIps.map((ip) => [String(ip.id), ip]));
     const usedIpIds = new Set<string>();
     let groups: string[][] = [];
@@ -6819,62 +9354,197 @@ export class ClientService {
       if (group.length === 0) {
         return;
       }
-      const sortedGroup = group.sort((left, right) => {
-        const leftIp = ipById.get(left);
-        const rightIp = ipById.get(right);
-        return (
-          (leftIp ? this.resolveClientIpSortTime(leftIp) : 0) -
-          (rightIp ? this.resolveClientIpSortTime(rightIp) : 0)
-        );
-      });
+      const sortedGroup = this.sortResearchAutoMatchGroup(group, ipById);
       sortedGroup.forEach((id) => usedIpIds.add(id));
-      groups.push(sortedGroup);
+      groups.push(...this.groupResearchAutoMatchIdsByCategory(sortedGroup, ipById));
     });
 
-    sortedIps.forEach((ip) => {
-      const id = String(ip.id);
-      if (!usedIpIds.has(id)) {
-        groups.push([id]);
-      }
-    });
+    const remainingIds = sortedIps
+      .map((ip) => String(ip.id))
+      .filter((id) => !usedIpIds.has(id));
+    groups.push(...this.groupResearchAutoMatchIdsByCategory(remainingIds, ipById));
 
-    const seedGroups = groups.map((group) => [...group]);
-    let repeatIndex = 0;
     while (groups.length < targetCount && groups.length > 0) {
-      const splitIndex = groups.findIndex((group) => group.length > 1);
-      if (splitIndex >= 0) {
-        const group = groups[splitIndex] ?? [];
-        const splitAt = Math.ceil(group.length / 2);
-        groups[splitIndex] = group.slice(0, splitAt);
-        groups.push(group.slice(splitAt));
-        continue;
+      const splitIndex = groups.findIndex(
+        (group) =>
+          group.length > 1 &&
+          ipById.get(group[0] ?? '')?.softWorkType === 3,
+      );
+      const fallbackSplitIndex = groups.findIndex((group) => group.length > 1);
+      const resolvedSplitIndex =
+        splitIndex >= 0 ? splitIndex : fallbackSplitIndex;
+      if (resolvedSplitIndex < 0) {
+        break;
       }
-      groups.push([...(seedGroups[repeatIndex % seedGroups.length] ?? [])]);
-      repeatIndex += 1;
+      const group = groups[resolvedSplitIndex] ?? [];
+      const splitAt = Math.ceil(group.length / 2);
+      groups[resolvedSplitIndex] = group.slice(0, splitAt);
+      groups.push(group.slice(splitAt));
     }
 
-    if (groups.length > targetCount) {
-      const buckets = Array.from({ length: targetCount }, () => [] as string[]);
-      groups.forEach((group, index) => {
-        const bucket = buckets[index % targetCount];
-        group.forEach((id) => {
-          if (!bucket.includes(id)) {
-            bucket.push(id);
-          }
-        });
-      });
-      groups = buckets.filter((bucket) => bucket.length > 0);
-    }
-
-    return groups.slice(0, targetCount);
+    return groups
+      .sort((left, right) => {
+        const leftIp = ipById.get(left[0] ?? '');
+        const rightIp = ipById.get(right[0] ?? '');
+        return this.resolveClientIpCodeRank(leftIp) - this.resolveClientIpCodeRank(rightIp);
+      })
+      .slice(0, targetCount);
   }
 
-  private resolveResearchAutoMatchDraftCount(
-    validIpCount: number,
-    existingRdCount: number,
-  ): number {
-    const recommendedTotal = Math.min(15, Math.max(9, validIpCount));
-    return Math.max(0, recommendedTotal - Math.max(0, existingRdCount));
+  private sortResearchAutoMatchGroup(
+    ids: string[],
+    ipById: Map<string, EnterprisePropertyRecordEntity>,
+  ): string[] {
+    return [...ids].sort((left, right) => {
+      const leftIp = ipById.get(left);
+      const rightIp = ipById.get(right);
+      return this.resolveClientIpCodeRank(leftIp) - this.resolveClientIpCodeRank(rightIp);
+    });
+  }
+
+  private groupResearchAutoMatchIdsByCategory(
+    ids: string[],
+    ipById: Map<string, EnterprisePropertyRecordEntity>,
+  ): string[][] {
+    const categoryGroups = new Map<string, string[]>();
+    ids.forEach((id) => {
+      const ip = ipById.get(id);
+      if (!ip) {
+        return;
+      }
+      const category = this.resolveResearchAutoMatchCategory(ip);
+      categoryGroups.set(category.key, [...(categoryGroups.get(category.key) ?? []), id]);
+    });
+
+    return [...categoryGroups.values()]
+      .map((group) => this.sortResearchAutoMatchGroup(group, ipById))
+      .sort((left, right) => {
+        const leftIp = ipById.get(left[0] ?? '');
+        const rightIp = ipById.get(right[0] ?? '');
+        return this.resolveClientIpCodeRank(leftIp) - this.resolveClientIpCodeRank(rightIp);
+      });
+  }
+
+  private resolveResearchAutoMatchCategory(
+    ip: EnterprisePropertyRecordEntity,
+  ): ResearchAutoMatchCategory {
+    const type = this.formatIpType(ip.softWorkType);
+    const level = ip.ipLevel || (ip.softWorkType === 1 ? 'I类' : 'II类');
+    const technicalField =
+      this.toNullableStringFromUnknown(ip.ipTechCategory) ||
+      this.inferResearchTechnicalField([ip]);
+    return {
+      key: `${ip.softWorkType ?? 0}|${level}|${technicalField}`,
+      label: `${type} / ${level} / ${technicalField}`,
+      technicalField,
+    };
+  }
+
+  private describeResearchAutoMatchGroup(
+    ips: EnterprisePropertyRecordEntity[],
+  ): ResearchAutoMatchCategory {
+    const categories = ips.map((ip) => this.resolveResearchAutoMatchCategory(ip));
+    const primary = categories[0] ?? {
+      key: 'unknown',
+      label: '未分类知识产权',
+      technicalField: '企业核心技术',
+    };
+    const labels = [...new Set(categories.map((category) => category.label))];
+    return {
+      ...primary,
+      label: labels.join('；'),
+    };
+  }
+
+  private resolveResearchAutoMatchPlan(
+    candidate: ResearchAutoMatchCandidate,
+    groupCount: number,
+    requestedTotal?: number,
+  ): ResearchAutoMatchPlan {
+    const years = this.resolveResearchAutoMatchYears(candidate.validRows);
+    const existingCountByYear = new Map(years.map((year) => [year, 0]));
+    candidate.existingRdRows.forEach((row) => {
+      const year = Number(this.resolveResearchProjectYear(row.initDate ?? ''));
+      if (existingCountByYear.has(year)) {
+        existingCountByYear.set(year, (existingCountByYear.get(year) ?? 0) + 1);
+      }
+    });
+    candidate.activeRdDraftRows.forEach((draft) => {
+      const payload = this.parseJsonObject(draft.draftPayload);
+      const year = Number(
+        this.resolveResearchProjectYear(
+          this.toNullableStringFromUnknown(payload.init_date) ?? '',
+        ),
+      );
+      if (existingCountByYear.has(year)) {
+        existingCountByYear.set(year, (existingCountByYear.get(year) ?? 0) + 1);
+      }
+    });
+
+    const existingTotal =
+      candidate.existingRdRows.length + candidate.activeRdDraftRows.length;
+    const recommendedTotal = Math.min(
+      10,
+      Math.max(6, candidate.sourceValidIpCount),
+    );
+    const annualDeficits = years.flatMap((year) =>
+      Array.from(
+        { length: Math.max(0, 2 - (existingCountByYear.get(year) ?? 0)) },
+        () => year,
+      ),
+    );
+    const hasRequestedTotal = Number.isInteger(requestedTotal);
+    const desiredTotal = hasRequestedTotal
+      ? this.resolveTargetCount(requestedTotal, 6, 10, recommendedTotal)
+      : recommendedTotal;
+    const requiredCount = hasRequestedTotal
+      ? Math.max(0, desiredTotal - existingTotal)
+      : Math.max(0, recommendedTotal - existingTotal, annualDeficits.length);
+    const targetCount = Math.min(
+      groupCount,
+      Math.max(0, 10 - existingTotal),
+      requiredCount,
+    );
+    const plannedYears = annualDeficits.slice(0, targetCount);
+
+    while (plannedYears.length < targetCount) {
+      const nextYear = [...years].sort((left, right) => {
+        const leftCount =
+          (existingCountByYear.get(left) ?? 0) +
+          plannedYears.filter((year) => year === left).length;
+        const rightCount =
+          (existingCountByYear.get(right) ?? 0) +
+          plannedYears.filter((year) => year === right).length;
+        return leftCount - rightCount || left - right;
+      })[0];
+      if (!nextYear) {
+        break;
+      }
+      plannedYears.push(nextYear);
+    }
+
+    return {
+      plannedYears,
+      targetCount,
+      warning:
+        targetCount < requiredCount
+          ? `可分配 IP 分组仅 ${groupCount} 个，或现有 RD 已接近 10 条上限；本次只能生成 ${targetCount} 条。`
+          : null,
+    };
+  }
+
+  private resolveResearchAutoMatchYears(
+    ips: EnterprisePropertyRecordEntity[],
+  ): number[] {
+    const authorizationYears = ips
+      .map((ip) => this.parseDateOnlyTime(ip.authorizeDate))
+      .filter((time): time is number => time !== null)
+      .map((time) => new Date(time).getFullYear());
+    const latestAllowedYear = Math.min(
+      new Date().getFullYear() - 1,
+      Math.min(...authorizationYears) - 1,
+    );
+    return [latestAllowedYear - 2, latestAllowedYear - 1, latestAllowedYear];
   }
 
   private groupResearchRowsForProductService(
@@ -6888,8 +9558,7 @@ export class ClientService {
     });
     return this.limitProductServiceGroups(
       [...groups.entries()]
-        .map(([field, groupRows]) => ({ field, rows: groupRows }))
-        .sort((left, right) => right.rows.length - left.rows.length),
+        .map(([field, groupRows]) => ({ field, rows: groupRows })),
       maxGroupCount,
     ).map((group) => group.rows);
   }
@@ -6901,9 +9570,7 @@ export class ClientService {
     const normalizedGroups = groups
       .map((group) => ({
         field: group.field || '企业核心技术',
-        rows: [...group.rows].sort(
-          (left, right) => Number(left.id ?? 0) - Number(right.id ?? 0),
-        ),
+        rows: [...group.rows],
       }))
       .filter((group) => group.rows.length > 0);
     while (normalizedGroups.length > Math.max(1, maxGroupCount)) {
@@ -6926,12 +9593,10 @@ export class ClientService {
           target.field === '企业核心技术' && source.field !== '企业核心技术'
             ? source.field
             : target.field,
-        rows: [...target.rows, ...source.rows].sort(
-          (left, right) => Number(left.id ?? 0) - Number(right.id ?? 0),
-        ),
+        rows: [...target.rows, ...source.rows],
       };
     }
-    return normalizedGroups.sort((left, right) => right.rows.length - left.rows.length);
+    return normalizedGroups;
   }
 
   private pickProductServiceGroupMergeTarget(
@@ -7198,18 +9863,75 @@ export class ClientService {
     };
   }
 
-  private validateProductServiceDraftForApproval(
+  private async validateProductServiceDraftForApproval(
+    enterpriseId: string,
     payload: Record<string, unknown>,
-  ): null | string {
+  ): Promise<null | string> {
     const name = this.toNullableStringFromUnknown(payload.ps_name);
     const relatedRdIds = this.parseRelationIds(
       this.toNullableStringFromUnknown(payload.related_rd_ids),
     );
+    const relatedIpIds = this.parseRelationIds(
+      this.toNullableStringFromUnknown(payload.related_ip_ids),
+    );
+    const relatedTransformationIds = this.parseRelationIds(
+      this.toNullableStringFromUnknown(payload.related_transformation_ids),
+    );
     if (!name) {
       return '产品/服务名称不能为空';
     }
+    if (this.isForbiddenProductServiceName(name)) {
+      return 'PS 名称不能使用“产品（服务）”等泛化名称';
+    }
+    const nameValidationMessage = await this.validatePropertyNameUnique(
+      enterpriseId,
+      'product_service',
+      name,
+    );
+    if (nameValidationMessage) {
+      return nameValidationMessage;
+    }
     if (relatedRdIds.length === 0) {
       return '至少需要关联一个 RD 项目';
+    }
+    if (relatedIpIds.length === 0) {
+      return '至少需要关联一个知识产权';
+    }
+    const relatedRows = await this.enterprisePropertyRecordRepo.find({
+      where: {
+        enterpriseId,
+        id: In([
+          ...this.uniqueRelationIds(relatedRdIds),
+          ...this.uniqueRelationIds(relatedIpIds),
+          ...this.uniqueRelationIds(relatedTransformationIds),
+        ]),
+        status: 1,
+      },
+    });
+    const relatedIdsByType = new Map<string, Set<string>>();
+    relatedRows.forEach((row) => {
+      const ids = relatedIdsByType.get(row.recordType) ?? new Set<string>();
+      ids.add(String(row.id));
+      relatedIdsByType.set(row.recordType, ids);
+    });
+    const relationChecks: Array<{
+      ids: string[];
+      label: string;
+      recordType: string;
+    }> = [
+      { ids: relatedRdIds, label: 'RD 项目', recordType: 'research_project' },
+      {
+        ids: relatedIpIds,
+        label: '知识产权',
+        recordType: 'intellectual_property',
+      },
+      { ids: relatedTransformationIds, label: '成果转化', recordType: 'transformation' },
+    ];
+    const missingRelation = relationChecks.find(({ ids, recordType }) =>
+      ids.some((id) => !relatedIdsByType.get(recordType)?.has(id)),
+    );
+    if (missingRelation) {
+      return `关联${missingRelation.label}不存在、已删除或不属于当前企业`;
     }
     return null;
   }
@@ -7237,7 +9959,7 @@ export class ClientService {
         )
       : new Set<string>();
 
-    return items.map((item) => ({
+    const enrichedItems = items.map((item) => ({
       ...item,
       draftPayload: {
         ...item.draftPayload,
@@ -7248,6 +9970,11 @@ export class ClientService {
         ),
       },
     }));
+    await this.enrichClientPropertyDraftRelationLabels(
+      enterpriseId,
+      enrichedItems,
+    );
+    return enrichedItems;
   }
 
   private buildClientPropertyDraftReviewWarnings(
@@ -7290,9 +10017,6 @@ export class ClientService {
     }
     if (!this.toNullableStringFromUnknown(payload.remark)) {
       warnings.push('技术描述为空，建议补充核心技术、创新点和技术效果');
-    }
-    if (!this.toNullableStringFromUnknown(payload.transformation_year)) {
-      warnings.push('转化年度为空，建议按授权或实际转化年度补充');
     }
     if (!this.toNullableStringFromUnknown(payload.transformation_method)) {
       warnings.push('转化方式为空，建议填写自行实施、许可、转让等方式');
@@ -7423,6 +10147,10 @@ export class ClientService {
         taskId: String(input.task.id),
       });
       const record = this.resolveClientPropertyAiRecord(aiResult.structuredResult);
+      const confidence = this.normalizeOptionalConfidenceScore(
+        record.confidence,
+        input.fallback.confidence,
+      );
       const protectedPayload = this.pickProtectedPayloadFields(
         input.fallback,
         input.protectedKeys ?? [],
@@ -7431,6 +10159,7 @@ export class ClientService {
       return {
         ...input.fallback,
         ...record,
+        ...(confidence === null ? {} : { confidence }),
         ...protectedPayload,
         ai_adapter: 'xiaomi-mimo-json',
         ai_adapter_status: 'success',
@@ -7766,8 +10495,12 @@ export class ClientService {
     forcedStatus?: IpPdfTextStatus,
     errorMessage?: string,
   ): IpPdfTextExtractionResult {
-    const normalized = this.normalizeExtractedPdfText(text).slice(0, 12_000);
-    const fieldHitScore = this.countIpPdfFieldHits(normalized);
+    const textLimit = scene === 'social_security' ? 100_000 : 12_000;
+    const snippetLimit = scene === 'social_security' ? 100_000 : 8_000;
+    const normalized = this.normalizeExtractedPdfText(text).slice(0, textLimit);
+    const fieldHitScore = scene === 'social_security'
+      ? this.countSocialSecurityPdfFieldHits(normalized)
+      : this.countIpPdfFieldHits(normalized);
     const status =
       forcedStatus ??
       (this.isReadablePdfText(normalized, scene, fieldHitScore)
@@ -7779,7 +10512,7 @@ export class ClientService {
     return {
       errorMessage,
       fieldHitScore,
-      snippet: status === 'success' ? normalized.slice(0, 8000) : '',
+      snippet: status === 'success' ? normalized.slice(0, snippetLimit) : '',
       status,
     };
   }
@@ -7788,6 +10521,7 @@ export class ClientService {
     applyDate?: string;
     authorizeDate?: string;
     certificateNo?: string;
+    ipType?: number;
     name?: string;
     obtainMethod?: string;
     rightHolder?: string;
@@ -7797,46 +10531,102 @@ export class ClientService {
       '软件名称',
       '作品名称',
       '知识产权名称',
+      '发明名称',
+      '实用新型名称',
+      '外观设计名称',
     ], [
       '著作权人',
       '权利人',
+      '专利权人',
+      '发明人',
+      '设计人',
       '权利取得方式',
       '权利范围',
       '登记号',
       '证书号',
+      '专利号',
+      '专利申请日',
+      '申请日',
     ]);
     const rightHolder = this.extractTextBetweenLabels(normalized, [
       '著作权人',
       '权利人',
+      '专利权人',
       '申请人',
-    ], ['权利取得方式', '权利范围', '登记号', '证书号']);
+    ], [
+      '地址',
+      '权利取得方式',
+      '权利范围',
+      '登记号',
+      '证书号',
+      '授权公告日',
+      '授权公告号',
+    ]);
+    const patentCertificateNo = /实用新型|发明专利|外观设计|专利号|申请号/u.test(
+      normalized,
+    )
+      ? this.extractIpCertificateNo(normalized)
+      : '';
     const certificateNo =
+      patentCertificateNo ||
       this.extractTextBetweenLabels(normalized, ['登记号'], [
         '根据',
         '证书号',
         '登记日期',
-      ]) || this.extractIpCertificateNo(normalized);
+      ]) ||
+      this.extractTextBetweenLabels(normalized, ['专利号'], [
+        '专利申请日',
+        '申请日',
+        '专利权人',
+        '地址',
+        '授权公告日',
+      ]) ||
+      this.extractIpCertificateNo(normalized);
     const obtainMethod = this.extractTextBetweenLabels(normalized, [
       '权利取得方式',
       '取得方式',
     ], ['权利范围', '登记号', '证书号']);
     const authorizeDate =
-      this.extractDateAfterLabel(normalized, ['登记日期', '发证日期']) ||
+      this.extractDateAfterLabel(normalized, [
+        '登记日期',
+        '发证日期',
+        '授权公告日',
+        '授权日',
+      ]) ||
       this.extractRegistrationDateFromCertificateText(normalized);
     const applyDate = this.extractDateAfterLabel(normalized, [
       '开发完成日期',
       '首次发表日期',
       '申请日期',
+      '专利申请日',
+      '申请日',
     ]);
 
     return {
       applyDate,
       authorizeDate,
       certificateNo: certificateNo.replace(/[^A-Z0-9.\-]/giu, ''),
+      ipType: this.inferIpTypeFromPdfText(normalized),
       name: name.replace(/\s+/gu, ' ').trim(),
       obtainMethod: obtainMethod.replace(/\s+/gu, '').trim(),
       rightHolder: rightHolder.replace(/\s+/gu, '').trim(),
     };
+  }
+
+  private inferIpTypeFromPdfText(text: string): number | undefined {
+    if (/软件著作权|计算机软件|软著/u.test(text)) {
+      return 3;
+    }
+    if (/外观设计/u.test(text)) {
+      return 4;
+    }
+    if (/实用新型/u.test(text)) {
+      return 2;
+    }
+    if (/发明专利|发明名称/u.test(text)) {
+      return 1;
+    }
+    return undefined;
   }
 
   private normalizeIpCertificateText(text: string): string {
@@ -7911,6 +10701,25 @@ export class ClientService {
       /计算机软件著作权登记证书/u,
       /软著|软件著作权/u,
       /\d{4}SR\d{4,8}/iu,
+      /(?:发明专利|实用新型|外观设计)(?:专利)?证书/u,
+      /(?:发明名称|实用新型名称|外观设计名称)/u,
+      /专利号|申请号/u,
+      /专利申请日|申请日期/u,
+      /授权公告日|授权公告号|授权日/u,
+      /专利权人/u,
+      /ZL\s?\d{4}\s?\d{1,2}\s?\d{5,8}(?:\.\d)?/iu,
+    ];
+    return keywords.reduce((count, keyword) => count + (keyword.test(value) ? 1 : 0), 0);
+  }
+
+  private countSocialSecurityPdfFieldHits(value: string): number {
+    const keywords = [
+      /社会保险权益记录单/u,
+      /参保单位/u,
+      /公民身份号码|社会保障号/u,
+      /缴费起止年月/u,
+      /缴费月数/u,
+      /统一社会信用代码/u,
     ];
     return keywords.reduce((count, keyword) => count + (keyword.test(value) ? 1 : 0), 0);
   }
@@ -7933,7 +10742,10 @@ export class ClientService {
       return false;
     }
 
-    return scene === 'finance' ? true : fieldHitScore >= 2;
+    if (scene === 'finance') {
+      return true;
+    }
+    return scene === 'social_security' ? fieldHitScore >= 3 : fieldHitScore >= 2;
   }
 
   private inferProductServiceField(rows: EnterprisePropertyRecordEntity[]) {
@@ -8214,6 +11026,596 @@ export class ClientService {
     };
   }
 
+  private async deleteEnterprisePropertyGenerationDrafts(
+    enterpriseId: string,
+    input: ApproveClientAiDraftsDto,
+    draftType: string,
+    label: string,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)))];
+    if (ids.length === 0) {
+      throw new BadRequestException(`请选择要删除的${label}`);
+    }
+
+    const rows = await this.aiDraftRepo.find({
+      where: {
+        draftType,
+        enterpriseId,
+        id: In(ids),
+      },
+    });
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    const success: Array<{ draftId: string }> = [];
+    const failed: Array<{ draftId: string; reason: string }> = [];
+
+    for (const id of ids) {
+      const draft = rowsById.get(id);
+      if (!draft) {
+        failed.push({ draftId: id, reason: `${label}不存在或已被删除` });
+        continue;
+      }
+      if (draft.status === 'approved') {
+        failed.push({ draftId: id, reason: `已入库的${label}不能删除` });
+        continue;
+      }
+      await this.aiDraftRepo.delete({ id: draft.id, enterpriseId });
+      success.push({ draftId: id });
+    }
+
+    return {
+      failed,
+      success,
+      total: ids.length,
+    };
+  }
+
+  async uploadEnterpriseContractRecognitionPdfs(
+    enterpriseId: string,
+    operatorId: string,
+    files: StoredUploadFile[],
+  ) {
+    const validFiles = files.filter((file) => file.originalname);
+    if (validFiles.length === 0) {
+      throw new BadRequestException('请上传至少一个合同 PDF 文件');
+    }
+    await this.assertUploadedFilesBelongToEnterprise(enterpriseId, validFiles, 'contract');
+
+    const task = await this.aiTaskRepo.save(
+      this.aiTaskRepo.create({
+        bizId: enterpriseId,
+        bizType: 'enterprise',
+        createdBy: operatorId,
+        inputSnapshot: JSON.stringify({
+          files: validFiles.map((file) => ({ name: file.originalname, size: file.size })),
+        }),
+        scene: 'contract_recognition',
+        status: 'pending',
+      }),
+    );
+    const sources: Array<{
+      draftId: string;
+      filePath: string;
+      materialId: string;
+      sourceName: string;
+    }> = [];
+    for (const file of validFiles) {
+      const filePath = normalizeStoredUploadPath(file.path);
+      if (!filePath) {
+        throw new BadRequestException(`上传文件路径无效：${file.originalname}`);
+      }
+      const material = await this.enterpriseMaterialRepo.save(
+        this.enterpriseMaterialRepo.create({
+          enterpriseId,
+          errorCount: 0,
+          fileName: file.originalname,
+          filePath,
+          materialType: 'contract_pdf',
+          remark: JSON.stringify({ source: 'contract_recognition', taskId: String(task.id) }),
+          status: 'uploaded',
+          templateId: 'contract-recognition-pdf',
+          templateName: '合同 PDF 识别',
+        }),
+      );
+      const draft = await this.aiDraftRepo.save(
+        this.aiDraftRepo.create({
+          draftPayload: JSON.stringify({
+            ht_path: filePath,
+            recognition_note: '后台识别中',
+            review_warnings: [],
+            source_file_name: file.originalname,
+            source_file_path: filePath,
+          }),
+          draftType: 'contract_recognition',
+          enterpriseId,
+          sourceIds: JSON.stringify([String(material.id)]),
+          status: 'processing',
+          taskId: String(task.id),
+        }),
+      );
+      sources.push({
+        draftId: String(draft.id),
+        filePath,
+        materialId: String(material.id),
+        sourceName: file.originalname,
+      });
+    }
+
+    task.inputSnapshot = JSON.stringify({
+      files: sources.map((source) => ({
+        materialId: source.materialId,
+        name: source.sourceName,
+        path: source.filePath,
+      })),
+    });
+    await this.aiTaskRepo.save(task);
+    setImmediate(() => {
+      void this.runEnterpriseContractRecognitionTask(String(task.id), enterpriseId, sources);
+    });
+
+    return { drafts: [], taskId: String(task.id), total: sources.length };
+  }
+
+  async listEnterpriseContractRecognitionDrafts(enterpriseId: string) {
+    const rows = await this.aiDraftRepo.find({
+      order: { id: 'DESC' },
+      where: {
+        draftType: 'contract_recognition',
+        enterpriseId,
+        status: Not('approved'),
+      },
+    });
+    return { items: rows.map((row) => this.toClientAiDraftItem(row)), total: rows.length };
+  }
+
+  async approveEnterpriseContractRecognitionDrafts(
+    enterpriseId: string,
+    reviewedBy: string,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)))];
+    if (ids.length === 0) {
+      throw new BadRequestException('请选择要入库的合同草稿');
+    }
+    const rows = await this.aiDraftRepo.find({
+      where: { draftType: 'contract_recognition', enterpriseId, id: In(ids) },
+    });
+    const success: Array<{ draftId: string; recordId: string }> = [];
+    const failed: Array<{ draftId: string; reason: string }> = [];
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    ids.filter((id) => !rowsById.has(id)).forEach((id) => {
+      failed.push({ draftId: id, reason: '合同识别草稿不存在或已被删除' });
+    });
+
+    for (const draft of rows) {
+      if (draft.status === 'approved') {
+        failed.push({ draftId: String(draft.id), reason: '草稿已入库' });
+        continue;
+      }
+      if (draft.status === 'rejected') {
+        failed.push({ draftId: String(draft.id), reason: '草稿已标记无效，请重新识别后再入库' });
+        continue;
+      }
+      if (draft.status !== 'reviewing') {
+        failed.push({ draftId: String(draft.id), reason: '草稿尚未识别成功，不能入库' });
+        continue;
+      }
+
+      const payload = this.normalizeContractRecognitionDraftPayload(
+        this.parseJsonObject(draft.draftPayload),
+      );
+      const validationMessage = await this.validateContractRecognitionDraftForApproval(
+        enterpriseId,
+        draft,
+        payload,
+      );
+      if (validationMessage) {
+        failed.push({ draftId: String(draft.id), reason: validationMessage });
+        continue;
+      }
+      const saved = await this.enterpriseContractRecordRepo.save(
+        this.enterpriseContractRecordRepo.create({
+          endDate: this.toNullableStringFromUnknown(payload.end_date),
+          enterpriseId,
+          htDes: this.toNullableStringFromUnknown(payload.ht_des),
+          htMoney: this.toNullableStringFromUnknown(payload.ht_money),
+          htName: this.toNullableStringFromUnknown(payload.ht_name),
+          htNum: this.toNullableStringFromUnknown(payload.ht_num),
+          htPath: this.toNullableStringFromUnknown(payload.ht_path),
+          htStatus: this.toNullableNumber(payload.ht_status) ?? 1,
+          khName: this.toNullableStringFromUnknown(payload.kh_name),
+          qdDate: this.toNullableStringFromUnknown(payload.qd_date),
+          recordType: 'contract',
+          startDate: this.toNullableStringFromUnknown(payload.start_date),
+          status: 1,
+        }),
+      );
+      draft.approvedRecordId = String(saved.id);
+      draft.reviewedAt = new Date();
+      draft.reviewedBy = reviewedBy;
+      draft.status = 'approved';
+      await this.aiDraftRepo.save(draft);
+      success.push({ draftId: String(draft.id), recordId: String(saved.id) });
+    }
+    if (success.length > 0) {
+      await this.renumberClientTransformationCodes(enterpriseId);
+      await this.recalculateEnterpriseProfileStats(enterpriseId);
+    }
+    return { failed, success, total: ids.length };
+  }
+
+  async updateEnterpriseContractRecognitionDraft(
+    enterpriseId: string,
+    id: string,
+    input: UpdateClientAiDraftDto,
+  ): Promise<ClientAiDraftItem> {
+    const draft = await this.requireClientAiDraft(enterpriseId, id, 'contract_recognition');
+    if (draft.status === 'approved') {
+      throw new BadRequestException('已入库的草稿不能修改');
+    }
+    if (draft.status === 'processing') {
+      throw new BadRequestException('草稿正在识别中，暂不能修改');
+    }
+    const payload = this.normalizeContractRecognitionDraftPayload({
+      ...this.parseJsonObject(draft.draftPayload),
+      ...input.data,
+    });
+    payload.review_warnings = this.buildContractRecognitionReviewWarnings(payload);
+    draft.draftPayload = JSON.stringify(payload);
+    draft.status = 'reviewing';
+    return this.toClientAiDraftItem(await this.aiDraftRepo.save(draft));
+  }
+
+  async rejectEnterpriseContractRecognitionDrafts(
+    enterpriseId: string,
+    reviewedBy: string,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)))];
+    if (ids.length === 0) {
+      throw new BadRequestException('请选择要标记无效的合同草稿');
+    }
+    const rows = await this.aiDraftRepo.find({
+      where: { draftType: 'contract_recognition', enterpriseId, id: In(ids) },
+    });
+    const success: Array<{ draftId: string }> = [];
+    const failed: Array<{ draftId: string; reason: string }> = [];
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    ids.filter((id) => !rowsById.has(id)).forEach((id) => {
+      failed.push({ draftId: id, reason: '合同识别草稿不存在或已被删除' });
+    });
+    for (const draft of rows) {
+      if (draft.status === 'approved') {
+        failed.push({ draftId: String(draft.id), reason: '已入库草稿不能标记无效' });
+        continue;
+      }
+      draft.status = 'rejected';
+      draft.reviewedAt = new Date();
+      draft.reviewedBy = reviewedBy;
+      await this.aiDraftRepo.save(draft);
+      success.push({ draftId: String(draft.id) });
+    }
+    return { failed, success, total: ids.length };
+  }
+
+  async retryEnterpriseContractRecognitionDrafts(
+    enterpriseId: string,
+    operatorId: string,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)))];
+    if (ids.length === 0) {
+      throw new BadRequestException('请选择要重新识别的合同草稿');
+    }
+    const rows = await this.aiDraftRepo.find({
+      where: { draftType: 'contract_recognition', enterpriseId, id: In(ids) },
+    });
+    const task = await this.aiTaskRepo.save(this.aiTaskRepo.create({
+      bizId: enterpriseId,
+      bizType: 'enterprise',
+      createdBy: operatorId,
+      inputSnapshot: JSON.stringify({ retryDraftIds: ids }),
+      scene: 'contract_recognition',
+      status: 'processing',
+    }));
+    const success: ClientAiDraftItem[] = [];
+    const failed: Array<{ draftId: string; reason: string }> = [];
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    ids.filter((id) => !rowsById.has(id)).forEach((id) => {
+      failed.push({ draftId: id, reason: '合同识别草稿不存在或已被删除' });
+    });
+    for (const draft of rows) {
+      if (draft.status === 'approved') {
+        failed.push({ draftId: String(draft.id), reason: '已入库草稿不能重新识别' });
+        continue;
+      }
+      const currentPayload = this.parseJsonObject(draft.draftPayload);
+      const sourceName = this.toNullableStringFromUnknown(currentPayload.source_file_name) ?? `合同草稿-${draft.id}.pdf`;
+      const sourceFilePath = this.toNullableStringFromUnknown(currentPayload.source_file_path) ?? '';
+      const payload = await this.buildContractRecognitionDraftPayloadWithAi(task, sourceName, sourceFilePath);
+      draft.draftPayload = JSON.stringify(payload);
+      draft.status = 'reviewing';
+      draft.taskId = String(task.id);
+      success.push(this.toClientAiDraftItem(await this.aiDraftRepo.save(draft)));
+    }
+    await this.saveClientPropertyAiResult(task, {
+      confidence: this.resolveDraftsConfidenceLabel(success.map((draft) => draft.draftPayload)),
+      structuredResult: { records: success.map((draft) => draft.draftPayload), retryDraftIds: ids },
+      summary: `已重新识别 ${success.length} 条合同草稿，失败 ${failed.length} 条`,
+    });
+    return { failed, success, taskId: String(task.id), total: ids.length };
+  }
+
+  async deleteEnterpriseContractRecognitionDraft(enterpriseId: string, id: string) {
+    const draft = await this.requireClientAiDraft(enterpriseId, id, 'contract_recognition');
+    await this.aiDraftRepo.delete({ id: draft.id, enterpriseId });
+    return { draftId: String(draft.id), success: true };
+  }
+
+  async uploadEnterpriseInvoiceRecognitionPdfs(
+    enterpriseId: string,
+    operatorId: string,
+    files: StoredUploadFile[],
+  ) {
+    const validFiles = files.filter((file) => file.originalname);
+    if (validFiles.length === 0) {
+      throw new BadRequestException('请上传至少一个发票 PDF 文件');
+    }
+    await this.assertUploadedFilesBelongToEnterprise(enterpriseId, validFiles, 'invoice');
+
+    const task = await this.aiTaskRepo.save(
+      this.aiTaskRepo.create({
+        bizId: enterpriseId,
+        bizType: 'enterprise',
+        createdBy: operatorId,
+        inputSnapshot: JSON.stringify({
+          files: validFiles.map((file) => ({ name: file.originalname, size: file.size })),
+        }),
+        scene: 'invoice_recognition',
+        status: 'pending',
+      }),
+    );
+    const sources: Array<{
+      draftId: string;
+      filePath: string;
+      materialId: string;
+      sourceName: string;
+    }> = [];
+    for (const file of validFiles) {
+      const filePath = normalizeStoredUploadPath(file.path);
+      if (!filePath) {
+        throw new BadRequestException(`上传文件路径无效：${file.originalname}`);
+      }
+      const material = await this.enterpriseMaterialRepo.save(
+        this.enterpriseMaterialRepo.create({
+          enterpriseId,
+          errorCount: 0,
+          fileName: file.originalname,
+          filePath,
+          materialType: 'invoice_pdf',
+          remark: JSON.stringify({ source: 'invoice_recognition', taskId: String(task.id) }),
+          status: 'uploaded',
+          templateId: 'invoice-recognition-pdf',
+          templateName: '发票 PDF 识别',
+        }),
+      );
+      const draft = await this.aiDraftRepo.save(
+        this.aiDraftRepo.create({
+          draftPayload: JSON.stringify({
+            fp_path: filePath,
+            recognition_note: '后台识别中',
+            review_warnings: [],
+            source_file_name: file.originalname,
+            source_file_path: filePath,
+          }),
+          draftType: 'invoice_recognition',
+          enterpriseId,
+          sourceIds: JSON.stringify([String(material.id)]),
+          status: 'processing',
+          taskId: String(task.id),
+        }),
+      );
+      sources.push({
+        draftId: String(draft.id),
+        filePath,
+        materialId: String(material.id),
+        sourceName: file.originalname,
+      });
+    }
+
+    task.inputSnapshot = JSON.stringify({
+      files: sources.map((source) => ({
+        materialId: source.materialId,
+        name: source.sourceName,
+        path: source.filePath,
+      })),
+    });
+    await this.aiTaskRepo.save(task);
+    setImmediate(() => {
+      void this.runEnterpriseInvoiceRecognitionTask(String(task.id), enterpriseId, sources);
+    });
+    return { drafts: [], taskId: String(task.id), total: sources.length };
+  }
+
+  async listEnterpriseInvoiceRecognitionDrafts(enterpriseId: string) {
+    const rows = await this.aiDraftRepo.find({
+      order: { id: 'DESC' },
+      where: {
+        draftType: 'invoice_recognition',
+        enterpriseId,
+        status: Not('approved'),
+      },
+    });
+    return { items: rows.map((row) => this.toClientAiDraftItem(row)), total: rows.length };
+  }
+
+  async approveEnterpriseInvoiceRecognitionDrafts(
+    enterpriseId: string,
+    reviewedBy: string,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)))];
+    if (ids.length === 0) {
+      throw new BadRequestException('请选择要入库的发票草稿');
+    }
+    const rows = await this.aiDraftRepo.find({
+      where: { draftType: 'invoice_recognition', enterpriseId, id: In(ids) },
+    });
+    const success: Array<{ draftId: string; recordId: string }> = [];
+    const failed: Array<{ draftId: string; reason: string }> = [];
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    ids.filter((id) => !rowsById.has(id)).forEach((id) => {
+      failed.push({ draftId: id, reason: '发票识别草稿不存在或已被删除' });
+    });
+
+    for (const draft of rows) {
+      if (draft.status !== 'reviewing') {
+        failed.push({
+          draftId: String(draft.id),
+          reason: draft.status === 'approved' ? '草稿已入库' : '草稿尚未识别成功，不能入库',
+        });
+        continue;
+      }
+      const payload = this.normalizeInvoiceRecognitionDraftPayload(
+        this.parseJsonObject(draft.draftPayload),
+      );
+      const validationMessage = await this.validateInvoiceRecognitionDraftForApproval(
+        enterpriseId,
+        draft,
+        payload,
+      );
+      if (validationMessage) {
+        failed.push({ draftId: String(draft.id), reason: validationMessage });
+        continue;
+      }
+      const saved = await this.enterpriseContractRecordRepo.save(
+        this.enterpriseContractRecordRepo.create({
+          enterpriseId,
+          fpDate: this.toNullableStringFromUnknown(payload.fp_date),
+          fpMoney: this.toNullableStringFromUnknown(payload.fp_money),
+          fpNum: this.toNullableStringFromUnknown(payload.fp_num),
+          fpPath: this.toNullableStringFromUnknown(payload.fp_path),
+          fpStatus: this.toNullableNumber(payload.fp_status) ?? 1,
+          htId: this.toNullableStringFromUnknown(payload.ht_id),
+          recordType: 'invoice',
+          remark: this.toNullableStringFromUnknown(payload.remark),
+          status: 1,
+          zfDate: this.toNullableStringFromUnknown(payload.zf_date),
+        }),
+      );
+      draft.approvedRecordId = String(saved.id);
+      draft.reviewedAt = new Date();
+      draft.reviewedBy = reviewedBy;
+      draft.status = 'approved';
+      await this.aiDraftRepo.save(draft);
+      success.push({ draftId: String(draft.id), recordId: String(saved.id) });
+    }
+    if (success.length > 0) {
+      await this.recalculateEnterpriseProfileStats(enterpriseId);
+    }
+    return { failed, success, total: ids.length };
+  }
+
+  async updateEnterpriseInvoiceRecognitionDraft(
+    enterpriseId: string,
+    id: string,
+    input: UpdateClientAiDraftDto,
+  ): Promise<ClientAiDraftItem> {
+    const draft = await this.requireClientAiDraft(enterpriseId, id, 'invoice_recognition');
+    if (draft.status === 'approved') {
+      throw new BadRequestException('已入库的草稿不能修改');
+    }
+    if (draft.status === 'processing') {
+      throw new BadRequestException('草稿正在识别中，暂不能修改');
+    }
+    const payload = this.normalizeInvoiceRecognitionDraftPayload({
+      ...this.parseJsonObject(draft.draftPayload),
+      ...input.data,
+    });
+    if (payload.ht_id) {
+      await this.requireEnterpriseContractRecordForInvoice(
+        enterpriseId,
+        String(payload.ht_id),
+      );
+    }
+    payload.review_warnings = this.buildInvoiceRecognitionReviewWarnings(payload);
+    draft.draftPayload = JSON.stringify(payload);
+    draft.status = 'reviewing';
+    return this.toClientAiDraftItem(await this.aiDraftRepo.save(draft));
+  }
+
+  async rejectEnterpriseInvoiceRecognitionDrafts(
+    enterpriseId: string,
+    reviewedBy: string,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    return this.rejectEnterpriseRecognitionDrafts(
+      enterpriseId,
+      reviewedBy,
+      input,
+      'invoice_recognition',
+      '发票',
+    );
+  }
+
+  async retryEnterpriseInvoiceRecognitionDrafts(
+    enterpriseId: string,
+    operatorId: string,
+    input: ApproveClientAiDraftsDto,
+  ) {
+    const ids = [...new Set((input.ids ?? []).map((id) => String(id)))];
+    if (ids.length === 0) {
+      throw new BadRequestException('请选择要重新识别的发票草稿');
+    }
+    const rows = await this.aiDraftRepo.find({
+      where: { draftType: 'invoice_recognition', enterpriseId, id: In(ids) },
+    });
+    const task = await this.aiTaskRepo.save(this.aiTaskRepo.create({
+      bizId: enterpriseId,
+      bizType: 'enterprise',
+      createdBy: operatorId,
+      inputSnapshot: JSON.stringify({ retryDraftIds: ids }),
+      scene: 'invoice_recognition',
+      status: 'processing',
+    }));
+    const success: ClientAiDraftItem[] = [];
+    const failed: Array<{ draftId: string; reason: string }> = [];
+    const rowsById = new Map(rows.map((row) => [String(row.id), row]));
+    ids.filter((id) => !rowsById.has(id)).forEach((id) => {
+      failed.push({ draftId: id, reason: '发票识别草稿不存在或已被删除' });
+    });
+    for (const draft of rows) {
+      if (draft.status === 'approved') {
+        failed.push({ draftId: String(draft.id), reason: '已入库草稿不能重新识别' });
+        continue;
+      }
+      const currentPayload = this.parseJsonObject(draft.draftPayload);
+      const sourceName = this.toNullableStringFromUnknown(currentPayload.source_file_name) ?? `发票草稿-${draft.id}.pdf`;
+      const sourceFilePath = this.toNullableStringFromUnknown(currentPayload.source_file_path) ?? '';
+      const payload = await this.buildInvoiceRecognitionDraftPayloadWithAi(
+        task,
+        enterpriseId,
+        sourceName,
+        sourceFilePath,
+      );
+      draft.draftPayload = JSON.stringify(payload);
+      draft.status = 'reviewing';
+      draft.taskId = String(task.id);
+      success.push(this.toClientAiDraftItem(await this.aiDraftRepo.save(draft)));
+    }
+    await this.saveClientPropertyAiResult(task, {
+      confidence: this.resolveDraftsConfidenceLabel(success.map((draft) => draft.draftPayload)),
+      structuredResult: { records: success.map((draft) => draft.draftPayload), retryDraftIds: ids },
+      summary: `已重新识别 ${success.length} 条发票草稿，失败 ${failed.length} 条`,
+    });
+    return { failed, success, taskId: String(task.id), total: ids.length };
+  }
+
+  async deleteEnterpriseInvoiceRecognitionDraft(enterpriseId: string, id: string) {
+    const draft = await this.requireClientAiDraft(enterpriseId, id, 'invoice_recognition');
+    await this.aiDraftRepo.delete({ id: draft.id, enterpriseId });
+    return { draftId: String(draft.id), success: true };
+  }
+
   private async requireClientAiDraft(
     enterpriseId: string,
     id: string,
@@ -8324,6 +11726,7 @@ export class ClientService {
     enterpriseId: string,
     material: EnterpriseMaterialEntity,
     file: StoredUploadFile,
+    taskId: string,
     request?: Request,
   ): Promise<FinanceAiParseDraftPayload | null> {
     const sourcePreviewUrl = this.buildClientProtectedAccessUrl(
@@ -8356,6 +11759,17 @@ export class ClientService {
       file,
       sourcePreviewUrl,
     );
+    const textAiPayload = await this.tryBuildFinanceAiDraftFromTextAi(
+      enterpriseId,
+      material,
+      file,
+      sourcePreviewUrl,
+      taskId,
+      pdfPayload,
+    );
+    if (textAiPayload && this.hasCompleteFinanceStatement(textAiPayload.financial)) {
+      return textAiPayload;
+    }
 
     const visionWarnings: string[] = [];
     const visionPayload = await this.tryBuildFinanceAiDraftFromVision(
@@ -8363,20 +11777,107 @@ export class ClientService {
       material,
       file,
       sourcePreviewUrl,
-      pdfPayload,
+      taskId,
+      textAiPayload ?? pdfPayload,
       visionWarnings,
     );
     if (visionPayload) {
-      if (this.countFinanceAiFinancialFields(visionPayload.financial) > 0) {
+      if (this.countFinanceAiFinancialFields(visionPayload.financial) > 0 || visionPayload.taxAudit) {
         return visionPayload;
       }
     }
 
-    if (pdfPayload && this.countFinanceAiFinancialFields(pdfPayload.financial) > 0) {
+    if (textAiPayload && (this.countFinanceAiFinancialFields(textAiPayload.financial) > 0 || textAiPayload.taxAudit)) {
+      return textAiPayload;
+    }
+
+    if (pdfPayload && (this.countFinanceAiFinancialFields(pdfPayload.financial) > 0 || pdfPayload.taxAudit)) {
       return pdfPayload;
     }
 
     return null;
+  }
+
+  private async tryBuildFinanceAiDraftFromTextAi(
+    enterpriseId: string,
+    material: EnterpriseMaterialEntity,
+    file: StoredUploadFile,
+    sourcePreviewUrl: string,
+    taskId: string,
+    fallbackPayload?: FinanceAiParseDraftPayload | null,
+  ): Promise<FinanceAiParseDraftPayload | null> {
+    if (!material.filePath || extname(material.filePath).toLowerCase() !== '.pdf' || !process.env.AI_API_KEY) {
+      return fallbackPayload ?? null;
+    }
+    const pdfText = await this.extractPdfTextFromStoredPath(material.filePath, 'finance');
+    if (pdfText.status !== 'success') {
+      return fallbackPayload ?? null;
+    }
+
+    try {
+      const aiResult = await this.aiService.runStructuredJsonCompletion({
+        input: { fileName: file.originalname, pdfText: pdfText.snippet },
+        outputSchema: this.getFinanceVisionOutputSchema(),
+        scene: 'finance_ai_parse_text',
+        systemPrompt: [
+          '你是财务报表和审计报告识别助手。',
+          '只根据提供的 PDF 可读文本识别字段，不得猜测或补全缺失数据。',
+          '资产负债表、利润表属于 financial_statement，不属于 tax_audit。',
+          '金额保留原表数值，不要换算；financial.source_unit 必须返回 yuan、thousand_yuan、ten_thousand_yuan 或 unknown。无法确定的字段返回 null。',
+          '必须只返回 JSON。',
+        ].join('\n'),
+        taskId,
+      });
+      const normalized = this.normalizeFinanceVisionResult(
+        aiResult.structuredResult,
+        material,
+        file.originalname,
+        fallbackPayload,
+      );
+      const year = String(
+        normalized.financial?.year ??
+          normalized.taxAudit?.year ??
+          fallbackPayload?.year ??
+          this.extractYearFromText(pdfText.snippet) ??
+          '',
+      );
+      if (!/^\d{4}$/u.test(year)) {
+        return fallbackPayload ?? null;
+      }
+      const taxCategory = String(
+        normalized.taxAudit?.tax_category ??
+          fallbackPayload?.taxAudit?.tax_category ??
+          this.inferFinanceTaxCategory(file.originalname, this.inferFinanceFileClass(file.originalname)),
+      );
+      const taxFileClass = this.normalizeFinanceFileClass(String(
+        normalized.taxAudit?.file_class ??
+          fallbackPayload?.taxAudit?.file_class ??
+          this.inferFinanceFileClass(file.originalname),
+      ));
+      return {
+        confidence: normalized.confidence,
+        documentType: normalized.documentType,
+        existingFinancial: await this.findExistingFinanceFinancialRecord(enterpriseId, year),
+        existingTaxAudit: normalized.taxAudit
+          ? await this.findExistingFinanceTaxAuditRecord(enterpriseId, year, taxCategory, taxFileClass)
+          : null,
+        financial: normalized.financial,
+        parseStatus: this.countFinanceAiFinancialFields(normalized.financial) > 0 ? 'success' : 'review_required',
+        reviewWarnings: [
+          `已使用 ${aiResult.model} 识别 PDF 文本，请核对金额、单位和年度后再确认。`,
+          ...(fallbackPayload?.reviewWarnings ?? []),
+        ],
+        sourceFileName: file.originalname,
+        sourceFilePath: material.filePath,
+        sourceMaterialId: String(material.id),
+        sourcePreviewUrl,
+        taxAudit: normalized.taxAudit,
+        year,
+      };
+    } catch (error) {
+      console.warn('[FINANCE_AI_PARSE_TEXT_FAILED]', this.resolveErrorMessage(error));
+      return fallbackPayload ?? null;
+    }
   }
 
   private async tryBuildFinanceAiDraftFromVision(
@@ -8384,6 +11885,7 @@ export class ClientService {
     material: EnterpriseMaterialEntity,
     file: StoredUploadFile,
     sourcePreviewUrl: string,
+    taskId: string,
     fallbackPayload?: FinanceAiParseDraftPayload | null,
     diagnostics?: string[],
   ): Promise<FinanceAiParseDraftPayload | null> {
@@ -8413,21 +11915,32 @@ export class ClientService {
     }
 
     try {
-      const imageDataUrl = this.buildFinanceVisionDataUrl(filePath, extension);
-      const aiResult = await this.aiService.runVisionJsonCompletion({
-        imageDataUrl,
-        outputSchema: this.getFinanceVisionOutputSchema(),
-        scene: 'finance_ai_parse_vision',
-        systemPrompt: this.getFinanceVisionSystemPrompt(),
-        taskId: `finance-ai-parse-${Date.now()}`,
-        userPrompt: [
-          `文件名：${file.originalname}`,
-          '请识别该财税文件中的年度、财务数据、纳税审计/报告信息。',
-          '只返回 JSON，不要输出 Markdown。没有识别到的字段用 null。',
-        ].join('\n'),
-      });
+      const imageDataUrls = extension === '.pdf'
+        ? await this.renderPdfPagesToImageDataUrls(filePath, 2)
+        : [this.buildFinanceVisionDataUrl(filePath, extension)];
+      const aiResults = await Promise.all(
+        imageDataUrls.map((imageDataUrl, index) =>
+          this.aiService.runVisionJsonCompletion({
+            imageDataUrl,
+            outputSchema: this.getFinanceVisionOutputSchema(),
+            scene: 'finance_ai_parse_vision',
+            systemPrompt: this.getFinanceVisionSystemPrompt(),
+            taskId,
+            userPrompt: [
+              `文件名：${file.originalname}`,
+              `当前为第 ${index + 1} 页。`,
+              '请识别该财税文件中的年度、财务数据和文件类型。财务报表需结合资产负债表和利润表识别。',
+              '只返回 JSON，不要输出 Markdown。没有识别到的字段用 null。',
+            ].join('\n'),
+          }),
+        ),
+      );
+      const aiResult = aiResults[0];
+      if (!aiResult) {
+        return null;
+      }
       const normalized = this.normalizeFinanceVisionResult(
-        aiResult.structuredResult,
+        this.mergeFinanceVisionResults(aiResults.map((result) => result.structuredResult)),
         material,
         file.originalname,
         fallbackPayload,
@@ -8444,6 +11957,11 @@ export class ClientService {
           fallbackPayload?.taxAudit?.tax_category ??
           this.inferFinanceTaxCategory(file.originalname, this.inferFinanceFileClass(file.originalname)),
       );
+      const taxFileClass = this.normalizeFinanceFileClass(String(
+        normalized.taxAudit?.file_class ??
+          fallbackPayload?.taxAudit?.file_class ??
+          this.inferFinanceFileClass(file.originalname),
+      ));
       const warnings = [
         `已使用 ${aiResult.model} 视觉模型识别，请核对金额、单位和年度后再确认更新。`,
         ...this.readStringArrayFromUnknown(
@@ -8460,8 +11978,10 @@ export class ClientService {
           enterpriseId,
           year,
           taxCategory,
+          taxFileClass,
         ),
         financial: normalized.financial,
+        documentType: normalized.documentType,
         parseStatus:
           this.countFinanceAiFinancialFields(normalized.financial) > 0
             ? 'partial'
@@ -8488,15 +12008,57 @@ export class ClientService {
     return `data:${mimeType};base64,${base64}`;
   }
 
+  private mergeFinanceVisionResults(values: Record<string, unknown>[]): Record<string, unknown> {
+    const financial = values
+      .map((value) =>
+        this.readRecordObject(value.financial) ??
+        this.readRecordObject(value.financial_data) ??
+        value,
+      )
+      .filter((value): value is Record<string, unknown> => Boolean(value))
+      .map((value) => this.compactRecord(value))
+      .reduce((result, value) => ({ ...value, ...result }), {});
+    const taxAudit = values
+      .map((value) => this.readRecordObject(value.taxAudit ?? value.tax_audit))
+      .filter((value): value is Record<string, unknown> => Boolean(value))
+      .map((value) => this.compactRecord(value))
+      .reduce((result, value) => ({ ...value, ...result }), {});
+    const documentType = values
+      .map((value) =>
+        this.normalizeFinanceDocumentType(value.document_type ?? value.file_type),
+      )
+      .find((value) => value !== 'other') ?? 'other';
+    const warnings = values.flatMap((value) => this.readStringArrayFromUnknown(value.warnings, []));
+    const confidence = Math.max(
+      ...values
+        .map((value) => this.normalizeOptionalConfidenceScore(value.confidence))
+        .filter((value): value is number => value !== null),
+      0,
+    );
+    return { confidence, document_type: documentType, financial, taxAudit, warnings };
+  }
+
+  private normalizeFinanceDocumentType(value: unknown): 'financial_statement' | 'tax_audit' | 'other' {
+    const text = String(value ?? '').trim().toLowerCase();
+    if (text === 'financial_statement' || /资产负债表|利润表|财务报表/u.test(text)) {
+      return 'financial_statement';
+    }
+    if (text === 'tax_audit' || /纳税|审计/u.test(text)) {
+      return 'tax_audit';
+    }
+    return 'other';
+  }
+
   private getFinanceVisionOutputSchema(): Record<string, unknown> {
     return {
       confidence: 'number 0-100',
+      document_type: 'financial_statement=财务报表，tax_audit=纳税申报或审计报告，other=其他',
       financial: {
         fz: '负债',
         fzl: '负债率',
         high_tech_income: '高新收入',
         lr_total: '利润总额',
-        main_business_income: '主营业务收入',
+        main_business_income: '营业收入',
         net_assets: '净资产',
         net_profit: '净利润',
         rd_depreciation: '折旧摊销',
@@ -8507,7 +12069,8 @@ export class ClientService {
         rd_intangible_amortization: '无形资产摊销',
         rd_other_expense: '其他费用',
         rd_personnel_cost: '人员人工',
-        total_revenue: '总收入/营业收入',
+        q: '固定为 1，表示全年数据',
+        source_unit: '原表金额单位：yuan=元，thousand_yuan=千元，ten_thousand_yuan=万元，unknown=无法确认',
         xxsr: '销售收入',
         year: '年度',
         yffy: '研发费用',
@@ -8525,9 +12088,11 @@ export class ClientService {
   private getFinanceVisionSystemPrompt(): string {
     return [
       '你是财税报表和审计报告识别助手。',
-      '请从用户上传的图片或PDF中识别财务数据和纳税审计信息。',
-      '重点识别：年度、销售收入、总收入/营业收入、主营业务收入、高新收入、总资产、净资产、研发费用、负债、负债率、利润总额、净利润，以及研发费用明细。',
-      '金额保持原文数字，不要自行换算单位；如果页面写明单位（元/万元），在 warnings 中说明。',
+      '请从用户上传的图片中识别财务数据和纳税审计信息，并判断文件类型。资产负债表、利润表属于 financial_statement，不能归类为 tax_audit。',
+      '财务字段必须逐项识别：年度、销售收入、营业收入、高新收入、总资产、净资产、负债、负债率、利润总额、净利润、研发费用，以及人员人工、直接投入、折旧摊销、无形资产摊销、设计费、装备调试费、委托研发、其他费用。',
+      '字段映射：资产负债表中的“资产总计/资产合计”写入总资产，“负债合计”写入负债，“所有者权益合计”写入净资产；利润表中的“营业收入/主营业务收入”写入营业收入，“利润总额”和“净利润”分别写入对应字段。年度报表季度固定为 1；只有原文明确出现“销售收入”“高新收入”时才填写对应字段。',
+      '必须识别原表金额单位，并在 financial.source_unit 返回 yuan、thousand_yuan、ten_thousand_yuan 或 unknown。金额字段保留原表数值，不要自行换算，系统会统一换算为万元；无法确认单位时 source_unit 必须为 unknown 并写入 warnings。',
+      '无法从报表直接确认的研发及高新收入字段必须为 null；不要将管理费用或其他近似字段擅自填入这些字段。',
       '无法确定的字段必须返回 null，不要猜测。',
       '必须只返回 JSON，不要输出 Markdown。',
     ].join('\n');
@@ -8540,44 +12105,54 @@ export class ClientService {
     fallbackPayload?: FinanceAiParseDraftPayload | null,
   ): {
     confidence: number;
+    documentType: 'financial_statement' | 'tax_audit' | 'other';
     financial: Record<string, unknown> | null;
     taxAudit: Record<string, unknown> | null;
   } {
-    const financialRaw = this.readRecordObject(value.financial);
+    const financialRaw =
+      this.readRecordObject(value.financial) ??
+      this.readRecordObject(value.financial_data) ??
+      value;
     const taxAuditRaw = this.readRecordObject(value.taxAudit ?? value.tax_audit);
+    const documentType = this.normalizeFinanceDocumentType(
+      value.document_type ?? value.file_type ?? fallbackPayload?.documentType ?? sourceFileName,
+    );
+    const q = 1;
+    const sourceUnit = normalizeFinanceAmountUnit(
+      this.getFinanceVisionField(financialRaw, ['source_unit', 'sourceUnit', 'amount_unit', 'unit']),
+    );
     const year = String(
-      financialRaw?.year ??
+      financialRaw.year ??
+        value.year ??
         taxAuditRaw?.year ??
         fallbackPayload?.year ??
         this.extractYearFromText(sourceFileName) ??
         new Date().getFullYear() - 1,
     );
-    const financial = financialRaw
-      ? this.compactRecord({
-          fz: this.cleanFinanceAiValue(financialRaw.fz),
-          fzl: this.cleanFinanceAiValue(financialRaw.fzl),
-          high_tech_income: this.cleanFinanceAiValue(financialRaw.high_tech_income),
-          lr_total: this.cleanFinanceAiValue(financialRaw.lr_total),
-          main_business_income: this.cleanFinanceAiValue(financialRaw.main_business_income),
-          net_assets: this.cleanFinanceAiValue(financialRaw.net_assets),
-          net_profit: this.cleanFinanceAiValue(financialRaw.net_profit),
-          q: 1,
-          rd_depreciation: this.cleanFinanceAiValue(financialRaw.rd_depreciation),
-          rd_design_fee: this.cleanFinanceAiValue(financialRaw.rd_design_fee),
-          rd_direct_input: this.cleanFinanceAiValue(financialRaw.rd_direct_input),
-          rd_entrusted_development: this.cleanFinanceAiValue(financialRaw.rd_entrusted_development),
-          rd_equipment_debugging_fee: this.cleanFinanceAiValue(financialRaw.rd_equipment_debugging_fee),
-          rd_intangible_amortization: this.cleanFinanceAiValue(financialRaw.rd_intangible_amortization),
-          rd_other_expense: this.cleanFinanceAiValue(financialRaw.rd_other_expense),
-          rd_personnel_cost: this.cleanFinanceAiValue(financialRaw.rd_personnel_cost),
-          remark: `小米 2.5 视觉解析来源：${sourceFileName}`,
-          total_revenue: this.cleanFinanceAiValue(financialRaw.total_revenue),
-          xxsr: this.cleanFinanceAiValue(financialRaw.xxsr),
+    const financial = this.normalizeFinanceFinancialAmounts(this.compactRecord({
+          fz: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['fz', 'liabilities', 'total_liabilities'])),
+          fzl: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['fzl', 'liability_ratio'])),
+          high_tech_income: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['high_tech_income', 'high_tech_revenue'])),
+          lr_total: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['lr_total', 'profit_total', 'total_profit'])),
+          main_business_income: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['main_business_income', 'main_business_revenue', 'operating_revenue', 'total_revenue'])),
+          net_assets: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['net_assets'])),
+          net_profit: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['net_profit'])),
+          q,
+          rd_depreciation: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['rd_depreciation', 'depreciation_amortization'])),
+          rd_design_fee: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['rd_design_fee', 'design_costs', 'design_fee', 'design_fees', 'design_expenses'])),
+          rd_direct_input: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['rd_direct_input', 'direct_input'])),
+          rd_entrusted_development: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['rd_entrusted_development', 'outsourced_rd'])),
+          rd_equipment_debugging_fee: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['rd_equipment_debugging_fee', 'equipment_debugging_costs', 'equipment_debugging_fee', 'equipment_debugging_fees', 'equipment_debugging_expenses'])),
+          rd_intangible_amortization: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['rd_intangible_amortization', 'intangible_asset_amortization'])),
+          rd_other_expense: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['rd_other_expense', 'other_expenses'])),
+          rd_personnel_cost: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['rd_personnel_cost', 'personnel_costs'])),
+          remark: `AI 解析来源：${sourceFileName}`,
+          source_unit: sourceUnit,
+          xxsr: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['xxsr', 'sales_revenue'])),
           year,
-          yffy: this.cleanFinanceAiValue(financialRaw.yffy),
-          zxc: this.cleanFinanceAiValue(financialRaw.zxc),
-        })
-      : null;
+          yffy: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['yffy', 'rd_expenses'])),
+          zxc: this.cleanFinanceAiValue(this.getFinanceVisionField(financialRaw, ['zxc', 'total_assets'])),
+        }));
     const fileClass = this.normalizeFinanceFileClass(
       String(taxAuditRaw?.file_class ?? fallbackPayload?.taxAudit?.file_class ?? ''),
     );
@@ -8585,26 +12160,40 @@ export class ClientService {
       this.cleanFinanceAiValue(taxAuditRaw?.tax_category) ??
       this.cleanFinanceAiValue(fallbackPayload?.taxAudit?.tax_category) ??
       this.inferFinanceTaxCategory(sourceFileName, fileClass);
-    const taxAudit = this.compactRecord({
-      file_class: fileClass,
-      file_path: material.filePath,
-      remark: `小米 2.5 视觉解析来源：${sourceFileName}`,
-      tax_category: taxCategory,
-      year,
-    });
-    const confidence = Math.max(
+    const taxAudit = documentType === 'tax_audit'
+      ? this.compactRecord({
+          file_class: fileClass,
+          file_path: material.filePath,
+          remark: `AI 视觉解析来源：${sourceFileName}`,
+          tax_category: taxCategory,
+          year,
+        })
+      : null;
+    const confidence = this.normalizeConfidenceScore(
+      value.confidence,
+      fallbackPayload?.confidence ?? 68,
       40,
-      Math.min(90, Number(value.confidence ?? fallbackPayload?.confidence ?? 68)),
+      90,
     );
 
     return {
       confidence,
+      documentType,
       financial:
         financial && this.countFinanceAiFinancialFields(financial) > 0
           ? financial
           : null,
       taxAudit,
     };
+  }
+
+  private getFinanceVisionField(
+    value: Record<string, unknown>,
+    fieldNames: string[],
+  ): unknown {
+    return fieldNames
+      .map((fieldName) => value[fieldName])
+      .find((fieldValue) => fieldValue !== null && fieldValue !== undefined && String(fieldValue).trim());
   }
 
   private readRecordObject(value: unknown): Record<string, unknown> | null {
@@ -8628,6 +12217,31 @@ export class ClientService {
       return null;
     }
     return this.truncateFinanceText(text, 500);
+  }
+
+  private normalizeFinanceFinancialAmounts(data: Record<string, unknown>): Record<string, unknown> {
+    const sourceUnit = normalizeFinanceAmountUnit(data.source_unit ?? data.sourceUnit);
+    const amountFields = new Set([
+      'fz', 'high_tech_income', 'highTechIncome', 'lr_total', 'lrTotal',
+      'main_business_income', 'mainBusinessIncome', 'net_assets', 'netAssets',
+      'net_profit', 'netProfit', 'rd_depreciation', 'rdDepreciation',
+      'rd_design_fee', 'rdDesignFee', 'rd_direct_input', 'rdDirectInput',
+      'rd_entrusted_development', 'rdEntrustedDevelopment',
+      'rd_equipment_debugging_fee', 'rdEquipmentDebuggingFee',
+      'rd_intangible_amortization', 'rdIntangibleAmortization',
+      'rd_other_expense', 'rdOtherExpense', 'rd_personnel_cost', 'rdPersonnelCost',
+      'total_revenue', 'totalRevenue', 'xxsr', 'yffy', 'rdExpense', 'zxc',
+    ]);
+    return Object.fromEntries(
+      Object.entries(data)
+        // source_unit only belongs to the raw AI response. Retaining it causes a later
+        // draft approval to apply the same conversion to already normalized amounts.
+        .filter(([field]) => field !== 'source_unit' && field !== 'sourceUnit')
+        .map(([field, value]) => [
+          field,
+          amountFields.has(field) ? normalizeFinanceAmount(value, sourceUnit) : value,
+        ]),
+    );
   }
 
   private countFinanceAiFinancialFields(value?: null | Record<string, unknown>): number {
@@ -8659,26 +12273,32 @@ export class ClientService {
     const year = inferredYear ?? String(new Date().getFullYear() - 1);
     const fileClass = this.inferFinanceFileClass(sourceText);
     const taxCategory = this.inferFinanceTaxCategory(sourceText, fileClass);
-    const financial = this.extractFinanceFinancialDataFromText(sourceText, year);
-    const taxAudit = {
-      file_class: fileClass,
-      file_path: material.filePath,
-      remark: `PDF 解析来源：${file.originalname}`,
-      tax_category: taxCategory,
+    const documentType = this.normalizeFinanceDocumentType(sourceText);
+    const financial = this.extractFinanceFinancialDataFromText(
+      sourceText,
       year,
-    };
+      this.extractFinanceSourceUnit(sourceText),
+    );
+    const taxAudit = documentType === 'tax_audit'
+      ? {
+          file_class: fileClass,
+          file_path: material.filePath,
+          remark: `PDF 解析来源：${file.originalname}`,
+          tax_category: taxCategory,
+          year,
+        }
+      : null;
     const extractedCount = Object.keys(financial).filter(
       (field) => field !== 'year' && field !== 'q' && this.isFilledValue(financial[field]),
     ).length;
 
     return {
       confidence: pdfText.status === 'success' ? (extractedCount > 0 ? 72 : 58) : 38,
+      documentType,
       existingFinancial: await this.findExistingFinanceFinancialRecord(enterpriseId, year),
-      existingTaxAudit: await this.findExistingFinanceTaxAuditRecord(
-        enterpriseId,
-        year,
-        taxCategory,
-      ),
+      existingTaxAudit: taxAudit
+        ? await this.findExistingFinanceTaxAuditRecord(enterpriseId, year, taxCategory, fileClass)
+        : null,
       financial: extractedCount > 0 ? financial : null,
       parseStatus:
         pdfText.status === 'success' && extractedCount > 0
@@ -8739,6 +12359,7 @@ export class ClientService {
             enterpriseId,
             year,
             String(taxAudit.tax_category ?? ''),
+            normalizeFinanceFileClass(taxAudit.file_class ?? 1),
           )
         : null,
       financial,
@@ -8795,6 +12416,7 @@ export class ClientService {
             enterpriseId,
             year,
             String(taxAudit.tax_category ?? ''),
+            normalizeFinanceFileClass(taxAudit.file_class ?? 1),
           )
         : null,
       financial,
@@ -8813,12 +12435,14 @@ export class ClientService {
     row: FinanceImportRow,
     sourceFileName: string,
   ): Record<string, unknown> {
-    return {
+    return this.normalizeFinanceFinancialAmounts({
       fz: this.cleanFinanceText(this.getFinanceImportCell(row, ['负债'])),
       fzl: this.cleanFinanceText(this.getFinanceImportCell(row, ['负债率'])),
       high_tech_income: this.cleanFinanceText(this.getFinanceImportCell(row, ['高新收入'])),
       lr_total: this.cleanFinanceText(this.getFinanceImportCell(row, ['利润总额'])),
-      main_business_income: this.cleanFinanceText(this.getFinanceImportCell(row, ['主营业务收入'])),
+      main_business_income: this.cleanFinanceText(
+        this.getFinanceImportCell(row, ['营业收入', '主营业务收入']),
+      ),
       net_assets: this.cleanFinanceText(this.getFinanceImportCell(row, ['净资产'])),
       net_profit: this.cleanFinanceText(this.getFinanceImportCell(row, ['净利润'])),
       q: 1,
@@ -8831,12 +12455,11 @@ export class ClientService {
       rd_other_expense: this.cleanFinanceText(this.getFinanceImportCell(row, ['其他费用'])),
       rd_personnel_cost: this.cleanFinanceText(this.getFinanceImportCell(row, ['人员人工'])),
       remark: this.cleanFinanceText(this.getFinanceImportCell(row, ['备注'])) ?? `AI 解析来源：${sourceFileName}`,
-      total_revenue: this.cleanFinanceText(this.getFinanceImportCell(row, ['总收入'])),
       xxsr: this.cleanFinanceText(this.getFinanceImportCell(row, ['销售收入'])),
       year: this.getFinanceImportCell(row, ['年度', 'year']),
       yffy: this.cleanFinanceText(this.getFinanceImportCell(row, ['研发费用'])),
       zxc: this.cleanFinanceText(this.getFinanceImportCell(row, ['总资产'])),
-    };
+    });
   }
 
   private toFinanceAiTaxAuditDraft(
@@ -8857,7 +12480,9 @@ export class ClientService {
     enterpriseId: string,
     data: Record<string, unknown>,
   ): Promise<EnterpriseFinanceRecordEntity> {
-    const year = String(data.year ?? '').trim();
+    const normalizedData = this.normalizeFinanceFinancialAmounts(data);
+    const year = normalizeFinanceYear(normalizedData.year);
+    const q = 1;
     const existing = await this.enterpriseFinanceRecordRepo.findOne({
       where: {
         enterpriseId,
@@ -8877,7 +12502,8 @@ export class ClientService {
       entity,
       this.toProfileRecordEntityData(
         {
-          ...data,
+          ...normalizedData,
+          q,
           year,
         },
         this.getProfileRecordConfig('finance', 'financial'),
@@ -8890,15 +12516,17 @@ export class ClientService {
     enterpriseId: string,
     data: Record<string, unknown>,
   ): Promise<EnterpriseFinanceRecordEntity> {
-    const year = String(data.year ?? '').trim();
-    const taxCategory = String(data.tax_category ?? '').trim();
+    const year = normalizeFinanceYear(data.year);
+    const fileClass = normalizeFinanceFileClass(data.file_class ?? 1);
+    const taxCategory = normalizeFinanceTaxCategory(data.tax_category);
     const existing = await this.enterpriseFinanceRecordRepo.findOne({
       where: {
         enterpriseId,
+        fileClass: fileClass ?? IsNull(),
         recordType: 'tax_audit',
         status: 1,
         year,
-        ...(taxCategory ? { taxCategory } : {}),
+        taxCategory: taxCategory ?? IsNull(),
       },
     });
     const entity =
@@ -8908,7 +12536,7 @@ export class ClientService {
         recordType: 'tax_audit',
         status: 1,
       });
-    Object.assign(entity, this.toProfileRecordEntityData(data, this.getProfileRecordConfig('finance', 'taxAudit')));
+    Object.assign(entity, this.toProfileRecordEntityData({ ...data, file_class: fileClass, tax_category: taxCategory, year }, this.getProfileRecordConfig('finance', 'taxAudit')));
     return this.enterpriseFinanceRecordRepo.save(entity);
   }
 
@@ -8931,14 +12559,16 @@ export class ClientService {
     enterpriseId: string,
     year: string,
     taxCategory: string,
+    fileClass: null | number,
   ): Promise<Record<string, unknown> | null> {
     const row = await this.enterpriseFinanceRecordRepo.findOne({
       where: {
         enterpriseId,
+        fileClass: fileClass ?? IsNull(),
         recordType: 'tax_audit',
         status: 1,
         year,
-        ...(taxCategory ? { taxCategory } : {}),
+        taxCategory: normalizeFinanceTaxCategory(taxCategory) ?? IsNull(),
       },
     });
     return row ? (row as unknown as Record<string, unknown>) : null;
@@ -8949,12 +12579,18 @@ export class ClientService {
     return match?.[0] ?? null;
   }
 
+  private extractFinanceSourceUnit(text: string) {
+    const match = text.match(/(?:金额)?单位[：:\s]*(?:人民币)?(万元|千元|元)/u);
+    return normalizeFinanceAmountUnit(match?.[1]);
+  }
+
   private extractFinanceFinancialDataFromText(
     text: string,
     year: string,
+    sourceUnit: ReturnType<typeof normalizeFinanceAmountUnit>,
   ): Record<string, unknown> {
     const normalized = text.replace(/[,\s]+/gu, ' ');
-    return {
+    return this.normalizeFinanceFinancialAmounts({
       fz: this.extractFinanceAmountNearLabels(normalized, ['负债合计', '总负债', '负债']),
       high_tech_income: this.extractFinanceAmountNearLabels(normalized, [
         '高新技术产品收入',
@@ -8965,6 +12601,7 @@ export class ClientService {
         '利润总计',
       ]),
       main_business_income: this.extractFinanceAmountNearLabels(normalized, [
+        '营业收入',
         '主营业务收入',
         '主营收入',
       ]),
@@ -8996,14 +12633,9 @@ export class ClientService {
         '人员人工费用',
       ]),
       remark: 'PDF 文本自动解析，确认前请核对金额单位。',
-      total_revenue: this.extractFinanceAmountNearLabels(normalized, [
-        '营业收入',
-        '收入总额',
-        '总收入',
-      ]),
+      source_unit: sourceUnit,
       xxsr: this.extractFinanceAmountNearLabels(normalized, [
         '销售收入',
-        '营业收入',
       ]),
       year,
       yffy: this.extractFinanceAmountNearLabels(normalized, [
@@ -9015,7 +12647,7 @@ export class ClientService {
         '资产总计',
         '总资产',
       ]),
-    };
+    });
   }
 
   private extractFinanceAmountNearLabels(
@@ -9123,6 +12755,22 @@ export class ClientService {
     task: AiTaskEntity,
     errorMessage: string,
   ): Promise<void> {
+    const processingDrafts = await this.aiDraftRepo.find({
+      where: { status: 'processing', taskId: String(task.id) },
+    });
+    if (processingDrafts.length > 0) {
+      await this.aiDraftRepo.save(
+        processingDrafts.map((draft) => {
+          draft.status = 'failed';
+          draft.draftPayload = JSON.stringify({
+            ...this.parseJsonObject(draft.draftPayload),
+            recognition_note: '识别失败',
+            review_warnings: [errorMessage],
+          });
+          return draft;
+        }),
+      );
+    }
     task.errorMessage = errorMessage;
     task.finishedAt = new Date();
     task.status = 'failed';
@@ -9133,7 +12781,7 @@ export class ClientService {
     payloads: Array<Record<string, unknown>>,
   ): string {
     const confidenceValues = payloads
-      .map((payload) => this.toNullableNumber(payload.confidence))
+      .map((payload) => this.normalizeOptionalConfidenceScore(payload.confidence))
       .filter((value): value is number => value !== null);
     if (confidenceValues.length === 0) {
       return 'low';
@@ -9509,8 +13157,7 @@ export class ClientService {
         '负债',
         '利润总额',
         '净利润',
-        '总收入',
-        '主营业务收入',
+        '营业收入',
         '研发费用',
         '高新收入',
         '人员人工',
@@ -9547,6 +13194,21 @@ export class ClientService {
       }
     }
 
+    if (recordType === 'tax_audit') {
+      const fileClass = this.getFinanceImportCell(row, ['文件类型']);
+      try {
+        normalizeFinanceFileClass(fileClass || 1);
+      } catch {
+        errors.push({
+          fieldName: '文件类型',
+          message: '文件类型仅支持 1 至 3',
+          rawValue: fileClass,
+          rowNumber,
+          suggestion: '请填写 1（纳税申报）、2（审计报告）或 3（其他）。',
+        });
+      }
+    }
+
     return errors;
   }
 
@@ -9554,7 +13216,7 @@ export class ClientService {
     enterpriseId: string,
     row: FinanceImportRow,
   ): Promise<void> {
-    const year = this.getFinanceImportCell(row, ['年度', 'year']);
+    const year = normalizeFinanceYear(this.getFinanceImportCell(row, ['年度', 'year']));
     const existing = await this.enterpriseFinanceRecordRepo.findOne({
       where: {
         enterpriseId,
@@ -9571,7 +13233,7 @@ export class ClientService {
         status: 1,
       });
 
-    Object.assign(entity, {
+    Object.assign(entity, this.normalizeFinanceFinancialAmounts({
       fz: this.cleanFinanceText(this.getFinanceImportCell(row, ['负债'])),
       fzl: this.cleanFinanceText(this.getFinanceImportCell(row, ['负债率'])),
       highTechIncome: this.cleanFinanceText(
@@ -9579,7 +13241,7 @@ export class ClientService {
       ),
       lrTotal: this.cleanFinanceText(this.getFinanceImportCell(row, ['利润总额'])),
       mainBusinessIncome: this.cleanFinanceText(
-        this.getFinanceImportCell(row, ['主营业务收入']),
+        this.getFinanceImportCell(row, ['营业收入', '主营业务收入']),
       ),
       netAssets: this.cleanFinanceText(this.getFinanceImportCell(row, ['净资产'])),
       netProfit: this.cleanFinanceText(this.getFinanceImportCell(row, ['净利润'])),
@@ -9607,14 +13269,11 @@ export class ClientService {
         this.getFinanceImportCell(row, ['人员人工']),
       ),
       remark: this.cleanFinanceText(this.getFinanceImportCell(row, ['备注'])),
-      totalRevenue: this.cleanFinanceText(
-        this.getFinanceImportCell(row, ['总收入']),
-      ),
       xxsr: this.cleanFinanceText(this.getFinanceImportCell(row, ['销售收入'])),
       year,
       yffy: this.cleanFinanceText(this.getFinanceImportCell(row, ['研发费用'])),
       zxc: this.cleanFinanceText(this.getFinanceImportCell(row, ['总资产'])),
-    });
+    }));
 
     await this.enterpriseFinanceRecordRepo.save(entity);
   }
@@ -9623,20 +13282,20 @@ export class ClientService {
     enterpriseId: string,
     row: FinanceImportRow,
   ): Promise<void> {
-    const year = this.getFinanceImportCell(row, ['年度', 'year']);
-    const fileClass = this.normalizeFinanceFileClass(
-      this.getFinanceImportCell(row, ['文件类型']),
+    const year = normalizeFinanceYear(this.getFinanceImportCell(row, ['年度', 'year']));
+    const fileClass = normalizeFinanceFileClass(
+      this.getFinanceImportCell(row, ['文件类型']) || 1,
     );
-    const taxCategory = this.cleanFinanceText(
-      this.getFinanceImportCell(row, ['税种/报告类别']),
+    const taxCategory = normalizeFinanceTaxCategory(
+      this.cleanFinanceText(this.getFinanceImportCell(row, ['税种/报告类别'])),
     );
     const existing = await this.enterpriseFinanceRecordRepo.findOne({
       where: {
         enterpriseId,
-        fileClass,
+        fileClass: fileClass ?? IsNull(),
         recordType: 'tax_audit',
         status: 1,
-        ...(taxCategory ? { taxCategory } : {}),
+        taxCategory: taxCategory ?? IsNull(),
         year,
       },
     });
@@ -9707,6 +13366,177 @@ export class ClientService {
     }
 
     return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0] ?? null;
+  }
+
+  private async assertUploadedFilesBelongToEnterprise(
+    enterpriseId: string,
+    files: StoredUploadFile[],
+    scene: EnterpriseMaterialOwnershipScene,
+  ): Promise<void> {
+    const enterprise = await this.enterpriseRepo.findOne({ where: { id: enterpriseId } });
+    if (!enterprise) {
+      await this.removeRejectedUploadedFiles(files);
+      throw new NotFoundException('企业不存在');
+    }
+
+    for (const file of files) {
+      const check = await this.checkUploadedFileOwnership(enterprise, file, scene);
+      if (check.status !== 'mismatched') {
+        continue;
+      }
+
+      await this.removeRejectedUploadedFiles(files);
+      const materialLabel = this.getOwnershipSceneLabel(scene);
+      throw new BadRequestException(
+        `${materialLabel}识别到的企业主体与当前企业不匹配，已停止上传和识别`,
+      );
+    }
+  }
+
+  private async assertStoredMaterialsBelongToEnterprise(
+    enterpriseId: string,
+    materials: EnterpriseMaterialEntity[],
+    scene: EnterpriseMaterialOwnershipScene,
+  ): Promise<void> {
+    const enterprise = await this.enterpriseRepo.findOne({ where: { id: enterpriseId } });
+    if (!enterprise) {
+      throw new NotFoundException('企业不存在');
+    }
+
+    for (const material of materials) {
+      const check = await this.checkUploadedFileOwnership(
+        enterprise,
+        {
+          filename: basename(material.filePath ?? ''),
+          originalname: material.fileName ?? '企业材料',
+          path: material.filePath ?? undefined,
+          size: 0,
+        },
+        scene,
+      );
+      if (check.status !== 'mismatched') {
+        continue;
+      }
+      const materialLabel = this.getOwnershipSceneLabel(scene);
+      throw new BadRequestException(
+        `${materialLabel}识别到的企业主体与当前企业不匹配，已停止识别`,
+      );
+    }
+  }
+
+  private async checkUploadedFileOwnership(
+    enterprise: EnterpriseEntity,
+    file: StoredUploadFile,
+    scene: EnterpriseMaterialOwnershipScene,
+  ): Promise<EnterpriseMaterialOwnershipCheck> {
+    const text = await this.extractUploadedFileOwnershipText(file);
+    const targetCreditCode = String(enterprise.creditCode ?? '')
+      .replace(/\s+/gu, '')
+      .toUpperCase();
+    const creditCodes = [
+      ...new Set(
+        [...text.matchAll(/(?<![0-9A-Z])[0-9A-Z]{18}(?![0-9A-Z])/giu)]
+          .map((match) => match[0]?.toUpperCase() ?? '')
+          .filter(Boolean),
+      ),
+    ];
+    const targetNames = [enterprise.name, enterprise.shortName]
+      .map((value) => this.normalizeCompanyNameForMatch(value))
+      .filter((value) => value.length >= 4);
+    const normalizedText = this.normalizeCompanyNameForMatch(text);
+    const companyNames = this.extractCompanyNamesFromOwnershipText(text);
+
+    if (scene === 'ip') {
+      const rightHolder = this.extractIpRecognitionHintsFromPdfText(text).rightHolder;
+      if (rightHolder) {
+        const normalizedHolder = this.normalizeCompanyNameForMatch(rightHolder);
+        const holderMatched = targetNames.some((name) => normalizedHolder.includes(name));
+        return { creditCodes, status: holderMatched ? 'matched' : 'mismatched' };
+      }
+    }
+
+    const matchedByCreditCode = Boolean(
+      targetCreditCode && creditCodes.includes(targetCreditCode),
+    );
+    const matchedByName = targetNames.some((name) => normalizedText.includes(name));
+    if (matchedByCreditCode || matchedByName) {
+      return { creditCodes, status: 'matched' };
+    }
+
+    return {
+      creditCodes,
+      status: creditCodes.length > 0 || companyNames.length > 0 ? 'mismatched' : 'unverified',
+    };
+  }
+
+  private extractCompanyNamesFromOwnershipText(text: string): string[] {
+    return [
+      ...new Set(
+        [
+          ...text.matchAll(
+            /[A-Za-z0-9\u4E00-\u9FFF（）()·&]{4,80}?(?:有限责任公司|股份有限公司|集团有限公司|有限公司|公司)/gu,
+          ),
+        ]
+          .map((match) => this.normalizeCompanyNameForMatch(match[0]))
+          .filter((name) => name.length >= 4),
+      ),
+    ];
+  }
+
+  private async extractUploadedFileOwnershipText(
+    file: StoredUploadFile,
+  ): Promise<string> {
+    const filePath = this.resolveUploadedFileAbsolutePath(file);
+    if (!filePath || !existsSync(filePath)) {
+      return '';
+    }
+
+    const extension = extname(file.originalname || filePath).toLowerCase();
+    if (extension === '.pdf') {
+      const pdfText = await this.extractPdfTextFromStoredPath(filePath, 'finance');
+      return pdfText.status === 'success' ? pdfText.snippet : '';
+    }
+    if (extension === '.csv') {
+      return readFileSync(filePath, 'utf8').replace(/^\uFEFF/u, '').slice(0, 100_000);
+    }
+    if (!['.xls', '.xlsm', '.xlsx'].includes(extension)) {
+      return '';
+    }
+
+    try {
+      const workbook = await this.readEmployeeWorkbook(filePath);
+      const values: string[] = [];
+      for (const worksheet of workbook.worksheets) {
+        worksheet.eachRow((row: ExcelRow) => {
+          values.push(this.extractExcelRowValues(row).join(' '));
+        });
+      }
+      return values.join('\n').slice(0, 100_000);
+    } catch {
+      return '';
+    }
+  }
+
+  private async removeRejectedUploadedFiles(files: StoredUploadFile[]): Promise<void> {
+    await Promise.all(
+      files.map(async (file) => {
+        const filePath = this.resolveUploadedFileAbsolutePath(file);
+        if (filePath) {
+          await rm(filePath, { force: true }).catch(() => undefined);
+        }
+      }),
+    );
+  }
+
+  private getOwnershipSceneLabel(scene: EnterpriseMaterialOwnershipScene): string {
+    return {
+      contract: '合同文件',
+      employee: '员工材料',
+      finance: '财税文件',
+      invoice: '发票文件',
+      ip: '知识产权文件',
+      material: '材料文件',
+    }[scene];
   }
 
   private getFinanceImportCell(row: FinanceImportRow, labels: string[]): string {
@@ -9824,6 +13654,17 @@ export class ClientService {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'new-kjqb';
     workbook.created = new Date();
+
+    const enterpriseSheet = workbook.addWorksheet('企业信息');
+    enterpriseSheet.columns = [
+      { header: '企业名称', key: 'name', width: 32 },
+      { header: '统一社会信用代码', key: 'creditCode', width: 28 },
+    ];
+    enterpriseSheet.getRow(1).font = { bold: true };
+    enterpriseSheet.addRow({
+      creditCode: '请填写18位统一社会信用代码',
+      name: '请填写当前企业名称',
+    });
 
     const sheet = workbook.addWorksheet('员工花名册');
     sheet.columns = EMPLOYEE_IMPORT_COLUMNS.map((column) => ({
@@ -9991,14 +13832,14 @@ export class ClientService {
     file: StoredUploadFile,
   ): Promise<EmployeeImportPreviewResult> {
     const extension = extname(file.originalname || '').toLowerCase();
-    if (!['.xlsx', '.xlsm', '.xls'].includes(extension)) {
+    if (!['.pdf', '.xlsx', '.xlsm', '.xls'].includes(extension)) {
       const errors: EmployeeImportError[] = [
         {
           fieldName: 'file',
-          message: '员工导入仅支持 Excel 文件',
+          message: '员工导入仅支持 Excel 或社保 PDF 文件',
           rawValue: file.originalname,
           rowNumber: 1,
-          suggestion: '请下载员工花名册模板，填写后上传 .xlsx 文件。',
+          suggestion: '请上传员工花名册 Excel，或参保单位社保权益记录单 PDF。',
         },
       ];
       return this.createEmployeeImportPreviewResult('', [], errors);
@@ -10018,8 +13859,9 @@ export class ClientService {
       return this.createEmployeeImportPreviewResult('', [], errors);
     }
 
-    const workbook = await this.readEmployeeWorkbook(filePath);
-    const { errors, rows } = this.parseEmployeeWorkbook(workbook);
+    const { errors, rows } = extension === '.pdf'
+      ? await this.parseSocialSecurityEmployeePdf(filePath, file)
+      : this.parseEmployeeWorkbook(await this.readEmployeeWorkbook(filePath));
     const previewRows: EmployeeImportPreviewRow[] = [];
     const fileDuplicateKeys = new Set<string>();
     const seenKeys = new Map<string, string>();
@@ -10078,6 +13920,7 @@ export class ClientService {
       '',
       rowsWithDuplicateWarnings,
       errors,
+      this.buildEmployeeImportPreviewSource(file, rows),
     );
   }
 
@@ -10236,6 +14079,7 @@ export class ClientService {
           authorize_date: ['授权日期'],
           inventor: ['发明人/著作权人', '发明人'],
           ip_level: ['I/II类', 'IP类别'],
+          ip_tech_category: ['技术类目', '技术领域'],
           is_core_ip: ['核心IP'],
           obtain_method: ['获得方式'],
           related_ps_ids: ['关联PS'],
@@ -10319,7 +14163,6 @@ export class ClientService {
           transformation_income: ['转化收入'],
           transformation_method: ['转化方式'],
           transformation_name: ['成果名称'],
-          transformation_year: ['转化年度'],
         },
         nameLabels: ['成果名称'],
         tabKey: 'transformation',
@@ -10330,6 +14173,242 @@ export class ClientService {
       throw new BadRequestException('不支持的研发与知识产权导入模板');
     }
     return config;
+  }
+
+  private async parseSocialSecurityEmployeePdf(
+    filePath: string,
+    file: StoredUploadFile,
+  ): Promise<{
+    errors: EmployeeImportError[];
+    rows: EmployeeImportRow[];
+  }> {
+    const pdfText = await this.extractPdfTextFromStoredPath(
+      filePath,
+      'social_security',
+    );
+    if (pdfText.status === 'success') {
+      const rows = this.parseSocialSecurityEmployeePdfText(pdfText.snippet, file);
+      if (rows.length > 0) {
+        return { errors: [], rows };
+      }
+    }
+
+    const visionRows = await this.parseSocialSecurityEmployeePdfWithVision(
+      filePath,
+      file,
+    );
+    if (visionRows.length > 0) {
+      return { errors: [], rows: visionRows };
+    }
+
+    return {
+      errors: [
+        {
+          fieldName: 'file',
+          message: '未能从 PDF 中识别员工明细',
+          rawValue: file.originalname,
+          rowNumber: 1,
+          sheetName: '社保权益记录单',
+          suggestion:
+            '请确认文件为参保单位社保权益记录单；扫描件识别还需要配置 AI_API_KEY、AI_VISION_MODEL 和 PDFTOPPM_PATH。',
+        },
+      ],
+      rows: [],
+    };
+  }
+
+  private parseSocialSecurityEmployeePdfText(
+    text: string,
+    file: StoredUploadFile,
+  ): EmployeeImportRow[] {
+    const queryPeriod = this.extractSocialSecurityPdfPeriod(text);
+    const companyName = text.match(
+      /参保单位全称[:：]\s*(.+?)(?=现参保地|统一社会信用代码|\n)/u,
+    )?.[1]?.trim() ?? '';
+    const creditCode = text.match(
+      /统一社会信用代码[:：]\s*([0-9A-Z]{18})/iu,
+    )?.[1]?.toUpperCase() ?? '';
+    const socialSecurityFile = normalizeStoredUploadPath(file.path) ?? '';
+    const rowPattern = /^\s*(\d{1,4})\s*([\p{Script=Han}·]{2,30})\s*(\d{17}[\dXx])\s*(\d{6})\s*(?:-|—|–|至|~|～)\s*(\d{6})\s*(\d{1,2})\s*$/u;
+    const rows: EmployeeImportRow[] = [];
+
+    for (const line of text.split('\n')) {
+      const matched = line.match(rowPattern);
+      if (!matched) {
+        continue;
+      }
+      const [, sequence = '', name = '', idCard = '', start = '', end = '', months = ''] = matched;
+      rows.push({
+        __rowNumber: sequence,
+        __sheetName: '社保权益记录单',
+        员工姓名: name.trim(),
+        身份证号: idCard.toUpperCase(),
+        是否在职: '是',
+        是否科技人员: '否',
+        员工类型: '在职人员',
+        社保附件: socialSecurityFile,
+        备注: [
+          companyName ? `参保单位：${companyName}` : '',
+          creditCode ? `统一社会信用代码：${creditCode}` : '',
+          queryPeriod ? `社保查询期间：${queryPeriod}` : '',
+          `缴费期间：${start}-${end}`,
+          `缴费月数：${months}`,
+        ].filter(Boolean).join('；'),
+      });
+    }
+
+    return rows;
+  }
+
+  private async parseSocialSecurityEmployeePdfWithVision(
+    filePath: string,
+    file: StoredUploadFile,
+  ): Promise<EmployeeImportRow[]> {
+    if (
+      process.env.AI_EMPLOYEE_PDF_VISION_ENABLE === '0' ||
+      !process.env.AI_API_KEY ||
+      !process.env.AI_VISION_MODEL
+    ) {
+      return [];
+    }
+
+    try {
+      const maxPages = this.resolvePositiveIntegerEnv(
+        'AI_EMPLOYEE_PDF_MAX_PAGES',
+        5,
+        1,
+        20,
+      );
+      const imageDataUrls = await this.renderPdfPagesToImageDataUrls(
+        filePath,
+        maxPages,
+      );
+      const results = await Promise.all(
+        imageDataUrls.map((imageDataUrl, index) =>
+          this.aiService.runVisionJsonCompletion({
+            imageDataUrl,
+            outputSchema: this.getSocialSecurityVisionOutputSchema(),
+            scene: 'employee_social_security_pdf_vision',
+            systemPrompt: this.getSocialSecurityVisionSystemPrompt(),
+            taskId: `employee-social-security-${Date.now()}-${index + 1}`,
+            userPrompt: [
+              `文件名：${file.originalname}`,
+              `当前为第 ${index + 1} 页。`,
+              '请逐行识别社保权益记录中的员工姓名、完整身份证号、缴费起止年月和缴费月数。',
+              '返回结构固定为：{"document_type":"社保权益记录单","company_name":"参保单位全称","credit_code":"18位统一社会信用代码","query_period":"YYYYMM-YYYYMM","employees":[{"name":"姓名","id_card":"18位身份证号","payment_start":"YYYYMM","payment_end":"YYYYMM","payment_months":"数字"}]}。',
+              '只返回 JSON，不要输出 Markdown；无法确认的字段留空，不要猜测。',
+            ].join('\n'),
+          }),
+        ),
+      );
+      const socialSecurityFile = normalizeStoredUploadPath(file.path) ?? '';
+      let rowNumber = 0;
+
+      return results.flatMap((result) => {
+        const employees = Array.isArray(result.structuredResult.employees)
+          ? result.structuredResult.employees
+          : Array.isArray(result.structuredResult.records)
+            ? result.structuredResult.records
+            : [];
+        const queryPeriod = this.toNullableStringFromUnknown(
+          result.structuredResult.query_period,
+        );
+        const companyName = this.toNullableStringFromUnknown(
+          result.structuredResult.company_name,
+        );
+        const creditCode = this.toNullableStringFromUnknown(
+          result.structuredResult.credit_code,
+        );
+
+        return employees
+          .filter(
+            (employee): employee is Record<string, unknown> =>
+              Boolean(employee) &&
+              typeof employee === 'object' &&
+              !Array.isArray(employee),
+          )
+          .map((employee) => {
+            rowNumber += 1;
+            const name = this.toNullableStringFromUnknown(
+              employee.name ?? employee.employee_name,
+            ) ?? '';
+            const idCard = String(
+              employee.id_card ?? employee.citizen_id ?? '',
+            ).replace(/\s+/gu, '').toUpperCase();
+            const paymentStart = this.toNullableStringFromUnknown(
+              employee.payment_start,
+            );
+            const paymentEnd = this.toNullableStringFromUnknown(
+              employee.payment_end,
+            );
+            const paymentMonths = this.toNullableStringFromUnknown(
+              employee.payment_months,
+            );
+
+            return {
+              __rowNumber: String(rowNumber),
+              __sheetName: '社保权益记录单',
+              员工姓名: name,
+              身份证号: idCard,
+              是否在职: '是',
+              是否科技人员: '否',
+              员工类型: '在职人员',
+              社保附件: socialSecurityFile,
+              备注: [
+                companyName ? `参保单位：${companyName}` : '',
+                creditCode ? `统一社会信用代码：${creditCode}` : '',
+                queryPeriod ? `社保查询期间：${queryPeriod}` : '',
+                paymentStart || paymentEnd
+                  ? `缴费期间：${paymentStart ?? ''}-${paymentEnd ?? ''}`
+                  : '',
+                paymentMonths ? `缴费月数：${paymentMonths}` : '',
+                `视觉模型：${result.model}`,
+              ].filter(Boolean).join('；'),
+            };
+          });
+      });
+    } catch (error) {
+      console.warn(
+        '[EMPLOYEE_SOCIAL_SECURITY_VISION_FAILED]',
+        this.resolveErrorMessage(error),
+      );
+      return [];
+    }
+  }
+
+  private getSocialSecurityVisionOutputSchema(): Record<string, unknown> {
+    return {
+      company_name: '参保单位全称，缺失则为空字符串',
+      credit_code: '18位统一社会信用代码，缺失则为空字符串',
+      document_type: '社保权益记录单或其他',
+      query_period: '查询期间，例如 202501-202512，缺失则为空字符串',
+      employees: [
+        {
+          id_card: '完整的18位公民身份证号码，无法确认则为空字符串',
+          name: '员工姓名',
+          payment_end: '缴费结束年月，YYYYMM 或空字符串',
+          payment_months: '缴费月数，数字或空字符串',
+          payment_start: '缴费开始年月，YYYYMM 或空字符串',
+        },
+      ],
+    };
+  }
+
+  private getSocialSecurityVisionSystemPrompt(): string {
+    return [
+      '你是中国企业社保权益记录单视觉识别助手。',
+      '只根据用户提供的 PDF 页面图片逐行识别员工明细，不要联网，不要补全或猜测身份证号。',
+      '身份证号属于敏感字段，只有18位全部清晰时才返回；末位字母统一大写。',
+      '缴费起止年月统一为 YYYYMM，缴费月数只返回数字。',
+      '必须只返回 JSON 对象，不要输出 Markdown。',
+    ].join('\n');
+  }
+
+  private extractSocialSecurityPdfPeriod(text: string): string {
+    const matched = text.match(
+      /查询时间[:：]\s*(\d{6})\s*(?:-|—|–|至|~|～)\s*(\d{6})/u,
+    );
+    return matched ? `${matched[1]}-${matched[2]}` : '';
   }
 
   private parseEmployeeWorkbook(workbook: ExcelWorkbook): {
@@ -10560,6 +14639,16 @@ export class ClientService {
       });
     }
 
+    if (sheetName === '社保权益记录单' && !idCard) {
+      errors.push({
+        fieldName: '身份证号',
+        message: '社保记录中的身份证号不能为空',
+        rowNumber,
+        sheetName,
+        suggestion: '请核对 PDF 清晰度，确认完整的18位身份证号后再导入。',
+      });
+    }
+
     if (idCard && !/^[0-9A-Za-z]{6,32}$/u.test(idCard)) {
       errors.push({
         fieldName: '身份证号',
@@ -10568,6 +14657,18 @@ export class ClientService {
         rowNumber,
         sheetName,
         suggestion: '请填写 6-32 位证件号码，身份证可填写 18 位号码。',
+      });
+    } else if (
+      /^\d{17}[\dXx]$/u.test(idCard) &&
+      !parseChineseIdCard(idCard)
+    ) {
+      errors.push({
+        fieldName: '身份证号',
+        message: '身份证号出生日期或校验位不正确',
+        rawValue: idCard,
+        rowNumber,
+        sheetName,
+        suggestion: '请对照原件核对18位身份证号。',
       });
     }
 
@@ -10641,6 +14742,13 @@ export class ClientService {
 
   private toEmployeeImportPayload(row: EmployeeImportRow): EmployeeImportPayload {
     const name = this.getEmployeeImportCell(row, ['员工姓名', '姓名', 'yg_name']);
+    const idCard = this.cleanEmployeeText(
+      this.getEmployeeImportCell(row, ['身份证号', 'id_card'])
+        .replace(/\s+/gu, '')
+        .toUpperCase(),
+      32,
+    );
+    const identity = parseChineseIdCard(idCard);
     return {
       annual_work_days: this.toNullableInteger(
         this.getEmployeeImportCell(row, ['全年工作天数', 'annual_work_days']),
@@ -10657,10 +14765,7 @@ export class ClientService {
         this.getEmployeeImportCell(row, ['入职日期', 'entry_date']),
         32,
       ),
-      id_card: this.cleanEmployeeText(
-        this.getEmployeeImportCell(row, ['身份证号', 'id_card']),
-        32,
-      ),
+      id_card: idCard,
       is_active: this.normalizeYesNoValue(
         this.getEmployeeImportCell(row, ['是否在职', 'is_active']),
         1,
@@ -10705,14 +14810,18 @@ export class ClientService {
         0,
       ),
       yg_name: name,
-      yg_nl: this.normalizeAgeRange(
-        this.getEmployeeImportCell(row, ['年龄段', 'yg_nl']),
-      ),
+      yg_nl:
+        this.normalizeAgeRange(
+          this.getEmployeeImportCell(row, ['年龄段', 'yg_nl']),
+        ) ?? identity?.ageRange ?? null,
       yg_qr: this.normalizeYesNoValue(
         this.getEmployeeImportCell(row, ['千人计划人员', 'yg_qr']),
         0,
       ),
-      yg_sex: this.normalizeGender(this.getEmployeeImportCell(row, ['性别', 'yg_sex'])),
+      yg_sex:
+        this.normalizeGender(
+          this.getEmployeeImportCell(row, ['性别', 'yg_sex']),
+        ) ?? identity?.gender ?? null,
       yg_wj: this.normalizeYesNoValue(
         this.getEmployeeImportCell(row, ['外籍人员', 'yg_wj']),
         0,
@@ -10774,6 +14883,14 @@ export class ClientService {
     materialId: string,
     rows: EmployeeImportPreviewRow[],
     fileErrors: EmployeeImportError[],
+    source: EmployeeImportPreviewResult['source'] = {
+      companyName: null,
+      creditCode: null,
+      fileName: '',
+      fileType: 'unknown',
+      queryPeriod: null,
+      recognitionMode: 'unknown',
+    },
   ): EmployeeImportPreviewResult {
     const allErrors = [
       ...fileErrors,
@@ -10800,7 +14917,40 @@ export class ClientService {
     return {
       materialId,
       rows,
+      source,
       summary,
+    };
+  }
+
+  private buildEmployeeImportPreviewSource(
+    file: StoredUploadFile,
+    rows: EmployeeImportRow[],
+  ): EmployeeImportPreviewResult['source'] {
+    const extension = extname(file.originalname || '').toLowerCase();
+    const remark = rows[0]
+      ? this.getEmployeeImportCell(rows[0], ['备注', 'remark'])
+      : '';
+    const companyName = remark.match(/参保单位[:：]([^；]+)/u)?.[1]?.trim() ?? null;
+    const creditCode = remark.match(
+      /统一社会信用代码[:：]([0-9A-Z]{18})/iu,
+    )?.[1]?.toUpperCase() ?? null;
+    const queryPeriod = remark.match(
+      /社保查询期间[:：]([^；]+)/u,
+    )?.[1]?.trim() ?? null;
+
+    return {
+      companyName,
+      creditCode,
+      fileName: file.originalname || file.filename,
+      fileType: extension === '.pdf' ? 'pdf' : ['.xls', '.xlsm', '.xlsx'].includes(extension) ? 'excel' : 'unknown',
+      queryPeriod,
+      recognitionMode: extension === '.pdf'
+        ? /视觉模型[:：]/u.test(remark)
+          ? 'vision'
+          : 'pdf_text'
+        : ['.xls', '.xlsm', '.xlsx'].includes(extension)
+          ? 'excel'
+          : 'unknown',
     };
   }
 
@@ -12525,7 +16675,11 @@ export class ClientService {
         .filter((value): value is Date => Boolean(value))
         .sort((left, right) => left.getTime() - right.getTime())[0] ?? null;
 
-      if (completedNow.length === 0 && declaration.currentNodeName === summaryNode?.name && declaration.deadline?.getTime() === nextDeadline?.getTime()) {
+      if (
+        completedNow.length === 0
+        && declaration.currentNodeName === summaryNode?.name
+        && this.formatDate(declaration.deadline) === this.formatDate(nextDeadline)
+      ) {
         continue;
       }
       let nextSnapshot = snapshot;
@@ -12745,6 +16899,16 @@ export class ClientService {
       return null;
     }
     return this.calculateGaoxinScore(declaration.enterpriseId, scoreRules);
+  }
+
+  private hasCompleteFinanceStatement(value?: null | Record<string, unknown>): boolean {
+    if (!value) {
+      return false;
+    }
+    return (
+      ['fz', 'net_profit', 'zxc'].every((field) => this.isFilledValue(value[field])) &&
+      this.isFilledValue(value.main_business_income ?? value.total_revenue)
+    );
   }
 
   async getClientProjectGaoxinScore(
@@ -16011,9 +20175,11 @@ ${body}
         total: 0,
       };
     }
-    if (moduleKey === 'property' && tabKey === 'intellectualProperty') {
+    if (moduleKey === 'property') {
       await this.renumberClientIpCodes(enterpriseId);
-      await this.syncClientTransformationCodesFromIpCodes(enterpriseId);
+    }
+    if (moduleKey === 'property' && tabKey === 'transformation') {
+      await this.renumberClientTransformationCodes(enterpriseId);
     }
 
     const where: Record<string, unknown> = {
@@ -16030,8 +20196,28 @@ ${body}
       },
       where,
     });
+    if (moduleKey === 'property') {
+      const ipRows = await this.enterprisePropertyRecordRepo.find({
+        where: {
+          enterpriseId,
+          recordType: 'intellectual_property',
+          status: 1,
+        },
+      });
+      rows.splice(
+        0,
+        rows.length,
+        ...this.sortClientPropertyRowsByRelatedIpCode(
+          rows as EnterprisePropertyRecordEntity[],
+          ipRows,
+        ),
+      );
+    }
 
     const items = rows.map((row) => this.toProfileRecordPayload(row, config));
+    if (moduleKey === 'property') {
+      await this.enrichClientPropertyRelationLabels(enterpriseId, items);
+    }
     return {
       items,
       total: items.length,
@@ -16503,13 +20689,13 @@ ${body}
 
     if (tabKey === 'intellectualProperty') {
       await this.renumberClientIpCodes(enterpriseId);
-      await this.syncClientTransformationCodesFromIpCodes(enterpriseId);
+      await this.renumberClientTransformationCodes(enterpriseId);
       await this.syncClientResearchTransformationRelationsFromIps(enterpriseId);
       return;
     }
 
     if (tabKey === 'transformation') {
-      await this.syncClientTransformationCodesFromIpCodes(enterpriseId);
+      await this.renumberClientTransformationCodes(enterpriseId);
       await this.syncClientResearchTransformationRelationsFromIps(enterpriseId);
       return;
     }
@@ -16596,24 +20782,9 @@ ${body}
         status: 1,
       },
     });
-    rows.sort((left, right) => {
-      const typeDiff =
-        this.resolveClientIpTypeSort(left.softWorkType) -
-        this.resolveClientIpTypeSort(right.softWorkType);
-      if (typeDiff !== 0) {
-        return typeDiff;
-      }
+    const orderedRows = this.sortClientIpRowsForCodeGeneration(rows);
 
-      const dateDiff =
-        this.resolveClientIpSortTime(left) - this.resolveClientIpSortTime(right);
-      if (dateDiff !== 0) {
-        return dateDiff;
-      }
-
-      return Number(left.id) - Number(right.id);
-    });
-
-    const changedRows = rows.filter((row, index) => {
+    const changedRows = orderedRows.filter((row, index) => {
       const nextCode = this.formatSequentialCode('IP', index + 1);
       if (row.ipCode === nextCode) {
         return false;
@@ -16626,7 +20797,7 @@ ${body}
     }
   }
 
-  private async syncClientTransformationCodesFromIpCodes(
+  private async renumberClientTransformationCodes(
     enterpriseId: string,
   ): Promise<void> {
     const [ipRows, transformationRows] = await Promise.all([
@@ -16646,27 +20817,26 @@ ${body}
       }),
     ]);
     const ipById = new Map(ipRows.map((ip) => [String(ip.id), ip]));
+    const orderedRows = this.sortClientPropertyRowsByRelatedIpCode(
+      transformationRows,
+      ipRows,
+    );
     const changedRows: EnterprisePropertyRecordEntity[] = [];
 
-    transformationRows.forEach((row) => {
-      const firstIpId = this.parseRelationIds(row.relatedIpIds)[0];
-      const ipCode = firstIpId ? ipById.get(firstIpId)?.ipCode : null;
-      const transformationCode = this.toTransformationCodeFromIpCode(ipCode);
-      if (!transformationCode) {
-        return;
-      }
-
-      const nextName = this.buildTransformationNameFromCode(
-        transformationCode,
+    orderedRows.forEach((row, index) => {
+      const firstIpId = this.resolveEarliestRelatedIpId(row.relatedIpIds, ipRows);
+      const nextName = this.normalizeTransformationStoredName(
         row.transformationName,
+        ipById.get(firstIpId ?? '')?.softWorkName,
       );
+      const nextCode = this.formatSequentialCode('成果', index + 1);
       if (
-        row.transformationCode === transformationCode &&
+        row.transformationCode === nextCode &&
         row.transformationName === nextName
       ) {
         return;
       }
-      row.transformationCode = transformationCode;
+      row.transformationCode = nextCode;
       row.transformationName = nextName;
       changedRows.push(row);
     });
@@ -16680,6 +20850,9 @@ ${body}
     enterpriseId: string,
     target: Partial<EnterprisePropertyRecordEntity>,
   ): Promise<void> {
+    target.transformationName = this.normalizeTransformationStoredName(
+      target.transformationName,
+    );
     const firstIpId = this.parseRelationIds(target.relatedIpIds)[0];
     if (!firstIpId) {
       return;
@@ -16693,15 +20866,9 @@ ${body}
         status: 1,
       },
     });
-    const transformationCode = this.toTransformationCodeFromIpCode(ip?.ipCode);
-    if (!transformationCode) {
-      return;
-    }
-
-    target.transformationCode = transformationCode;
-    target.transformationName = this.buildTransformationNameFromCode(
-      transformationCode,
+    target.transformationName = this.normalizeTransformationStoredName(
       target.transformationName,
+      ip?.softWorkName,
     );
   }
 
@@ -16747,20 +20914,249 @@ ${body}
     return parsed ?? Number.MAX_SAFE_INTEGER;
   }
 
-  private toTransformationCodeFromIpCode(ipCode: null | string | undefined) {
-    const match = ipCode?.match(/^IP(\d+)$/u);
-    return match ? `成果${match[1]}` : null;
+  private sortClientIpRowsForNumbering(
+    rows: EnterprisePropertyRecordEntity[],
+  ): EnterprisePropertyRecordEntity[] {
+    return [...rows].sort((left, right) => {
+      const codeDiff =
+        this.resolveClientIpCodeRank(left) - this.resolveClientIpCodeRank(right);
+      if (codeDiff !== 0) {
+        return codeDiff;
+      }
+
+      return Number(left.id) - Number(right.id);
+    });
   }
 
-  private buildTransformationNameFromCode(
-    code: string,
-    currentName: null | string | undefined,
+  private sortClientIpRowsForCodeGeneration(
+    rows: EnterprisePropertyRecordEntity[],
+  ): EnterprisePropertyRecordEntity[] {
+    return [...rows].sort((left, right) => {
+      const typeDiff =
+        this.resolveClientIpTypeSort(left.softWorkType) -
+        this.resolveClientIpTypeSort(right.softWorkType);
+      if (typeDiff !== 0) {
+        return typeDiff;
+      }
+
+      const applicationDateDiff =
+        this.resolveClientIpApplicationSortTime(left) -
+        this.resolveClientIpApplicationSortTime(right);
+      if (applicationDateDiff !== 0) {
+        return applicationDateDiff;
+      }
+
+      const dateDiff =
+        this.resolveClientIpSortTime(left) - this.resolveClientIpSortTime(right);
+      if (dateDiff !== 0) {
+        return dateDiff;
+      }
+
+      return Number(left.id) - Number(right.id);
+    });
+  }
+
+  private sortClientPropertyRowsByRelatedIpCode(
+    rows: EnterprisePropertyRecordEntity[],
+    ipRows: EnterprisePropertyRecordEntity[],
+  ): EnterprisePropertyRecordEntity[] {
+    const ipRanks = new Map(
+      ipRows.map((ip) => [
+        String(ip.id),
+        this.resolveClientIpCodeRank(ip),
+      ]),
+    );
+    return [...rows].sort((left, right) => {
+      const rankDiff =
+        this.resolveClientPropertyRowIpRank(left, ipRanks) -
+        this.resolveClientPropertyRowIpRank(right, ipRanks);
+      if (rankDiff !== 0) {
+        return rankDiff;
+      }
+
+      const codeDiff = this.resolveClientPropertyRowCode(left).localeCompare(
+        this.resolveClientPropertyRowCode(right),
+        'zh-CN',
+        { numeric: true },
+      );
+      if (codeDiff !== 0) {
+        return codeDiff;
+      }
+      return String(left.id ?? '').localeCompare(String(right.id ?? ''), 'zh-CN', {
+        numeric: true,
+      });
+    });
+  }
+
+  private resolveClientPropertyRowIpRank(
+    row: EnterprisePropertyRecordEntity,
+    ipRanks: Map<string, number>,
+  ): number {
+    const relatedIpIds =
+      row.recordType === 'intellectual_property'
+        ? [String(row.id)]
+        : this.parseRelationIds(row.relatedIpIds);
+    const ranks = relatedIpIds
+      .map((id) => ipRanks.get(id))
+      .filter((rank): rank is number => rank !== undefined);
+    return ranks.length > 0 ? Math.min(...ranks) : Number.MAX_SAFE_INTEGER;
+  }
+
+  private resolveClientIpCodeRank(
+    ip: EnterprisePropertyRecordEntity | undefined,
+  ): number {
+    const match = ip?.ipCode?.trim().match(/^IP(\d+)$/iu);
+    return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+  }
+
+  private resolveClientPropertyRowCode(
+    row: EnterprisePropertyRecordEntity | undefined,
   ): string {
-    const name = this.toNullableStringFromUnknown(currentName);
-    if (!name || /^成果\d+/u.test(name)) {
-      return code;
+    if (!row) {
+      return '';
     }
-    return `${code}-${name}`;
+    const codeByType: Record<string, null | string> = {
+      intellectual_property: row.ipCode,
+      product_service: row.psCode,
+      research_project: row.kyProjectNum,
+      transformation: row.transformationCode,
+    };
+    return codeByType[row.recordType] ?? '';
+  }
+
+  private sortClientRelationIdsByRelatedIpCode(
+    ids: string[],
+    recordType: string,
+    rows: EnterprisePropertyRecordEntity[],
+    ipRows: EnterprisePropertyRecordEntity[],
+  ): string[] {
+    const ipRanks = new Map(
+      ipRows.map((ip) => [
+        String(ip.id),
+        this.resolveClientIpCodeRank(ip),
+      ]),
+    );
+    const targetRows = new Map(
+      rows
+        .filter((row) => row.recordType === recordType)
+        .map((row) => [String(row.id), row]),
+    );
+    const uniqueIds = [...new Set(ids.map((id) => String(id).trim()).filter(Boolean))];
+
+    return uniqueIds.sort((left, right) => {
+      const leftRow = targetRows.get(left);
+      const rightRow = targetRows.get(right);
+      const leftRank =
+        recordType === 'intellectual_property'
+          ? ipRanks.get(left)
+          : leftRow
+            ? this.resolveClientPropertyRowIpRank(leftRow, ipRanks)
+            : Number.MAX_SAFE_INTEGER;
+      const rightRank =
+        recordType === 'intellectual_property'
+          ? ipRanks.get(right)
+          : rightRow
+            ? this.resolveClientPropertyRowIpRank(rightRow, ipRanks)
+            : Number.MAX_SAFE_INTEGER;
+      const rankDiff =
+        (leftRank ?? Number.MAX_SAFE_INTEGER) -
+        (rightRank ?? Number.MAX_SAFE_INTEGER);
+      if (rankDiff !== 0) {
+        return rankDiff;
+      }
+
+      const codeDiff = this.resolveClientPropertyRowCode(leftRow).localeCompare(
+        this.resolveClientPropertyRowCode(rightRow),
+        'zh-CN',
+        { numeric: true },
+      );
+      return codeDiff || left.localeCompare(right, 'zh-CN', { numeric: true });
+    });
+  }
+
+  private resolveEarliestRelatedIpId(
+    relatedIpIds: null | string | undefined,
+    ipRows: EnterprisePropertyRecordEntity[],
+  ): string | undefined {
+    const ipRanks = new Map(
+      ipRows.map((ip) => [
+        String(ip.id),
+        this.resolveClientIpCodeRank(ip),
+      ]),
+    );
+    return this.parseRelationIds(relatedIpIds)
+      .sort(
+        (left, right) =>
+          (ipRanks.get(left) ?? Number.MAX_SAFE_INTEGER) -
+          (ipRanks.get(right) ?? Number.MAX_SAFE_INTEGER),
+      )[0];
+  }
+
+  private async listClientPropertyDraftsSortedByIpCode(
+    enterpriseId: string,
+    rows: AiDraftEntity[],
+  ): Promise<{ items: ClientAiDraftItem[]; total: number }> {
+    await this.renumberClientIpCodes(enterpriseId);
+    const ipRows = await this.enterprisePropertyRecordRepo.find({
+      where: {
+        enterpriseId,
+        recordType: 'intellectual_property',
+        status: 1,
+      },
+    });
+    const ipRanks = new Map(
+      ipRows.map((ip) => [
+        String(ip.id),
+        this.resolveClientIpCodeRank(ip),
+      ]),
+    );
+    const items = await this.enrichClientPropertyDraftItemsWithReviewWarnings(
+      enterpriseId,
+      rows.map((row) => this.toClientAiDraftItem(row)),
+    );
+    items.sort((left, right) => {
+      const leftRank = this.resolveClientPropertyDraftIpRank(left, ipRanks);
+      const rightRank = this.resolveClientPropertyDraftIpRank(right, ipRanks);
+      return leftRank - rightRank || left.id.localeCompare(right.id, 'zh-CN', {
+        numeric: true,
+      });
+    });
+    return { items, total: rows.length };
+  }
+
+  private resolveClientPropertyDraftIpRank(
+    draft: ClientAiDraftItem,
+    ipRanks: Map<string, number>,
+  ): number {
+    const relatedIpIds = this.parseRelationIds(
+      this.toNullableStringFromUnknown(draft.draftPayload.related_ip_ids),
+    );
+    const ranks = relatedIpIds
+      .map((id) => ipRanks.get(id))
+      .filter((rank): rank is number => rank !== undefined);
+    return ranks.length > 0 ? Math.min(...ranks) : Number.MAX_SAFE_INTEGER;
+  }
+
+  private resolveClientIpApplicationSortTime(
+    row: EnterprisePropertyRecordEntity,
+  ): number {
+    const parsed =
+      this.parseDateOnlyTime(row.applyDate) ??
+      this.parseDateOnlyTime(row.authorizeDate);
+    return parsed ?? Number.MAX_SAFE_INTEGER;
+  }
+
+  private normalizeTransformationStoredName(
+    currentName: null | string | undefined,
+    fallbackName?: null | string,
+  ): string {
+    const name = (this.toNullableStringFromUnknown(currentName) ?? '')
+      .replace(/^成果\d+\s*[-—_:：]\s*/u, '')
+      .trim();
+    if (!name || /^成果\d+$/u.test(name)) {
+      return this.toNullableStringFromUnknown(fallbackName) ?? '未命名技术成果';
+    }
+    return name;
   }
 
   private isClientRdCode(value: unknown): value is string {
@@ -17285,10 +21681,10 @@ ${body}
     const recentFinancialRecords = [...financialRecords]
       .sort((left, right) => String(right.year ?? '').localeCompare(String(left.year ?? '')))
       .slice(0, 3);
-    const totalRevenue = this.toNumberValue(latestFinance?.totalRevenue ?? latestFinance?.xxsr);
+    const totalRevenue = this.toNumberValue(latestFinance?.mainBusinessIncome ?? latestFinance?.totalRevenue ?? latestFinance?.xxsr);
     const highTechIncome = this.toNumberValue(latestFinance?.highTechIncome);
     const threeYearSalesRevenue = recentFinancialRecords.reduce(
-      (total, item) => total + this.toNumberValue(item.xxsr ?? item.totalRevenue),
+      (total, item) => total + this.toNumberValue(item.mainBusinessIncome ?? item.totalRevenue ?? item.xxsr),
       0,
     );
     const threeYearRdExpense = recentFinancialRecords.reduce(
@@ -17315,7 +21711,7 @@ ${body}
       : 0;
     // 财务金额按企业资料中的万元口径计算；高企研发费用比例门槛由
     // 最近一年销售收入决定，不能固定为单一阈值。
-    const latestSalesRevenue = this.toNumberValue(latestFinance?.xxsr ?? latestFinance?.totalRevenue);
+    const latestSalesRevenue = this.toNumberValue(latestFinance?.mainBusinessIncome ?? latestFinance?.totalRevenue ?? latestFinance?.xxsr);
     const requiredRdExpenseRatio = latestSalesRevenue < 5000
       ? 5
       : totalRevenue <= 20_000
@@ -17611,7 +22007,7 @@ ${body}
     const latestFinance = [...financeRecords].sort((left, right) =>
       String(right.year ?? '').localeCompare(String(left.year ?? '')),
     )[0];
-    const totalRevenue = this.toNumberValue(latestFinance?.totalRevenue ?? latestFinance?.xxsr);
+    const totalRevenue = this.toNumberValue(latestFinance?.mainBusinessIncome ?? latestFinance?.totalRevenue ?? latestFinance?.xxsr);
     const rdExpense = this.toNumberValue(latestFinance?.yffy);
     const highTechIncome = this.toNumberValue(latestFinance?.highTechIncome);
     const techEmployeeCount = employees.filter((item) => item.isKjyf === 1).length;
@@ -18116,7 +22512,11 @@ ${body}
         }
       : null;
 
-    const auditNodes = await this.buildClientDeclarationFlowNodes(row, detail.updateTime);
+    const auditNodes = await this.buildClientDeclarationFlowNodes(
+      row,
+      detail.updateTime,
+      detail.activeNodeNames,
+    );
     const events = this.buildClientDeclarationFlowEvents({
       detail,
       materialSnapshot,
@@ -18136,6 +22536,7 @@ ${body}
   private async buildClientDeclarationFlowNodes(
     row: ClientDeclarationEntity,
     updateTime: string,
+    activeNodeNames: string[],
   ): Promise<ClientDeclarationFlowNode[]> {
     const scheme = this.parseJsonObject(row.snapshotJson).scheme as
       | ResolvedDeclarationScheme
@@ -18146,6 +22547,7 @@ ${body}
     if (configuredNodes?.length) {
       const snapshot = this.parseJsonObject(row.snapshotJson);
       const completedNames = this.getCompletedFlowNodeNames(snapshot);
+      const activeNodeNameSet = new Set(activeNodeNames);
       const qualificationByNodeName = await this.resolveFlowNodeQualifications(
         row.enterpriseId,
         configuredNodes,
@@ -18154,7 +22556,7 @@ ${body}
         const name = item.name?.trim() ?? '';
         const completed = completedNames.includes(name);
         const waiting = !completed && this.isFlowNodeWaiting(item, new Date());
-        const active = !completed && this.isFlowNodeActive(item, new Date(), completedNames);
+        const active = !completed && activeNodeNameSet.has(name);
         const nodeStatus =
           row.status === 'rejected' && item.name === row.currentNodeName
             ? 'rejected'
@@ -19261,6 +23663,7 @@ ${body}
           inventor: 'inventor',
           ip_code: 'ipCode',
           ip_level: 'ipLevel',
+          ip_tech_category: 'ipTechCategory',
           is_core_ip: 'isCoreIp',
           obtain_method: 'obtainMethod',
           related_ps_ids: 'relatedPsIds',
@@ -19439,6 +23842,182 @@ ${body}
     return payload;
   }
 
+  private async enrichClientPropertyRelationLabels(
+    enterpriseId: string,
+    items: Record<string, unknown>[],
+  ): Promise<void> {
+    const rows = await this.enterprisePropertyRecordRepo.find({
+      where: { enterpriseId, status: 1 },
+    });
+    const recordsByType = new Map<string, Map<string, string>>();
+    const addRecords = (
+      recordType: string,
+      codeField: keyof EnterprisePropertyRecordEntity,
+      nameField: keyof EnterprisePropertyRecordEntity,
+    ) => {
+      const records = new Map<string, string>();
+      rows
+        .filter((row) => row.recordType === recordType)
+        .forEach((row) => {
+          const code = this.toNullableStringFromUnknown(row[codeField]);
+          const name = this.toNullableStringFromUnknown(row[nameField]);
+          if (code || name) {
+            records.set(
+              String(row.id),
+              this.formatClientPropertyRelationLabel(code, name),
+            );
+          }
+        });
+      recordsByType.set(recordType, records);
+    };
+
+    addRecords('intellectual_property', 'ipCode', 'softWorkName');
+    addRecords('research_project', 'kyProjectNum', 'kyProjectName');
+    addRecords('product_service', 'psCode', 'psName');
+    addRecords('transformation', 'transformationCode', 'transformationName');
+
+    const relationConfig: Array<{
+      field: 'related_ip_ids' | 'related_ps_ids' | 'related_rd_ids' | 'related_transformation_ids';
+      labelField: string;
+      recordType: string;
+    }> = [
+      { field: 'related_ip_ids', labelField: 'related_ip_labels', recordType: 'intellectual_property' },
+      { field: 'related_rd_ids', labelField: 'related_rd_labels', recordType: 'research_project' },
+      { field: 'related_ps_ids', labelField: 'related_ps_labels', recordType: 'product_service' },
+      {
+        field: 'related_transformation_ids',
+        labelField: 'related_transformation_labels',
+        recordType: 'transformation',
+      },
+    ];
+    items.forEach((item) => {
+      relationConfig.forEach(({ field, labelField, recordType }) => {
+        const ids = this.parseRelationIds(
+          this.toNullableStringFromUnknown(item[field]),
+        );
+        if (ids.length === 0) {
+          item[labelField] = null;
+          return;
+        }
+        const labelMap = recordsByType.get(recordType) ?? new Map();
+        const ipRows = rows.filter(
+          (row) => row.recordType === 'intellectual_property',
+        );
+        const orderedIds = this.sortClientRelationIdsByRelatedIpCode(
+          ids,
+          recordType,
+          rows,
+          ipRows,
+        );
+        item[labelField] = orderedIds
+          .map((id) => labelMap.get(id) ?? id)
+          .filter(Boolean)
+          .join(',');
+      });
+    });
+  }
+
+  private async enrichClientPropertyDraftRelationLabels(
+    enterpriseId: string,
+    items: ClientAiDraftItem[],
+  ): Promise<void> {
+    const rows = await this.enterprisePropertyRecordRepo.find({
+      where: { enterpriseId, status: 1 },
+    });
+    const ipRows = rows.filter(
+      (row) => row.recordType === 'intellectual_property',
+    );
+    const relationLabels = new Map<string, Map<string, string>>([
+      [
+        'intellectual_property',
+        new Map(
+          rows
+            .filter((row) => row.recordType === 'intellectual_property')
+            .map((row) => [
+              String(row.id),
+              this.formatClientPropertyRelationLabel(row.ipCode, row.softWorkName),
+            ]),
+        ),
+      ],
+      [
+        'research_project',
+        new Map(
+          rows
+            .filter((row) => row.recordType === 'research_project')
+            .map((row) => [
+              String(row.id),
+              this.formatClientPropertyRelationLabel(
+                row.kyProjectNum,
+                row.kyProjectName,
+              ),
+            ]),
+        ),
+      ],
+      [
+        'product_service',
+        new Map(
+          rows
+            .filter((row) => row.recordType === 'product_service')
+            .map((row) => [
+              String(row.id),
+              this.formatClientPropertyRelationLabel(row.psCode, row.psName),
+            ]),
+        ),
+      ],
+      [
+        'transformation',
+        new Map(
+          rows
+            .filter((row) => row.recordType === 'transformation')
+            .map((row) => [
+              String(row.id),
+              this.formatClientPropertyRelationLabel(
+                row.transformationCode,
+                row.transformationName,
+              ),
+            ]),
+        ),
+      ],
+    ]);
+    const relationConfig = [
+      ['related_ip_ids', 'related_ip_labels', 'intellectual_property'],
+      ['related_rd_ids', 'related_rd_labels', 'research_project'],
+      ['related_ps_ids', 'related_ps_labels', 'product_service'],
+      [
+        'related_transformation_ids',
+        'related_transformation_labels',
+        'transformation',
+      ],
+    ] as const;
+
+    items.forEach((item) => {
+      relationConfig.forEach(([field, labelField, recordType]) => {
+        const ids = this.parseRelationIds(
+          this.toNullableStringFromUnknown(item.draftPayload[field]),
+        );
+        const orderedIds = this.sortClientRelationIdsByRelatedIpCode(
+          ids,
+          recordType,
+          rows,
+          ipRows,
+        );
+        item.draftPayload[labelField] = orderedIds
+          .map((id) => relationLabels.get(recordType)?.get(id) ?? id)
+          .join('、');
+      });
+    });
+  }
+
+  private formatClientPropertyRelationLabel(
+    code: null | string,
+    name: null | string,
+  ): string {
+    if (code && name) {
+      return `${code} - ${name}`;
+    }
+    return code ?? name ?? '';
+  }
+
   private getProfileRecordAttachmentPaths(
     entity: Record<string, unknown>,
     config: ProfileRecordConfig,
@@ -19490,10 +24069,27 @@ ${body}
       'htStatus',
       'isKjyf',
       'kyProjectStatus',
+      'fz',
+      'highTechIncome',
+      'lrTotal',
+      'mainBusinessIncome',
+      'netAssets',
+      'netProfit',
       'photoStatus',
       'q',
+      'rdDepreciation',
+      'rdDesignFee',
+      'rdDirectInput',
+      'rdEntrustedDevelopment',
+      'rdEquipmentDebuggingFee',
+      'rdIntangibleAmortization',
+      'rdOtherExpense',
+      'rdPersonnelCost',
       'softWorkStatus',
       'softWorkType',
+      'totalRevenue',
+      'xxsr',
+      'yffy',
       'ygLx',
       'ygLxgg',
       'ygNl',
@@ -19505,6 +24101,7 @@ ${body}
       'zhStatus',
       'zhType',
       'zsClass',
+      'zxc',
     ]);
 
     if (entityField === 'isCoreIp') {
@@ -19762,6 +24359,26 @@ ${body}
 
     const numberValue = Number(value);
     return Number.isFinite(numberValue) ? numberValue : null;
+  }
+
+  private normalizeConfidenceScore(
+    value: unknown,
+    fallback: unknown,
+    min = 0,
+    max = 100,
+  ): number {
+    const numberValue =
+      this.toNullableNumber(value) ?? this.toNullableNumber(fallback) ?? min;
+    return Math.min(max, Math.max(min, numberValue));
+  }
+
+  private normalizeOptionalConfidenceScore(
+    value: unknown,
+    fallback?: unknown,
+  ): null | number {
+    const numberValue =
+      this.toNullableNumber(value) ?? this.toNullableNumber(fallback);
+    return numberValue === null ? null : Math.min(100, Math.max(0, numberValue));
   }
 
   private toNullableNumericString(value: unknown): null | string {

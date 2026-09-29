@@ -21,9 +21,54 @@ CREATE TABLE IF NOT EXISTS `sys_user` (
   UNIQUE KEY `uk_sys_user_username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `sys_app` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(64) NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  `default_portal` VARCHAR(16) NOT NULL DEFAULT 'admin',
+  `remark` VARCHAR(255) DEFAULT NULL,
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_sys_app_code` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `sys_app_client` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `app_code` VARCHAR(64) NOT NULL,
+  `client_id` VARCHAR(128) NOT NULL,
+  `client_type` VARCHAR(32) NOT NULL DEFAULT 'public',
+  `redirect_uris` TEXT NULL,
+  `post_logout_redirect_uris` TEXT NULL,
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_sys_app_client_id` (`client_id`),
+  KEY `idx_sys_app_client_app` (`app_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `sys_user_app` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT NOT NULL,
+  `app_code` VARCHAR(64) NOT NULL,
+  `portal_type` VARCHAR(16) NOT NULL DEFAULT 'admin',
+  `home_path` VARCHAR(255) DEFAULT NULL,
+  `is_default` TINYINT NOT NULL DEFAULT 0,
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_sys_user_app_portal` (`user_id`, `app_code`, `portal_type`),
+  KEY `idx_sys_user_app_user` (`user_id`),
+  KEY `idx_sys_user_app_app_portal` (`app_code`, `portal_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `sys_role` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `portal_type` VARCHAR(16) NOT NULL DEFAULT 'admin',
+  `app_code` VARCHAR(64) NOT NULL DEFAULT 'kjqb',
   `code` VARCHAR(64) NOT NULL,
   `name` VARCHAR(64) NOT NULL,
   `remark` VARCHAR(255) DEFAULT NULL,
@@ -31,7 +76,7 @@ CREATE TABLE IF NOT EXISTS `sys_role` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_sys_role_portal_code` (`portal_type`, `code`)
+  UNIQUE KEY `uk_sys_role_app_portal_code` (`app_code`, `portal_type`, `code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `sys_user_role` (
@@ -47,6 +92,7 @@ CREATE TABLE IF NOT EXISTS `sys_user_role` (
 CREATE TABLE IF NOT EXISTS `sys_permission` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `portal_type` VARCHAR(16) NOT NULL DEFAULT 'admin',
+  `app_code` VARCHAR(64) NOT NULL DEFAULT 'kjqb',
   `code` VARCHAR(128) NOT NULL,
   `name` VARCHAR(128) NOT NULL,
   `type` VARCHAR(32) NOT NULL,
@@ -55,7 +101,7 @@ CREATE TABLE IF NOT EXISTS `sys_permission` (
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_sys_permission_portal` (`portal_type`),
-  UNIQUE KEY `uk_sys_permission_portal_code` (`portal_type`, `code`)
+  UNIQUE KEY `uk_sys_permission_app_portal_code` (`app_code`, `portal_type`, `code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `sys_role_permission` (
@@ -94,6 +140,7 @@ CREATE TABLE IF NOT EXISTS `sys_dept` (
 CREATE TABLE IF NOT EXISTS `sys_menu` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
   `portal_type` VARCHAR(16) NOT NULL DEFAULT 'admin',
+  `app_code` VARCHAR(64) NOT NULL DEFAULT 'kjqb',
   `parent_id` BIGINT DEFAULT NULL,
   `name` VARCHAR(128) NOT NULL,
   `path` VARCHAR(255) NOT NULL,
@@ -109,6 +156,8 @@ CREATE TABLE IF NOT EXISTS `sys_menu` (
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_sys_menu_portal` (`portal_type`),
+  KEY `idx_sys_menu_app_portal` (`app_code`, `portal_type`),
+  KEY `idx_sys_menu_app_portal_parent` (`app_code`, `portal_type`, `parent_id`),
   KEY `idx_sys_menu_portal_parent` (`portal_type`, `parent_id`),
   KEY `idx_sys_menu_parent` (`parent_id`),
   KEY `idx_sys_menu_path` (`path`)
@@ -1107,3 +1156,260 @@ SELECT id, 'enterprise-user', 'user', 'enterprise/user/list', NULL, 'menu', NULL
 FROM `sys_menu`
 WHERE `path` = '/enterprise'
   AND NOT EXISTS (SELECT 1 FROM `sys_menu` WHERE `name` = 'enterprise-user');
+
+-- CRM 合同、执行单同步基线：合同仅保存在同步记录中，不写入企业合同台账。
+CREATE TABLE IF NOT EXISTS `biz_crm_contract_sync_record` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `source_request_id` VARCHAR(128) NOT NULL,
+  `source_record_id` VARCHAR(128) DEFAULT NULL,
+  `source_updated_at` DATETIME DEFAULT NULL,
+  `source_version` VARCHAR(64) DEFAULT NULL,
+  `event_type` VARCHAR(32) NOT NULL DEFAULT 'created',
+  `sequence_no` VARCHAR(64) DEFAULT NULL,
+  `contract_no` VARCHAR(128) DEFAULT NULL,
+  `customer_contract_no` VARCHAR(128) DEFAULT NULL,
+  `vendor_name` VARCHAR(128) DEFAULT NULL,
+  `contract_name` VARCHAR(255) DEFAULT NULL,
+  `account_manager_name` VARCHAR(64) DEFAULT NULL,
+  `company_name` VARCHAR(255) NOT NULL,
+  `enterprise_id` BIGINT DEFAULT NULL,
+  `enterprise_name` VARCHAR(255) DEFAULT NULL,
+  `import_result_json` LONGTEXT DEFAULT NULL,
+  `payload_json` LONGTEXT NOT NULL,
+  `process_status` VARCHAR(32) NOT NULL DEFAULT 'received',
+  `failure_reason` VARCHAR(1000) DEFAULT NULL,
+  `retry_count` INT NOT NULL DEFAULT 0,
+  `last_processed_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_crm_contract_sync_source_request` (`source_request_id`),
+  KEY `idx_biz_crm_contract_sync_source_record_id` (`source_record_id`),
+  KEY `idx_biz_crm_contract_sync_contract_no` (`contract_no`),
+  KEY `idx_biz_crm_contract_sync_source_updated_at` (`source_updated_at`),
+  KEY `idx_biz_crm_contract_sync_event_type` (`event_type`),
+  KEY `idx_biz_crm_contract_sync_company_name` (`company_name`),
+  KEY `idx_biz_crm_contract_sync_enterprise_id` (`enterprise_id`),
+  KEY `idx_biz_crm_contract_sync_status` (`process_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `biz_crm_execution_order_sync_record` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `source_request_id` VARCHAR(128) NOT NULL,
+  `source_record_id` VARCHAR(128) DEFAULT NULL,
+  `source_updated_at` DATETIME DEFAULT NULL,
+  `source_version` VARCHAR(64) DEFAULT NULL,
+  `event_type` VARCHAR(32) NOT NULL DEFAULT 'created',
+  `order_no` VARCHAR(128) NOT NULL,
+  `company_name` VARCHAR(255) NOT NULL,
+  `contract_no` VARCHAR(128) DEFAULT NULL,
+  `contract_review_status` VARCHAR(64) DEFAULT NULL,
+  `execution_order_name` VARCHAR(500) NOT NULL,
+  `is_carried_forward` VARCHAR(32) DEFAULT NULL,
+  `execution_department` VARCHAR(128) DEFAULT NULL,
+  `account_manager_name` VARCHAR(64) DEFAULT NULL,
+  `product_manager_name` VARCHAR(64) DEFAULT NULL,
+  `enterprise_id` BIGINT DEFAULT NULL,
+  `enterprise_name` VARCHAR(255) DEFAULT NULL,
+  `recognized_project_codes` VARCHAR(255) DEFAULT NULL,
+  `intellectual_property_count` INT DEFAULT NULL,
+  `declaration_ids_json` LONGTEXT DEFAULT NULL,
+  `payload_json` LONGTEXT NOT NULL,
+  `process_status` VARCHAR(32) NOT NULL DEFAULT 'received',
+  `failure_reason` VARCHAR(1000) DEFAULT NULL,
+  `retry_count` INT NOT NULL DEFAULT 0,
+  `last_processed_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_crm_execution_sync_source_request` (`source_request_id`),
+  KEY `idx_biz_crm_execution_sync_source_record_id` (`source_record_id`),
+  KEY `idx_biz_crm_execution_sync_order_no` (`order_no`),
+  KEY `idx_biz_crm_execution_sync_company_name` (`company_name`),
+  KEY `idx_biz_crm_execution_sync_contract_no` (`contract_no`),
+  KEY `idx_biz_crm_execution_sync_source_updated_at` (`source_updated_at`),
+  KEY `idx_biz_crm_execution_sync_event_type` (`event_type`),
+  KEY `idx_biz_crm_execution_sync_enterprise_id` (`enterprise_id`),
+  KEY `idx_biz_crm_execution_sync_status` (`process_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `biz_crm_sync_attempt_log` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `record_type` VARCHAR(32) NOT NULL,
+  `record_id` BIGINT NOT NULL,
+  `attempt_type` VARCHAR(32) NOT NULL,
+  `status` VARCHAR(32) NOT NULL,
+  `operator_name` VARCHAR(64) DEFAULT NULL,
+  `result_json` LONGTEXT DEFAULT NULL,
+  `failure_reason` VARCHAR(1000) DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_biz_crm_sync_attempt_record` (`record_type`, `record_id`),
+  KEY `idx_biz_crm_sync_attempt_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `sys_permission` (`code`, `name`, `type`, `status`, `created_at`, `updated_at`)
+SELECT 'Crm:Sync:List', 'CRM同步记录查看', 'menu', 1, NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM `sys_permission` WHERE `code` = 'Crm:Sync:List');
+
+INSERT INTO `sys_permission` (`code`, `name`, `type`, `status`, `created_at`, `updated_at`)
+SELECT 'Crm:Sync:Retry', 'CRM同步重新执行', 'button', 1, NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM `sys_permission` WHERE `code` = 'Crm:Sync:Retry');
+
+INSERT INTO `sys_role_permission` (`role_id`, `permission_id`, `created_at`, `updated_at`)
+SELECT role.`id`, permission.`id`, NOW(), NOW()
+FROM `sys_role` role
+JOIN `sys_permission` permission ON permission.`code` IN ('Crm:Sync:List', 'Crm:Sync:Retry')
+WHERE role.`code` IN ('admin', 'super_admin')
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_role_permission` existed
+    WHERE existed.`role_id` = role.`id` AND existed.`permission_id` = permission.`id`
+  );
+
+INSERT INTO `sys_menu` (
+  `portal_type`, `parent_id`, `name`, `path`, `component`, `redirect_path`,
+  `menu_type`, `icon`, `title`, `order_num`, `status`, `auth_code`, `created_at`, `updated_at`
+)
+SELECT 'admin', NULL, 'CrmSync', '/crm-sync', NULL, '/crm-sync/contracts',
+  'catalog', 'lucide:refresh-cw', 'CRM同步', 153, 1, 'Crm:Sync:List', NOW(), NOW()
+WHERE NOT EXISTS (
+  SELECT 1 FROM `sys_menu` WHERE `portal_type` = 'admin' AND `name` = 'CrmSync'
+);
+
+INSERT INTO `sys_menu` (
+  `portal_type`, `parent_id`, `name`, `path`, `component`, `redirect_path`,
+  `menu_type`, `icon`, `title`, `order_num`, `status`, `auth_code`, `created_at`, `updated_at`
+)
+SELECT parent.`portal_type`, parent.`id`, 'CrmContractSyncRecord', 'contracts',
+  'crm-sync/contract-records/index', NULL, 'menu', 'lucide:file-text', '合同同步记录',
+  1, 1, 'Crm:Sync:List', NOW(), NOW()
+FROM `sys_menu` parent
+WHERE parent.`portal_type` = 'admin' AND parent.`name` = 'CrmSync'
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_menu` WHERE `portal_type` = 'admin' AND `name` = 'CrmContractSyncRecord'
+  );
+
+INSERT INTO `sys_menu` (
+  `portal_type`, `parent_id`, `name`, `path`, `component`, `redirect_path`,
+  `menu_type`, `icon`, `title`, `order_num`, `status`, `auth_code`, `created_at`, `updated_at`
+)
+SELECT parent.`portal_type`, parent.`id`, 'CrmExecutionOrderSyncRecord', 'execution-orders',
+  'crm-sync/execution-order-records/index', NULL, 'menu', 'lucide:clipboard-list', '执行单同步记录',
+  2, 1, 'Crm:Sync:List', NOW(), NOW()
+FROM `sys_menu` parent
+WHERE parent.`portal_type` = 'admin' AND parent.`name` = 'CrmSync'
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_menu` WHERE `portal_type` = 'admin' AND `name` = 'CrmExecutionOrderSyncRecord'
+  );
+
+-- CRM v2 安全集成基线：调用方、轮换密钥、一次性随机数、入站请求与异步任务。
+CREATE TABLE IF NOT EXISTS `biz_crm_integration_client` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `app_id` VARCHAR(64) NOT NULL,
+  `name` VARCHAR(128) NOT NULL,
+  `allowed_ip_cidrs` VARCHAR(1000) DEFAULT NULL,
+  `rate_limit_per_minute` INT NOT NULL DEFAULT 60,
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_crm_integration_client_app_id` (`app_id`),
+  KEY `idx_biz_crm_integration_client_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `biz_crm_integration_key` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `client_id` BIGINT NOT NULL,
+  `key_id` VARCHAR(64) NOT NULL,
+  `secret_encrypted` LONGTEXT NOT NULL,
+  `scopes` VARCHAR(255) NOT NULL DEFAULT 'contracts,execution_orders,status',
+  `status` TINYINT NOT NULL DEFAULT 1,
+  `expires_at` DATETIME DEFAULT NULL,
+  `last_used_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_crm_integration_key_client_key` (`client_id`, `key_id`),
+  KEY `idx_biz_crm_integration_key_client` (`client_id`),
+  KEY `idx_biz_crm_integration_key_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `biz_crm_integration_nonce` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `client_id` BIGINT NOT NULL,
+  `nonce` VARCHAR(128) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_crm_integration_nonce_client_nonce` (`client_id`, `nonce`),
+  KEY `idx_biz_crm_integration_nonce_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `biz_crm_integration_inbound_request` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `client_id` BIGINT NOT NULL,
+  `key_id` VARCHAR(64) NOT NULL,
+  `request_type` VARCHAR(32) NOT NULL,
+  `source_request_id` VARCHAR(128) NOT NULL,
+  `source_request_hash` CHAR(64) NOT NULL,
+  `body_hash` CHAR(64) NOT NULL,
+  `request_json` LONGTEXT NOT NULL,
+  `request_ip` VARCHAR(64) DEFAULT NULL,
+  `process_status` VARCHAR(32) NOT NULL DEFAULT 'accepted',
+  `failure_reason` VARCHAR(1000) DEFAULT NULL,
+  `sync_record_type` VARCHAR(32) DEFAULT NULL,
+  `sync_record_id` BIGINT DEFAULT NULL,
+  `processed_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_crm_integration_inbound_idempotency` (`client_id`, `request_type`, `source_request_hash`),
+  KEY `idx_biz_crm_integration_inbound_status` (`process_status`),
+  KEY `idx_biz_crm_integration_inbound_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `biz_crm_integration_outbox_task` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `inbound_request_id` BIGINT NOT NULL,
+  `request_type` VARCHAR(32) NOT NULL,
+  `status` VARCHAR(32) NOT NULL DEFAULT 'pending',
+  `attempt_count` INT NOT NULL DEFAULT 0,
+  `available_at` DATETIME NOT NULL,
+  `locked_at` DATETIME DEFAULT NULL,
+  `completed_at` DATETIME DEFAULT NULL,
+  `last_error` VARCHAR(1000) DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_biz_crm_integration_outbox_inbound` (`inbound_request_id`),
+  KEY `idx_biz_crm_integration_outbox_status_available` (`status`, `available_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `sys_permission` (`code`, `name`, `type`, `status`, `created_at`, `updated_at`)
+SELECT 'Crm:Integration:Manage', 'CRM安全集成管理', 'menu', 1, NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM `sys_permission` WHERE `code` = 'Crm:Integration:Manage');
+
+INSERT INTO `sys_role_permission` (`role_id`, `permission_id`, `created_at`, `updated_at`)
+SELECT role.`id`, permission.`id`, NOW(), NOW()
+FROM `sys_role` role
+JOIN `sys_permission` permission ON permission.`code` = 'Crm:Integration:Manage'
+WHERE role.`code` IN ('admin', 'super_admin')
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_role_permission` existed
+    WHERE existed.`role_id` = role.`id` AND existed.`permission_id` = permission.`id`
+  );
+
+INSERT INTO `sys_menu` (
+  `portal_type`, `parent_id`, `name`, `path`, `component`, `redirect_path`,
+  `menu_type`, `icon`, `title`, `order_num`, `status`, `auth_code`, `created_at`, `updated_at`
+)
+SELECT parent.`portal_type`, parent.`id`, 'CrmIntegrationSecurity', 'security',
+  'crm-sync/integration-security/index', NULL, 'menu', 'lucide:shield-check', '安全集成',
+  3, 1, 'Crm:Integration:Manage', NOW(), NOW()
+FROM `sys_menu` parent
+WHERE parent.`portal_type` = 'admin' AND parent.`name` = 'CrmSync'
+  AND NOT EXISTS (
+    SELECT 1 FROM `sys_menu` WHERE `portal_type` = 'admin' AND `name` = 'CrmIntegrationSecurity'
+  );

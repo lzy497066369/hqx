@@ -1,0 +1,53 @@
+import { Repository } from 'typeorm';
+import type { PortalType } from '../../../common/types/portal-type';
+import { MenuEntity } from '../../../infrastructure/database/entities/menu.entity';
+import { PermissionEntity } from '../../../infrastructure/database/entities/permission.entity';
+import { RolePermissionEntity } from '../../../infrastructure/database/entities/role-permission.entity';
+import { MenuInput } from './dto';
+type MenuItem = {
+    authCode?: string | null;
+    children?: MenuItem[];
+    component?: string | null;
+    createTime: string;
+    id: string;
+    meta: {
+        icon?: string | null;
+        title: string;
+    };
+    name: string;
+    orderNum: number;
+    parentId: string | null;
+    path: string;
+    portalType: PortalType;
+    redirect?: string | null;
+    status: number;
+    type: 'catalog' | 'menu' | 'button';
+    updateTime: string;
+};
+export declare class SystemMenuService {
+    private readonly menuRepo;
+    private readonly permissionRepo;
+    private readonly rolePermissionRepo;
+    constructor(menuRepo: Repository<MenuEntity>, permissionRepo: Repository<PermissionEntity>, rolePermissionRepo: Repository<RolePermissionEntity>);
+    list(portalType: PortalType, appCode: string): Promise<MenuItem[]>;
+    isNameExists(name: string, portalType: PortalType, appCode: string, id?: string): Promise<boolean>;
+    isPathExists(path: string, portalType: PortalType, appCode: string, id?: string): Promise<boolean>;
+    create(input: MenuInput, currentPortal: PortalType, appCode: string): Promise<MenuItem>;
+    update(id: string, input: MenuInput, currentPortal: PortalType, appCode: string): Promise<MenuItem>;
+    remove(id: string, portalType: PortalType, appCode: string): Promise<void>;
+    private normalizeInput;
+    private assertRequired;
+    private assertValidInput;
+    private resolvePath;
+    private resolveParentId;
+    private assertNotDescendantParent;
+    private ensureNameAvailable;
+    private ensurePathAvailable;
+    private ensureAuthCodeAvailable;
+    private syncPermissionByMenu;
+    private migratePermissionCode;
+    private removePermissionByAuthCode;
+    private toItem;
+    private resolveInputPortal;
+}
+export {};

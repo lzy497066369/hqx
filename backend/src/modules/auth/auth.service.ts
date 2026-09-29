@@ -15,10 +15,13 @@ import {
   verifyPassword,
 } from '../../common/utils/password.util';
 import { EnterpriseTeacherEntity } from '../../infrastructure/database/entities/enterprise-teacher.entity';
+import { AppEntity } from '../../infrastructure/database/entities/app.entity';
 import { MenuEntity } from '../../infrastructure/database/entities/menu.entity';
 import { PermissionEntity } from '../../infrastructure/database/entities/permission.entity';
 import { UserEntity } from '../../infrastructure/database/entities/user.entity';
+import { UserAppEntity } from '../../infrastructure/database/entities/user-app.entity';
 import { UserRepository } from '../../infrastructure/database/repositories/user.repository';
+import { DEFAULT_AUTH_APP_CODE, resolveAuthRuntimeConfig } from './auth-runtime.config';
 import { DEFAULT_AUTH_PORTAL } from './auth.types';
 import { LoginDto } from './dto/login.dto';
 import { SessionStore } from './session-store.port';
@@ -44,12 +47,23 @@ export class AuthService {
     private readonly permissionRepo: Repository<PermissionEntity>,
     @InjectRepository(EnterpriseTeacherEntity)
     private readonly teacherRepo: Repository<EnterpriseTeacherEntity>,
+    @InjectRepository(AppEntity)
+    private readonly appRepo: Repository<AppEntity>,
+    @InjectRepository(UserAppEntity)
+    private readonly userAppRepo: Repository<UserAppEntity>,
   ) {}
 
   async login(dto: LoginDto): Promise<SessionRecord> {
     const account = dto.username.trim();
     const password = dto.password.trim();
-    const portal = dto.portal ?? DEFAULT_AUTH_PORTAL;
+    const appCode = this.resolveAppCode(dto.appCode);
+    const app = await this.appRepo.findOne({
+      where: { code: appCode, status: 1 },
+    });
+    if (!app) {
+      throw new UnauthorizedException('当前账号无该系统访问权限');
+    }
+    const portal = dto.portal ?? app.defaultPortal ?? DEFAULT_AUTH_PORTAL;
     const user = await this.userRepository.findByLoginAccountWithRelations(
       account,
     );
@@ -62,7 +76,28 @@ export class AuthService {
       throw new UnauthorizedException('当前账号无该端访问权限');
     }
 
-    const access = await this.resolvePortalAccess(user, portal);
+    const userApp = await this.userAppRepo.findOne({
+      where: {
+        appCode,
+        portalType: portal,
+        status: 1,
+        userId: user.id,
+      },
+    });
+    const isKjqbProjectTeacher =
+      appCode === DEFAULT_AUTH_APP_CODE &&
+      portal === 'client' &&
+      this.isAdminProjectTeacher(user, appCode);
+    if (!userApp && !isKjqbProjectTeacher) {
+      throw new UnauthorizedException('当前账号无该系统访问权限');
+    }
+
+    const access = await this.resolvePortalAccess(
+      user,
+      portal,
+      appCode,
+      userApp?.homePath ?? undefined,
+    );
 
     if (access.roles.length === 0) {
       throw new UnauthorizedException('当前账号无该端访问权限');
@@ -76,6 +111,7 @@ export class AuthService {
     }
 
     return this.sessionStore.createSession({
+      appCode,
       email: user.email,
       homePath: access.homePath,
       id: Number(user.id),
@@ -89,12 +125,12 @@ export class AuthService {
     });
   }
 
-  refresh(refreshToken: string | null): SessionRecord {
+  async refresh(refreshToken: string | null): Promise<SessionRecord> {
     if (!refreshToken) {
       throw new BadRequestException('缺少刷新令牌');
     }
 
-    const session = this.sessionStore.rotateSession(refreshToken);
+    const session = await this.sessionStore.rotateSession(refreshToken);
     if (!session) {
       throw new UnauthorizedException('刷新令牌无效或已过期');
     }
@@ -102,18 +138,18 @@ export class AuthService {
     return session;
   }
 
-  logout(accessToken: string | null, refreshToken: string | null): void {
+  async logout(accessToken: string | null, refreshToken: string | null): Promise<void> {
     if (accessToken) {
-      this.sessionStore.revokeByAccessToken(accessToken);
+      await this.sessionStore.revokeByAccessToken(accessToken);
     }
 
     if (refreshToken) {
-      this.sessionStore.revokeByRefreshToken(refreshToken);
+      await this.sessionStore.revokeByRefreshToken(refreshToken);
     }
   }
 
-  getCurrentUser(accessToken: string): CurrentUser {
-    const session = this.sessionStore.findByAccessToken(accessToken);
+  async getCurrentUser(accessToken: string): Promise<CurrentUser> {
+    const session = await this.sessionStore.findByAccessToken(accessToken);
     if (!session) {
       throw new UnauthorizedException('访问令牌无效或已过期');
     }
@@ -128,37 +164,71 @@ export class AuthService {
   async getAccessCodesByUserId(
     userId: number,
     portal?: PortalType,
+    appCode?: string,
   ): Promise<string[]> {
     const user = await this.userRepository.findById(String(userId));
     if (!user) {
       throw new UnauthorizedException('用户不存在或已失效');
     }
 
-    return (await this.resolvePortalAccess(user, portal ?? user.portalType))
-      .permissions;
+    const resolvedAppCode = this.resolveAppCode(appCode);
+    const resolvedPortal = portal ?? user.portalType;
+    const userApp = await this.userAppRepo.findOne({
+      where: {
+        appCode: resolvedAppCode,
+        portalType: resolvedPortal,
+        status: 1,
+        userId: user.id,
+      },
+    });
+    if (
+      !userApp &&
+      !(
+        resolvedAppCode === DEFAULT_AUTH_APP_CODE &&
+        resolvedPortal === 'client' &&
+        this.isAdminProjectTeacher(user, resolvedAppCode)
+      )
+    ) {
+      return [];
+    }
+
+    return (
+      await this.resolvePortalAccess(
+        user,
+        resolvedPortal,
+        resolvedAppCode,
+        userApp?.homePath ?? undefined,
+      )
+    ).permissions;
   }
 
   async resolvePortalAccess(
     user: UserEntity,
     portal: PortalType,
+    appCode = resolveAuthRuntimeConfig().appCode,
+    homePath?: string,
   ): Promise<PortalAccess> {
     if (user.portalType === portal) {
-      const roles = this.extractRoleEntities(user, portal);
+      const roles = this.extractRoleEntities(user, portal, appCode);
       return {
-        homePath: this.resolveHomePath(user, portal),
+        homePath: this.resolveHomePath(user, portal, homePath),
         permissions: this.extractPermissionsFromRoles(roles),
         roleNames: roles.map((item) => item.name),
         roles: roles.map((item) => item.code),
       };
     }
 
-    if (portal === 'client' && this.isAdminProjectTeacher(user)) {
-      const teacherRole = this.extractRoleEntities(user, 'admin').find(
+    if (
+      appCode === DEFAULT_AUTH_APP_CODE &&
+      portal === 'client' &&
+      this.isAdminProjectTeacher(user, appCode)
+    ) {
+      const teacherRole = this.extractRoleEntities(user, 'admin', appCode).find(
         (item) => item.code === PROJECT_TEACHER_ROLE_CODE,
       );
       return {
         homePath: CLIENT_HOME_PATH,
-        permissions: await this.getFullClientPermissions(),
+        permissions: await this.getFullClientPermissions(appCode),
         roleNames: teacherRole ? [teacherRole.name] : ['项目老师'],
         roles: [PROJECT_TEACHER_ROLE_CODE],
       };
@@ -172,14 +242,21 @@ export class AuthService {
     };
   }
 
-  private extractRoleEntities(user: UserEntity, portal: PortalType) {
+  private extractRoleEntities(
+    user: UserEntity,
+    portal: PortalType,
+    appCode: string,
+  ) {
     return [
       ...new Map(
         user.userRoles
           ?.map((item) => item.role)
           .filter(
             (item): item is NonNullable<typeof item> =>
-              Boolean(item) && item.status === 1 && item.portalType === portal,
+              Boolean(item) &&
+              item.status === 1 &&
+              item.portalType === portal &&
+              item.appCode === appCode,
           )
           .map((item) => [item.code, item] as const) ?? [],
       ).values(),
@@ -206,16 +283,18 @@ export class AuthService {
     return [...new Set(permissions)];
   }
 
-  private async getFullClientPermissions(): Promise<string[]> {
+  private async getFullClientPermissions(appCode: string): Promise<string[]> {
     const [permissions, menus] = await Promise.all([
       this.permissionRepo.find({
         where: {
+          appCode,
           portalType: 'client',
           status: 1,
         },
       }),
       this.menuRepo.find({
         where: {
+          appCode,
           portalType: 'client',
           status: 1,
         },
@@ -232,10 +311,10 @@ export class AuthService {
     ];
   }
 
-  private isAdminProjectTeacher(user: UserEntity): boolean {
+  private isAdminProjectTeacher(user: UserEntity, appCode: string): boolean {
     return (
       user.portalType === 'admin' &&
-      this.extractRoleEntities(user, 'admin').some(
+      this.extractRoleEntities(user, 'admin', appCode).some(
         (item) => item.code === PROJECT_TEACHER_ROLE_CODE,
       )
     );
@@ -267,13 +346,22 @@ export class AuthService {
     }
   }
 
-  private resolveHomePath(user: UserEntity, portal: PortalType): string | undefined {
+  private resolveHomePath(
+    user: UserEntity,
+    portal: PortalType,
+    homePath?: string,
+  ): string | undefined {
     if (portal === 'client') {
-      return user.homePath && !user.homePath.startsWith('/client/')
-        ? user.homePath
+      const candidate = homePath ?? user.homePath;
+      return candidate && !candidate.startsWith('/client/')
+        ? candidate
         : CLIENT_HOME_PATH;
     }
 
-    return user.homePath ?? undefined;
+    return homePath ?? user.homePath ?? undefined;
+  }
+
+  private resolveAppCode(appCode?: string): string {
+    return appCode?.trim().toLowerCase() || resolveAuthRuntimeConfig().appCode;
   }
 }

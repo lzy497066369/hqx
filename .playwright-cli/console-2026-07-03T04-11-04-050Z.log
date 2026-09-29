@@ -1,0 +1,2 @@
+[      68ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:6010/@vite/client:524
+[  261304ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:6010/@vite/client:524

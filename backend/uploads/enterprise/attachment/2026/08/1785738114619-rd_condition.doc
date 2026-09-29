@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>科研条件与研发设备管理制度</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：昆山幺陆捌精密机械有限公司</p>
+<p class="meta">适用范围：通用设备制造业</p>
+<p class="meta">对应评分项：研发机构与产学研</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-08-03</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为保障研发活动顺利开展，规范研发场地、设备、软件工具、测试环境和研发资料的使用管理，制定本制度。</p>
+<p class="article">第2条 科研条件是企业开展研究开发和技术创新活动的重要基础，应优先保障研发项目实施。</p>
+<p class="article">第3条 科研条件管理应坚持专人负责、台账管理、合理使用、定期维护、安全合规的原则。</p>
+<h2>第2章 科研条件范围</h2>
+<p class="article">第1条 科研条件包括研发办公场地、试验测试环境、研发设备、检测工具、软件系统、数据资源、样品样机和其他支撑研发活动的资源。研发场所位于 昆山市花桥镇天丰路18号3幢 或企业实际研发办公场地。</p>
+<p class="article">第2条 研发设备包括但不限于计算机设备、测试设备、实验设备、生产试制设备、检测仪器、研发软件和数据处理工具。</p>
+<p class="article">第3条 企业应建立科研条件清单，明确资源名称、规格型号、用途、使用部门、责任人员和对应研发项目。</p>
+<h2>第3章 使用管理</h2>
+<p class="article">第1条 研发场地、设备和测试环境应优先服务于 RD 项目，不得长期挪作与研发无关用途。</p>
+<p class="article">第2条 研发设备使用人员应按操作规范使用设备，做好领用、测试、异常处理和安全管理记录。</p>
+<p class="article">第3条 涉及数据安全、样品安全、技术秘密和知识产权的，应按照企业保密要求执行。</p>
+<h2>第4章 维护与盘点</h2>
+<p class="article">第1条 企业应定期盘点研发设备和科研条件，核对设备状态、使用部门、责任人员和项目使用情况。</p>
+<p class="article">第2条 重要研发设备应建立维护、保养、校准或升级记录，确保设备持续可用。</p>
+<p class="article">第3条 设备发生损坏、调拨、报废或用途变更时，应办理审批并更新台账。</p>
+<h2>第5章 资料归档</h2>
+<p class="article">第1条 企业应归档研发场地照片、设备清单、设备发票或台账、使用记录、维护记录和测试环境说明。</p>
+<p class="article">第2条 科研条件资料应能证明企业具备持续开展研发活动的场地、设备、工具和管理能力。</p>
+<p class="article">第3条 涉及高企申报的科研条件证明材料，应与研发机构、研发项目和科技人员材料一并归档。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 研发场地照片</p>
+<p class="appendix">2. 研发设备清单</p>
+<p class="appendix">3. 研发设备台账</p>
+<p class="appendix">4. 设备使用记录</p>
+<p class="appendix">5. 设备维护或校准记录</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

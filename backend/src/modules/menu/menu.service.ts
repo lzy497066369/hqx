@@ -20,11 +20,13 @@ export class MenuService {
 
   async getMenus(user: CurrentUser): Promise<MenuNode[]> {
     const portal = user.portal ?? DEFAULT_PORTAL_TYPE;
-    const rows = await this.menuRepository.findAll(portal);
+    const appCode = user.appCode;
+    const rows = await this.menuRepository.findAll(portal, appCode);
     const tree = this.buildTree(rows);
     const permissions = await this.authService.getAccessCodesByUserId(
       user.id,
       portal,
+      appCode,
     );
     return this.filterTreeByPermissions(tree, permissions);
   }

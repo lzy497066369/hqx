@@ -52,6 +52,15 @@ export function useGridFormSchema(): VbenFormSchema[] {
       fieldName: 'status',
       label: '启用状态',
     },
+    {
+      component: 'Select',
+      componentProps: {
+        allowClear: true,
+        options: [{ label: '待完善', value: '1' }],
+      },
+      fieldName: 'incomplete',
+      label: '资料完整度',
+    },
   ];
 }
 
@@ -211,16 +220,14 @@ export function useColumns(
 ): VxeTableGridColumns<EnterpriseProfileItem> {
   return [
     { field: 'name', title: '企业名称', minWidth: 220 },
-    { field: 'shortName', title: '企业简称', width: 160 },
-    { field: 'creditCode', title: '统一社会信用代码', width: 220 },
-    { field: 'contactName', title: '联系人', width: 140 },
-    { field: 'contactPhone', title: '联系电话', width: 160 },
-    { field: 'industry', title: '行业', width: 160 },
-    { field: 'enterpriseType', title: '企业类型', width: 160 },
+    { field: 'creditCode', title: '统一社会信用代码', width: 200 },
+    { field: 'contactName', title: '联系人', width: 120 },
+    { field: 'contactPhone', title: '联系电话', width: 140 },
+    { field: 'industry', title: '行业', width: 140 },
     {
       field: 'profileStatus',
       title: '资料状态',
-      width: 130,
+      width: 110,
       slots: {
         default: ({ row }) => getProfileStatusLabel(row.profileStatus),
       },
@@ -234,14 +241,13 @@ export function useColumns(
       title: '启用状态',
       width: 100,
     },
-    { field: 'updateTime', title: '更新时间', width: 180 },
     {
       align: 'center',
       field: 'operation',
       fixed: 'right',
       slots: { default: 'action' },
       title: $t('system.user.operation'),
-      width: 220,
+      width: 260,
     },
   ];
 }

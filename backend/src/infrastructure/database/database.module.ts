@@ -4,8 +4,18 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AiDraftEntity } from './entities/ai-draft.entity';
 import { AiResultEntity } from './entities/ai-result.entity';
 import { AiTaskEntity } from './entities/ai-task.entity';
+import { AppClientEntity } from './entities/app-client.entity';
+import { AppEntity } from './entities/app.entity';
 import { ClientUserProfileEntity } from './entities/client-user-profile.entity';
 import { ClientDeclarationEntity } from './entities/client-declaration.entity';
+import { CrmContractSyncRecordEntity } from './entities/crm-contract-sync-record.entity';
+import { CrmExecutionOrderSyncRecordEntity } from './entities/crm-execution-order-sync-record.entity';
+import { CrmIntegrationClientEntity } from './entities/crm-integration-client.entity';
+import { CrmIntegrationInboundRequestEntity } from './entities/crm-integration-inbound-request.entity';
+import { CrmIntegrationKeyEntity } from './entities/crm-integration-key.entity';
+import { CrmIntegrationNonceEntity } from './entities/crm-integration-nonce.entity';
+import { CrmIntegrationOutboxTaskEntity } from './entities/crm-integration-outbox-task.entity';
+import { CrmSyncAttemptLogEntity } from './entities/crm-sync-attempt-log.entity';
 import { DeclarationSchemeEntity } from './entities/declaration-scheme.entity';
 import { DeclarationPresetEntity } from './entities/declaration-preset.entity';
 import { DeclarationMaterialCheckEntity } from './entities/declaration-material-check.entity';
@@ -48,6 +58,7 @@ import { ProjectMaterialRequirementItemEntity } from './entities/project-materia
 import { TianyanchaApiCallLogEntity } from './entities/tianyancha-api-call-log.entity';
 import { UserRoleEntity } from './entities/user-role.entity';
 import { UserEntity } from './entities/user.entity';
+import { UserAppEntity } from './entities/user-app.entity';
 import { MenuRepository } from './repositories/menu.repository';
 import { OperationLogRepository } from './repositories/operation-log.repository';
 import { DeptRepository } from './repositories/dept.repository';
@@ -59,6 +70,7 @@ import { UserRepository } from './repositories/user.repository';
   imports: [
     TypeOrmModule.forFeature([
       UserEntity,
+      UserAppEntity,
       RoleEntity,
       UserRoleEntity,
       PermissionEntity,
@@ -70,6 +82,14 @@ import { UserRepository } from './repositories/user.repository';
       AiResultEntity,
       AiTaskEntity,
       ClientDeclarationEntity,
+      CrmContractSyncRecordEntity,
+      CrmExecutionOrderSyncRecordEntity,
+      CrmIntegrationClientEntity,
+      CrmIntegrationInboundRequestEntity,
+      CrmIntegrationKeyEntity,
+      CrmIntegrationNonceEntity,
+      CrmIntegrationOutboxTaskEntity,
+      CrmSyncAttemptLogEntity,
       DeclarationSchemeEntity,
       DeclarationPresetEntity,
       ClientUserProfileEntity,
@@ -105,6 +125,8 @@ import { UserRepository } from './repositories/user.repository';
       ProjectMaterialRequirementItemEntity,
       RegionPolicyFileEntity,
       TianyanchaApiCallLogEntity,
+      AppEntity,
+      AppClientEntity,
     ]),
   ],
   providers: [

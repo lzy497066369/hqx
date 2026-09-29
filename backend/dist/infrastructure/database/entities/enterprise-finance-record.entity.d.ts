@@ -1,0 +1,31 @@
+import { BaseEntityModel } from './base.entity';
+export declare class EnterpriseFinanceRecordEntity extends BaseEntityModel {
+    enterpriseId: string;
+    recordType: string;
+    year: null | string;
+    q: null | number;
+    xxsr: null | number;
+    zxc: null | number;
+    netAssets: null | number;
+    yffy: null | number;
+    totalRevenue: null | number;
+    mainBusinessIncome: null | number;
+    highTechIncome: null | number;
+    fz: null | number;
+    fzl: null | string;
+    lrTotal: null | number;
+    netProfit: null | number;
+    rdPersonnelCost: null | number;
+    rdDirectInput: null | number;
+    rdDepreciation: null | number;
+    rdIntangibleAmortization: null | number;
+    rdDesignFee: null | number;
+    rdEquipmentDebuggingFee: null | number;
+    rdEntrustedDevelopment: null | number;
+    rdOtherExpense: null | number;
+    fileClass: null | number;
+    taxCategory: null | string;
+    filePath: null | string;
+    remark: null | string;
+    status: number;
+}

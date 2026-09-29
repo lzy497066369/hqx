@@ -1,0 +1,30 @@
+import { BaseEntityModel } from './base.entity';
+export declare class PolicyCollectRunItemEntity extends BaseEntityModel {
+    runId: string;
+    jobId: string;
+    projectId: string;
+    projectName: string;
+    regionId: null | string;
+    regionName: string;
+    policyCategory: string;
+    title: string;
+    officialUrl: null | string;
+    issuingAgency: null | string;
+    documentNo: null | string;
+    publishDate: Date | null;
+    summary: null | string;
+    rawText: null | string;
+    structuredResult: null | string;
+    contentHash: null | string;
+    attachmentUrl: null | string;
+    attachmentHash: null | string;
+    officialVerified: number;
+    officialConfidence: null | string;
+    compareStatus: string;
+    matchedPolicyFileId: null | string;
+    aiReason: null | string;
+    status: string;
+    aiTaskId: null | string;
+    reviewedBy: null | string;
+    reviewedAt: Date | null;
+}

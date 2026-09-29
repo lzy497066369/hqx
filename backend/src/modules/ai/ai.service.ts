@@ -610,7 +610,7 @@ export class AiService {
       });
 
       const result = await this.resultService.createResult({
-        confidence: this.readOptionalString(
+        confidence: this.normalizeConfidenceLabel(
           parsed && typeof parsed === 'object'
             ? (parsed as Record<string, unknown>).confidence
             : null,
@@ -1313,7 +1313,7 @@ export class AiService {
         aiReason: this.readOptionalString(item.aiReason),
         documentNo: this.readOptionalString(item.documentNo),
         issuingAgency: this.readOptionalString(item.issuingAgency),
-        officialConfidence: this.readOptionalString(item.officialConfidence),
+        officialConfidence: this.normalizeConfidenceLabel(item.officialConfidence),
         officialUrl: this.readOptionalString(item.officialUrl),
         officialVerified: this.readOptionalBooleanLike(item.officialVerified),
         publishDate: this.readOptionalString(item.publishDate),
@@ -1415,6 +1415,13 @@ export class AiService {
     }
     const trimmed = value.trim();
     return trimmed || null;
+  }
+
+  private normalizeConfidenceLabel(value: unknown): null | string {
+    const confidence = this.readOptionalString(value)?.toLowerCase();
+    return confidence === 'high' || confidence === 'medium' || confidence === 'low'
+      ? confidence
+      : null;
   }
 
   private readOptionalBooleanLike(value: unknown): boolean | number {

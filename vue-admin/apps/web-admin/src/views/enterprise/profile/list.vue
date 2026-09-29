@@ -1,24 +1,26 @@
 <script setup lang="ts">
+import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { EnterpriseProfileItem } from '#/api';
 
 import { Page, useVbenDrawer, useVbenModal } from '@vben/common-ui';
+import { Plus } from '@vben/icons';
 
-import { onMounted, shallowRef, useTemplateRef } from 'vue';
+import { onMounted, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { Card } from 'antdv-next';
+import { Button } from 'antdv-next';
 
+import { useVbenVxeGrid, VbenTableAction } from '#/adapter/vxe-table';
 import { getEnterpriseProfileDetailApi, getEnterpriseProfilesApi } from '#/api';
 import { useEnterpriseContextStore } from '#/store';
 import { showActionFailure } from '../../system/shared/action-feedback';
 
-import EnterpriseCardFilters from './components/EnterpriseCardFilters.vue';
-import EnterpriseCardList from './components/EnterpriseCardList.vue';
-import type { EnterpriseCardFiltersValue } from './components/types';
 import EnterpriseWorkspaceOverview from './components/EnterpriseWorkspaceOverview.vue';
+import { useColumns, useGridFormSchema } from './data';
 import AccountManager from './modules/account-manager.vue';
 import Detail from './modules/detail.vue';
 import Form from './modules/form.vue';
+import ImportWizard from './modules/import-wizard.vue';
 
 defineOptions({ name: 'EnterpriseProfileList' });
 
@@ -28,13 +30,6 @@ const workspaceOverviewRef =
   useTemplateRef<InstanceType<typeof EnterpriseWorkspaceOverview>>(
     'workspaceOverview',
   );
-const filters = shallowRef<EnterpriseCardFiltersValue>({});
-const items = shallowRef<EnterpriseProfileItem[]>([]);
-const loading = shallowRef(false);
-const page = shallowRef(1);
-const pageSize = shallowRef(12);
-const total = shallowRef(0);
-
 const [FormModal, formModalApi] = useVbenModal({
   connectedComponent: Form,
   destroyOnClose: true,
@@ -47,38 +42,50 @@ const [AccountManagerDrawer, accountManagerDrawerApi] = useVbenDrawer({
   connectedComponent: AccountManager,
   destroyOnClose: true,
 });
+const [ImportWizardDrawer, importWizardDrawerApi] = useVbenDrawer({
+  connectedComponent: ImportWizard,
+  destroyOnClose: true,
+});
 
-async function load() {
-  loading.value = true;
-  try {
-    const result = await getEnterpriseProfilesApi({
-      ...filters.value,
-      page: page.value,
-      pageSize: pageSize.value,
-    });
-    items.value = result.items;
-    total.value = result.total;
-  } catch (error) {
-    showActionFailure(error);
-  } finally {
-    loading.value = false;
-  }
+const [Grid, gridApi] = useVbenVxeGrid({
+  formOptions: {
+    schema: useGridFormSchema(),
+    submitOnChange: true,
+  },
+  gridOptions: {
+    columns: useColumns(),
+    height: 'auto',
+    keepSource: true,
+    proxyConfig: {
+      ajax: {
+        query: async ({ page }, formValues) => {
+          return await getEnterpriseProfilesApi({
+            ...formValues,
+            page: page.currentPage,
+            pageSize: page.pageSize,
+          });
+        },
+      },
+    },
+    rowConfig: { keyField: 'id' },
+    toolbarConfig: {
+      custom: true,
+      export: false,
+      refresh: true,
+      search: true,
+      zoom: true,
+    },
+  } as VxeTableGridOptions<EnterpriseProfileItem>,
+});
+
+function openCreate() {
+  importWizardDrawerApi.open();
 }
 
-function search() {
-  page.value = 1;
-  void load();
-}
-
-function reset() {
-  filters.value = {};
-  search();
-}
-
-function changePage(nextPage: number, nextPageSize: number) {
-  page.value = nextPage;
-  pageSize.value = nextPageSize;
-  void load();
+function handleCreateSuccess(enterpriseId: string) {
+  enterpriseContextStore.setCurrentEnterprise(enterpriseId);
+  gridApi.query();
+  void workspaceOverviewRef.value?.refresh();
 }
 
 async function openEdit(row: EnterpriseProfileItem) {
@@ -97,26 +104,18 @@ async function openDetail(row: EnterpriseProfileItem) {
   }
 }
 
-async function openWorkspace(row: EnterpriseProfileItem) {
+async function openDeclarations(row: EnterpriseProfileItem) {
   enterpriseContextStore.setCurrentEnterprise({ id: row.id, name: row.name });
   await router.push({
-    name: 'EnterpriseWorkspace',
-    params: { enterpriseId: row.id },
+    name: 'EnterpriseDeclarationList',
+    query: { enterpriseId: row.id },
   });
 }
 
 async function openMaterialLedger(row: EnterpriseProfileItem) {
   enterpriseContextStore.setCurrentEnterprise({ id: row.id, name: row.name });
   await router.push({
-    name: 'EnterpriseMaterialSection',
-    params: { section: 'company' },
-  });
-}
-
-async function openDeclarations(row: EnterpriseProfileItem) {
-  enterpriseContextStore.setCurrentEnterprise({ id: row.id, name: row.name });
-  await router.push({
-    name: 'EnterpriseDeclarationList',
+    path: '/enterprise-material-ledger/company',
     query: { enterpriseId: row.id },
   });
 }
@@ -136,10 +135,9 @@ async function openDeclarationOverview(filters: {
   });
 }
 
-function openProfileOverview(nextFilters: { incomplete: '1' }) {
-  page.value = 1;
-  filters.value = nextFilters;
-  void load();
+async function openProfileOverview(nextFilters: { incomplete: '1' }) {
+  await gridApi.formApi.setValues(nextFilters);
+  await gridApi.query();
 }
 
 function openAccountManager(row: EnterpriseProfileItem) {
@@ -147,44 +145,64 @@ function openAccountManager(row: EnterpriseProfileItem) {
 }
 
 onMounted(() => {
-  void load();
   void workspaceOverviewRef.value?.refresh();
 });
 </script>
 
 <template>
   <Page auto-content-height>
-    <FormModal @success="search" />
+    <FormModal @success="gridApi.query()" />
     <DetailDrawer />
     <AccountManagerDrawer />
+    <ImportWizardDrawer @success="handleCreateSuccess" />
     <div class="enterprise-profile-page">
       <EnterpriseWorkspaceOverview
         ref="workspaceOverview"
         @open-declarations="openDeclarationOverview"
         @open-profiles="openProfileOverview"
       />
-      <Card>
-        <template #title>企业列表</template>
-        <EnterpriseCardFilters
-          v-model:filters="filters"
-          @reset="reset"
-          @search="search"
-        />
-      </Card>
-      <EnterpriseCardList
-        :items="items"
-        :loading="loading"
-        :page="page"
-        :page-size="pageSize"
-        :total="total"
-        @accounts="openAccountManager"
-        @change-page="changePage"
-        @detail="openDetail"
-        @declarations="openDeclarations"
-        @edit="openEdit"
-        @material-ledger="openMaterialLedger"
-        @workspace="openWorkspace"
-      />
+      <Grid table-title="企业列表">
+        <template #toolbar-tools>
+          <Button type="primary" @click="openCreate">
+            <Plus class="size-4" />
+            添加企业
+          </Button>
+        </template>
+        <template #action="{ row }">
+          <VbenTableAction
+            :actions="[
+              {
+                text: '材料台账',
+                icon: 'lucide:folder-open',
+                onClick: () => openMaterialLedger(row),
+              },
+              {
+                text: '申报管理',
+                icon: 'lucide:file-text',
+                onClick: () => openDeclarations(row),
+              },
+            ]"
+            :dropdown-actions="[
+              {
+                text: '详情',
+                icon: 'lucide:eye',
+                onClick: () => openDetail(row),
+              },
+              {
+                text: '编辑',
+                icon: 'lucide:edit',
+                onClick: () => openEdit(row),
+              },
+              {
+                text: '企业用户',
+                icon: 'lucide:users',
+                onClick: () => openAccountManager(row),
+              },
+            ]"
+            align="center"
+          />
+        </template>
+      </Grid>
     </div>
   </Page>
 </template>
@@ -193,5 +211,7 @@ onMounted(() => {
 .enterprise-profile-page {
   display: grid;
   gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 </style>

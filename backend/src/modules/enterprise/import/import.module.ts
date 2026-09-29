@@ -11,6 +11,7 @@ import { TianyanchaLogService } from './tianyancha-log.service';
 @Module({
   imports: [AuthModule, DatabaseModule],
   controllers: [EnterpriseImportController],
+  exports: [EnterpriseImportService],
   providers: [
     EnterpriseAccountService,
     EnterpriseImportService,

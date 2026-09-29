@@ -5,7 +5,7 @@ const path = require('node:path');
 const mysql = require('mysql2/promise');
 
 const file = process.argv[2];
-if (!file) {
+if (require.main === module && !file) {
   throw new Error('Usage: node scripts/execute-sql-file.cjs <sql-file>');
 }
 
@@ -19,11 +19,45 @@ function loadEnv(filePath) {
   return result;
 }
 
-function statements(sql) {
-  return sql
-    .split(/;\s*(?:\r?\n|$)/u)
-    .map((item) => item.trim())
-    .filter(Boolean);
+function splitStatements(sql) {
+  const results = [];
+  let buffer = '';
+  let delimiter = ';';
+  let index = 0;
+  let lineStart = true;
+
+  while (index < sql.length) {
+    if (lineStart) {
+      const lineEnd = sql.indexOf('\n', index);
+      const end = lineEnd < 0 ? sql.length : lineEnd + 1;
+      const line = sql.slice(index, end);
+      const match = line.match(/^\s*DELIMITER\s+(\S+)\s*(?:\r?\n)?$/i);
+      if (match) {
+        delimiter = match[1];
+        index = end;
+        lineStart = true;
+        continue;
+      }
+    }
+
+    if (sql.startsWith(delimiter, index)) {
+      const statement = buffer.trim();
+      if (statement) results.push(statement);
+      buffer = '';
+      index += delimiter.length;
+      lineStart = false;
+      continue;
+    }
+
+    const char = sql[index];
+    buffer += char;
+    lineStart = char === '\n';
+    index += 1;
+  }
+
+  const trailing = buffer.trim();
+  if (trailing) results.push(trailing);
+  return results;
 }
 
 async function main() {
@@ -39,11 +73,12 @@ async function main() {
     const sqlFile = path.resolve(process.cwd(), file);
     const sql = fs.readFileSync(sqlFile, 'utf8');
     await connection.beginTransaction();
-    for (const statement of statements(sql)) {
+    const sqlStatements = splitStatements(sql);
+    for (const statement of sqlStatements) {
       await connection.query(statement);
     }
     await connection.commit();
-    console.log(`Executed ${statements(sql).length} SQL statements.`);
+    console.log(`Executed ${sqlStatements.length} SQL statements.`);
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -52,7 +87,11 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { splitStatements };

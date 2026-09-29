@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>科技人员培养与职工技能培训制度</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：昆山幺陆捌精密机械有限公司</p>
+<p class="meta">适用范围：通用设备制造业</p>
+<p class="meta">对应评分项：人才培养与绩效激励</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-08-03</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为提升科技人员研发能力和职工技能水平，建立年度培训、岗位学习、外部进修和技术交流机制，制定本制度。</p>
+<p class="article">第2条 本制度适用于企业科技人员、研发辅助人员、测试人员、产品服务人员及其他参与技术创新活动的职工。</p>
+<p class="article">第3条 培训管理应坚持计划明确、内容匹配、过程留痕、效果评价、持续改进的原则。</p>
+<h2>第2章 培训对象</h2>
+<p class="article">第1条 培训对象包括研发人员、技术支持人员、测试人员、产品服务人员、项目资料人员及其他参与技术创新活动的职工。</p>
+<p class="article">第2条 科技人员应优先参加与研发项目、知识产权、成果转化和技术领域相关的培训。</p>
+<p class="article">第3条 新入职科技人员应接受岗位职责、研发流程、资料归档和保密要求培训。</p>
+<h2>第3章 培训内容与形式</h2>
+<p class="article">第1条 培训内容包括研发项目管理、技术领域知识、知识产权意识、成果转化流程、质量测试、财务合规、数据安全和申报资料规范。</p>
+<p class="article">第2条 培训形式包括内部培训、外部课程、技术交流、项目复盘、岗位带教、线上学习和外部进修。</p>
+<p class="article">第3条 培训计划应结合年度研发计划、项目需求、岗位能力短板和高企申报材料要求制定。</p>
+<h2>第4章 组织实施</h2>
+<p class="article">第1条 企业每年应制定培训计划，明确培训主题、对象、时间、讲师、方式和预期效果。</p>
+<p class="article">第2条 培训实施过程中应形成通知、签到、课件、照片、测试或评价记录。</p>
+<p class="article">第3条 培训结束后应对培训效果进行评价，并根据评价结果优化后续培训安排。</p>
+<h2>第5章 归档要求</h2>
+<p class="article">第1条 培训资料由综合或人事负责人归档，并与科技人员名单、岗位职责和研发项目参与情况保持一致。</p>
+<p class="article">第2条 外部进修或专业培训应保存报名记录、课程证明、结业证明或费用凭证。</p>
+<p class="article">第3条 培训资料应按年度归档，作为科技人员培养进修和职工技能培训的证明材料。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 年度培训计划</p>
+<p class="appendix">2. 培训签到表</p>
+<p class="appendix">3. 培训课件或通知</p>
+<p class="appendix">4. 培训照片</p>
+<p class="appendix">5. 培训效果评价表</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

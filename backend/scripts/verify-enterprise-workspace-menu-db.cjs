@@ -38,13 +38,27 @@ const MATERIAL_MENU_NAMES = [
   'EnterpriseMaterialAccounts',
 ];
 
+const MATERIAL_MENU_ORDER = [
+  'EnterpriseMaterialOverview',
+  'EnterpriseMaterialBasic',
+  'EnterpriseMaterialEmployees',
+  'EnterpriseMaterialFinance',
+  'EnterpriseMaterialContracts',
+  'EnterpriseMaterialProperties',
+  'EnterpriseMaterialDocuments',
+  'EnterpriseMaterialCertificates',
+  'EnterpriseMaterialPhotos',
+  'EnterpriseMaterialAccounts',
+];
+
 const EXPECTED_TITLES = {
   EnterpriseDeclarationDetail: '申报详情',
   EnterpriseDeclarationList: '申报列表',
   EnterpriseDeclarationManagement: '企业申报管理',
   EnterpriseMaterialLedger: '企业材料台账',
   EnterpriseProfileList: '企业列表',
-  EnterpriseServiceStatistics: '企业服务中心统计',
+  EnterpriseServiceStatistics: '企业管理',
+  EnterpriseWorkspace: '企业管理',
 };
 
 function loadEnv(filePath) {
@@ -68,7 +82,7 @@ async function main() {
   });
   try {
     const [rows] = await connection.query(
-      `SELECT name, parent_id, path, portal_type, auth_code, title FROM sys_menu WHERE name IN (${[...MENU_NAMES, ...MATERIAL_MENU_NAMES].map(() => '?').join(', ')})`,
+      `SELECT name, parent_id, path, portal_type, auth_code, title, order_num FROM sys_menu WHERE name IN (${[...MENU_NAMES, ...MATERIAL_MENU_NAMES].map(() => '?').join(', ')})`,
       [...MENU_NAMES, ...MATERIAL_MENU_NAMES],
     );
     const byName = new Map(rows.map((row) => [row.name, row]));
@@ -85,13 +99,19 @@ async function main() {
     if (invalidTitles.length) {
       throw new Error(`Invalid enterprise menu titles: ${invalidTitles.join(', ')}`);
     }
-    const rootNames = ['EnterpriseServiceStatistics', 'EnterpriseMaterialLedger', 'EnterpriseDeclarationManagement'];
-    const roots = rootNames.filter((name) => byName.get(name).parent_id !== null);
-    if (roots.length) throw new Error(`Enterprise top-level menus are not roots: ${roots.join(', ')}`);
+    if (byName.get('EnterpriseServiceStatistics').parent_id !== null) {
+      throw new Error('Enterprise management menu is not a root');
+    }
     const [statistics] = await connection.query('SELECT id FROM sys_menu WHERE name = ? LIMIT 1', ['EnterpriseServiceStatistics']);
     const [declarations] = await connection.query('SELECT id FROM sys_menu WHERE name = ? LIMIT 1', ['EnterpriseDeclarationManagement']);
     if (!statistics.length || !declarations.length) throw new Error('Missing enterprise top-level menu');
     if (String(byName.get('EnterpriseProfileList').parent_id) !== String(statistics[0].id)) throw new Error('Enterprise profile list is detached from statistics');
+    const detachedManagementMenus = ['EnterpriseMaterialLedger', 'EnterpriseDeclarationManagement'].filter(
+      (name) => String(byName.get(name).parent_id) !== String(statistics[0].id),
+    );
+    if (detachedManagementMenus.length) {
+      throw new Error(`Detached enterprise management menus: ${detachedManagementMenus.join(', ')}`);
+    }
     if (String(byName.get('EnterpriseDeclarationList').parent_id) !== String(declarations[0].id)) throw new Error('Enterprise declaration list is detached from declaration management');
     const [materials] = await connection.query('SELECT id FROM sys_menu WHERE name = ? LIMIT 1', ['EnterpriseMaterialLedger']);
     if (!materials.length) throw new Error('Missing enterprise material ledger menu');
@@ -100,6 +120,12 @@ async function main() {
     );
     if (detachedMaterials.length) {
       throw new Error(`Detached enterprise material menus: ${detachedMaterials.join(', ')}`);
+    }
+    const invalidMaterialOrder = MATERIAL_MENU_ORDER.filter(
+      (name, index) => Number(byName.get(name).order_num) !== index + 1,
+    );
+    if (invalidMaterialOrder.length) {
+      throw new Error(`Invalid enterprise material menu order: ${invalidMaterialOrder.join(', ')}`);
     }
     const [hiddenMenus] = await connection.query(
       'SELECT name FROM sys_menu WHERE portal_type = ? AND name IN (?, ?)',

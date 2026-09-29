@@ -26,7 +26,7 @@ export class PolicyParseScene {
     const structuredResult = this.parseJsonObject(response.content);
 
     return {
-      confidence: this.getStringField(structuredResult, 'confidence'),
+      confidence: this.normalizeConfidenceLabel(structuredResult.confidence),
       prompt,
       rawResponse: JSON.stringify(response.rawResponse),
       structuredResult,
@@ -82,5 +82,13 @@ export class PolicyParseScene {
   ): null | string {
     const field = value[key];
     return typeof field === 'string' && field.trim() ? field : null;
+  }
+
+  private normalizeConfidenceLabel(value: unknown): null | string {
+    const confidence =
+      typeof value === 'string' ? value.trim().toLowerCase() : null;
+    return confidence === 'high' || confidence === 'medium' || confidence === 'low'
+      ? confidence
+      : null;
   }
 }

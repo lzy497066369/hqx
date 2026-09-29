@@ -18,7 +18,7 @@ export class MemorySessionStore implements SessionStore {
   private readonly accessTokenMap = new Map<string, SessionIndex>();
   private readonly refreshTokenMap = new Map<string, SessionIndex>();
 
-  createSession(user: CurrentUser): SessionRecord {
+  async createSession(user: CurrentUser): Promise<SessionRecord> {
     const session: SessionRecord = {
       accessToken: createToken('atk'),
       createdAt: new Date().toISOString(),
@@ -38,31 +38,33 @@ export class MemorySessionStore implements SessionStore {
     return session;
   }
 
-  findByAccessToken(accessToken: string): SessionRecord | null {
+  async findByAccessToken(accessToken: string): Promise<SessionRecord | null> {
     const current = this.accessTokenMap.get(accessToken);
     if (!current) {
       return null;
     }
     if (this.isExpired(current.session.expiresAt)) {
-      this.revokeByAccessToken(accessToken);
+      await this.revokeByAccessToken(accessToken);
       return null;
     }
     return current.session;
   }
 
-  findByRefreshToken(refreshToken: string): SessionRecord | null {
+  async findByRefreshToken(
+    refreshToken: string,
+  ): Promise<SessionRecord | null> {
     const current = this.refreshTokenMap.get(refreshToken);
     if (!current) {
       return null;
     }
     if (this.isExpired(current.session.refreshExpiresAt)) {
-      this.revokeByRefreshToken(refreshToken);
+      await this.revokeByRefreshToken(refreshToken);
       return null;
     }
     return current.session;
   }
 
-  revokeByAccessToken(accessToken: string): void {
+  async revokeByAccessToken(accessToken: string): Promise<void> {
     const current = this.accessTokenMap.get(accessToken);
     if (!current) {
       return;
@@ -72,7 +74,7 @@ export class MemorySessionStore implements SessionStore {
     this.refreshTokenMap.delete(current.refreshToken);
   }
 
-  revokeByRefreshToken(refreshToken: string): void {
+  async revokeByRefreshToken(refreshToken: string): Promise<void> {
     const current = this.refreshTokenMap.get(refreshToken);
     if (!current) {
       return;
@@ -82,13 +84,13 @@ export class MemorySessionStore implements SessionStore {
     this.accessTokenMap.delete(current.session.accessToken);
   }
 
-  rotateSession(refreshToken: string): SessionRecord | null {
-    const current = this.findByRefreshToken(refreshToken);
+  async rotateSession(refreshToken: string): Promise<SessionRecord | null> {
+    const current = await this.findByRefreshToken(refreshToken);
     if (!current) {
       return null;
     }
 
-    this.revokeByRefreshToken(refreshToken);
+    await this.revokeByRefreshToken(refreshToken);
     return this.createSession(current.user);
   }
 

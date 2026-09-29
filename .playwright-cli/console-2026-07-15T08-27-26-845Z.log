@@ -1,0 +1,81 @@
+[     625ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[    7157ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:6101/@vite/client:509
+[   45597ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[   46397ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3112/dashboard/client/workbench:0
+[   46411ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3112/dashboard/client/workbench:0
+[   46429ms] Object
+[  106367ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3112/dashboard/client/workbench:0
+[  106375ms] Object
+[  121827ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5998/@vite/client:992
+[  168694ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  168694ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  228711ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  228711ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  288733ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  288733ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  348718ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  348719ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  408708ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  408708ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  468731ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  468731ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  528721ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  528722ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  588719ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  588719ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  648718ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  648718ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  708727ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  708727ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  768712ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  768713ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)
+[  828704ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3112/dashboard/client/workbench:0
+[  828705ms] AxiosError: Network Error
+    at XMLHttpRequest.handleError (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2242:16)
+    at Axios$1.request (http://localhost:5998/node_modules/.vite/deps/axios.js?v=8dd55270:2989:37)
+    at async RequestClient.request (http://localhost:5998/@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/effects/request/src/request-client/request-client.ts:120:21)
+    at async load (http://localhost:5998/src/layouts/composables/use-collaboration-center.ts:44:22)

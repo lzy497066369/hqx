@@ -23,6 +23,11 @@ export namespace ClientDeclarationApi {
 
   export interface DeclarationItem {
     activeNodeNames: string[];
+    appliedScheme?: null | {
+      id: string;
+      schemeName: string;
+      version: string;
+    };
     capabilities: ClientDeclareProjectApi.DeclarationCapabilities;
     companyId: string;
     currentNodeName: null | string;

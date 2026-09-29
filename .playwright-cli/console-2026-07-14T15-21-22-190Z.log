@@ -1,0 +1,32 @@
+[     168ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[    2391ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:6111/@vite/client:509
+[    2687ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:6111/@vite/client:509
+[    3810ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   18368ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   19544ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   19558ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   19610ms] Object
+[   25969ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   26867ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   26878ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   26898ms] Object
+[   32429ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   33512ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   33529ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   33552ms] Object
+[   39298ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   40374ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   40387ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   40399ms] Object
+[   65168ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   66251ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   66288ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[   66309ms] Object
+[  106975ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[  108043ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[  108061ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[  108094ms] Object
+[  135400ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[  136520ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[  136532ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3112/dashboard/client/workbench:0
+[  136555ms] Object

@@ -53,13 +53,13 @@ export class SystemMenuService {
     private readonly rolePermissionRepo: Repository<RolePermissionEntity>,
   ) {}
 
-  async list(portalType: PortalType): Promise<MenuItem[]> {
+  async list(portalType: PortalType, appCode: string): Promise<MenuItem[]> {
     const rows = await this.menuRepo.find({
       order: {
         orderNum: 'ASC',
         id: 'ASC',
       },
-      where: { portalType },
+      where: { appCode, portalType },
     });
 
     return buildTree(
@@ -71,6 +71,7 @@ export class SystemMenuService {
   async isNameExists(
     name: string,
     portalType: PortalType,
+    appCode: string,
     id?: string,
   ): Promise<boolean> {
     if (!name.trim()) {
@@ -81,6 +82,7 @@ export class SystemMenuService {
       .createQueryBuilder('menu')
       .where('menu.name = :name', { name: name.trim() })
       .andWhere('menu.portalType = :portalType', { portalType });
+    qb.andWhere('menu.appCode = :appCode', { appCode });
 
     if (id) {
       qb.andWhere('menu.id <> :id', { id: toStringId(id) });
@@ -92,6 +94,7 @@ export class SystemMenuService {
   async isPathExists(
     path: string,
     portalType: PortalType,
+    appCode: string,
     id?: string,
   ): Promise<boolean> {
     if (!path.trim()) {
@@ -102,6 +105,7 @@ export class SystemMenuService {
       .createQueryBuilder('menu')
       .where('menu.path = :path', { path: path.trim() })
       .andWhere('menu.portalType = :portalType', { portalType });
+    qb.andWhere('menu.appCode = :appCode', { appCode });
 
     if (id) {
       qb.andWhere('menu.id <> :id', { id: toStringId(id) });
@@ -110,11 +114,15 @@ export class SystemMenuService {
     return (await qb.getCount()) > 0;
   }
 
-  async create(input: MenuInput, currentPortal: PortalType): Promise<MenuItem> {
+  async create(
+    input: MenuInput,
+    currentPortal: PortalType,
+    appCode: string,
+  ): Promise<MenuItem> {
     const portalType = this.resolveInputPortal(input, currentPortal);
-    await this.assertValidInput(input, portalType);
+    await this.assertValidInput(input, portalType, appCode);
     const entity = this.menuRepo.create(
-      await this.normalizeInput(input, portalType),
+      await this.normalizeInput(input, portalType, appCode),
     );
     const saved = await this.menuRepo.save(entity);
     await this.syncPermissionByMenu(saved);
@@ -125,45 +133,51 @@ export class SystemMenuService {
     id: string,
     input: MenuInput,
     currentPortal: PortalType,
+    appCode: string,
   ): Promise<MenuItem> {
     const portalType = this.resolveInputPortal(input, currentPortal);
     const entity = await this.menuRepo.findOne({
-      where: { id: toStringId(id), portalType },
+      where: { appCode, id: toStringId(id), portalType },
     });
     if (!entity) {
       throw new NotFoundException('菜单不存在');
     }
 
     const previousAuthCode = entity.authCode;
-    await this.assertValidInput(input, portalType, entity);
-    Object.assign(entity, await this.normalizeInput(input, portalType, entity));
+    await this.assertValidInput(input, portalType, appCode, entity);
+    Object.assign(entity, await this.normalizeInput(input, portalType, appCode, entity));
     const saved = await this.menuRepo.save(entity);
     await this.syncPermissionByMenu(saved, previousAuthCode);
     return this.toItem(saved);
   }
 
-  async remove(id: string, portalType: PortalType): Promise<void> {
+  async remove(id: string, portalType: PortalType, appCode: string): Promise<void> {
     const entity = await this.menuRepo.findOne({
-      where: { id: toStringId(id), portalType },
+      where: { appCode, id: toStringId(id), portalType },
     });
     if (!entity) {
       throw new NotFoundException('菜单不存在');
     }
 
     const childCount = await this.menuRepo.count({
-      where: { parentId: entity.id, portalType },
+      where: { appCode, parentId: entity.id, portalType },
     });
     if (childCount > 0) {
       throw new BadRequestException('请先删除子菜单');
     }
 
     await this.menuRepo.delete({ id: entity.id });
-    await this.removePermissionByAuthCode(entity.authCode, entity.portalType);
+    await this.removePermissionByAuthCode(
+      entity.authCode,
+      entity.portalType,
+      entity.appCode,
+    );
   }
 
   private async normalizeInput(
     input: MenuInput,
     portalType: PortalType,
+    appCode: string,
     current?: MenuEntity,
   ): Promise<Partial<MenuEntity>> {
     const menuType =
@@ -178,7 +192,12 @@ export class SystemMenuService {
       this.assertRequired(input, current);
     }
 
-    const parentId = await this.resolveParentId(input.parentId, portalType, current);
+    const parentId = await this.resolveParentId(
+      input.parentId,
+      portalType,
+      appCode,
+      current,
+    );
 
     return {
       authCode:
@@ -194,6 +213,7 @@ export class SystemMenuService {
           ? current?.icon ?? null
           : toNullableString(input.meta.icon),
       menuType,
+      appCode,
       name,
       orderNum:
         input.orderNum === undefined
@@ -230,6 +250,7 @@ export class SystemMenuService {
   private async assertValidInput(
     input: MenuInput,
     portalType: PortalType,
+    appCode: string,
     current?: MenuEntity,
   ): Promise<void> {
     const menuType =
@@ -249,14 +270,14 @@ export class SystemMenuService {
       throw new BadRequestException('菜单类型不合法');
     }
 
-    await this.ensureNameAvailable(name!, portalType, current?.id);
+    await this.ensureNameAvailable(name!, portalType, appCode, current?.id);
     if (path) {
-      await this.ensurePathAvailable(path, portalType, current?.id);
+      await this.ensurePathAvailable(path, portalType, appCode, current?.id);
     }
     if (authCode) {
-      await this.ensureAuthCodeAvailable(authCode, portalType, current?.id);
+      await this.ensureAuthCodeAvailable(authCode, portalType, appCode, current?.id);
     }
-    await this.resolveParentId(input.parentId, portalType, current);
+    await this.resolveParentId(input.parentId, portalType, appCode, current);
   }
 
   private resolvePath(
@@ -281,6 +302,7 @@ export class SystemMenuService {
   private async resolveParentId(
     parentId: string | null | undefined,
     portalType: PortalType,
+    appCode: string,
     current?: MenuEntity,
   ): Promise<string | null> {
     if (parentId === undefined) {
@@ -297,14 +319,19 @@ export class SystemMenuService {
     }
 
     const parent = await this.menuRepo.findOne({
-      where: { id: toStringId(normalizedParentId), portalType },
+      where: { appCode, id: toStringId(normalizedParentId), portalType },
     });
     if (!parent) {
       throw new BadRequestException('上级菜单不存在');
     }
 
     if (current) {
-      await this.assertNotDescendantParent(String(current.id), normalizedParentId, portalType);
+      await this.assertNotDescendantParent(
+        String(current.id),
+        normalizedParentId,
+        portalType,
+        appCode,
+      );
     }
 
     return normalizedParentId;
@@ -314,12 +341,13 @@ export class SystemMenuService {
     currentId: string,
     parentId: string,
     portalType: PortalType,
+    appCode: string,
   ): Promise<void> {
     const rows = await this.menuRepo.find({
       order: {
         id: 'ASC',
       },
-      where: { portalType },
+      where: { appCode, portalType },
     });
 
     const parentMap = new Map(
@@ -338,12 +366,14 @@ export class SystemMenuService {
   private async ensureNameAvailable(
     name: string,
     portalType: PortalType,
+    appCode: string,
     excludeId?: string,
   ): Promise<void> {
     const qb = this.menuRepo
       .createQueryBuilder('menu')
       .where('menu.name = :name', { name })
       .andWhere('menu.portalType = :portalType', { portalType });
+    qb.andWhere('menu.appCode = :appCode', { appCode });
 
     if (excludeId) {
       qb.andWhere('menu.id <> :id', { id: toStringId(excludeId) });
@@ -357,12 +387,14 @@ export class SystemMenuService {
   private async ensurePathAvailable(
     path: string,
     portalType: PortalType,
+    appCode: string,
     excludeId?: string,
   ): Promise<void> {
     const qb = this.menuRepo
       .createQueryBuilder('menu')
       .where('menu.path = :path', { path })
       .andWhere('menu.portalType = :portalType', { portalType });
+    qb.andWhere('menu.appCode = :appCode', { appCode });
 
     if (excludeId) {
       qb.andWhere('menu.id <> :id', { id: toStringId(excludeId) });
@@ -376,12 +408,14 @@ export class SystemMenuService {
   private async ensureAuthCodeAvailable(
     authCode: string,
     portalType: PortalType,
+    appCode: string,
     excludeId?: string,
   ): Promise<void> {
     const qb = this.menuRepo
       .createQueryBuilder('menu')
       .where('menu.authCode = :authCode', { authCode })
       .andWhere('menu.portalType = :portalType', { portalType });
+    qb.andWhere('menu.appCode = :appCode', { appCode });
 
     if (excludeId) {
       qb.andWhere('menu.id <> :id', { id: toStringId(excludeId) });
@@ -411,13 +445,18 @@ export class SystemMenuService {
     }
 
     const permission = await this.permissionRepo.findOne({
-      where: { code: newAuthCode, portalType: menu.portalType },
+      where: {
+        appCode: menu.appCode,
+        code: newAuthCode,
+        portalType: menu.portalType,
+      },
     });
 
     await this.permissionRepo.save(
       this.permissionRepo.create({
         ...(permission ? { id: permission.id } : {}),
         code: newAuthCode,
+        appCode: menu.appCode,
         name: menu.title,
         portalType: menu.portalType,
         status: menu.status,
@@ -432,7 +471,11 @@ export class SystemMenuService {
     menu: MenuEntity,
   ): Promise<void> {
     const siblingCount = await this.menuRepo.count({
-      where: { authCode: oldAuthCode, portalType: menu.portalType },
+      where: {
+        appCode: menu.appCode,
+        authCode: oldAuthCode,
+        portalType: menu.portalType,
+      },
     });
     if (siblingCount > 0) {
       if (newAuthCode) {
@@ -447,7 +490,11 @@ export class SystemMenuService {
     }
 
     const oldPermission = await this.permissionRepo.findOne({
-      where: { code: oldAuthCode, portalType: menu.portalType },
+      where: {
+        appCode: menu.appCode,
+        code: oldAuthCode,
+        portalType: menu.portalType,
+      },
     });
     if (!oldPermission) {
       return;
@@ -460,7 +507,11 @@ export class SystemMenuService {
     }
 
     const newPermission = await this.permissionRepo.findOne({
-      where: { code: newAuthCode, portalType: menu.portalType },
+      where: {
+        appCode: menu.appCode,
+        code: newAuthCode,
+        portalType: menu.portalType,
+      },
     });
 
     if (!newPermission) {
@@ -502,20 +553,21 @@ export class SystemMenuService {
   private async removePermissionByAuthCode(
     authCode: string | null | undefined,
     portalType: PortalType,
+    appCode: string,
   ): Promise<void> {
     if (!authCode) {
       return;
     }
 
     const siblingCount = await this.menuRepo.count({
-      where: { authCode, portalType },
+      where: { appCode, authCode, portalType },
     });
     if (siblingCount > 0) {
       return;
     }
 
     const permission = await this.permissionRepo.findOne({
-      where: { code: authCode, portalType },
+      where: { appCode, code: authCode, portalType },
     });
     if (!permission) {
       return;

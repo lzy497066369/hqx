@@ -1,0 +1,422 @@
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [NestFactory] Starting Nest application...
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] AppModule dependencies initialized +84ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] AppConfigModule dependencies initialized +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] TypeOrmModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] EnterpriseModule dependencies initialized +2ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] HealthModule dependencies initialized +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] ConfigHostModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] ConfigModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] UploadModule dependencies initialized +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] TypeOrmCoreModule dependencies initialized +528ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] TypeOrmModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] TypeOrmModule dependencies initialized +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] TypeOrmModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] TypeOrmModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] DatabaseModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] SystemDeptModule dependencies initialized +2ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] SystemRoleModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] SystemMenuModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] EnterpriseTeacherModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] SystemUserModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] PolicyProjectModule dependencies initialized +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] AuthModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] SystemOperationLogModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] EnterpriseOwnerModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] EnterpriseUserModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] PolicyRegionModule dependencies initialized +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] EnterpriseProfileModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] RegionPolicyFileModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] AiModule dependencies initialized +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] EnterpriseImportModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] UserModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] MenuModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] EnterpriseClientModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] ClientModule dependencies initialized +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] EnterpriseWorkspaceModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] PolicyCollectModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [InstanceLoader] DashboardModule dependencies initialized +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RoutesResolver] HealthController {/}: +53ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/health, GET} route +2ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RoutesResolver] AuthController {/auth}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/auth/login, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/auth/codes, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/auth/refresh, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/auth/logout, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RoutesResolver] AiController {/ai}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/tasks, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/chat-test, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/chat-test/stream, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/search-health-check, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/tasks, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/tasks/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/audit-logs, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/stats/summary, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/results/:id/confirm, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/ai/results/:id/reject, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RoutesResolver] ClientController {/client}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/me, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/me, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/companies, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/companies/current, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/companies/current, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/companies/bind, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/profile, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/profile, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/basic-profile, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/basic-profile, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/basic-profile/shareholders, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/basic-profile/shareholders, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/basic-profile/shareholders/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/basic-profile/shareholders/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/contacts, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/contacts, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/contacts/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/material-templates, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/material-templates/:id/download, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/materials/upload, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/materials, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/materials/:id/preview, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/materials/:id/errors, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/employees/stats, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/employees/template, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/employees/export, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/employees/import/preview, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/employees/import/confirm, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/policies, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/policies/:id, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects/:id/readiness, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects/:id/material-readiness, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects/:id/gaoxin-score, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects/:id/scheme-score, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects/:id/ai-diagnosis, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects/:id/material-check, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/projects/:id/declarations, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/stats, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/material-readiness, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/gaoxin-score, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/sync-scheme, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/flow/advance, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/scheme-score, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/ai-diagnosis, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/gaoxin-book, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/gaoxin-book, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/gaoxin-export-readiness, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/gaoxin-export-package, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/declarations/:id/material-check, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise-profile/stats, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise-profile/stats/recalculate, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/uploads, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/tasks/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ai-tasks, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/evidence-summary, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ai-readiness, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/evidence-relations/repair, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/tasks, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/drafts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/drafts/:id, PATCH} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/finance/ai-parse/uploads, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/finance/ai-parse/drafts, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/finance/ai-parse/approve, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/finance/ai-parse/reject, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/finance/ai-parse/drafts/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/drafts/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/approve, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/reject, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/drafts/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/ip-recognition/retry, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/sources, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/tasks, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/tasks/:id, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/drafts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/drafts/:id, PATCH} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/drafts/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/approve, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/reject, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/transformation/generation/drafts/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/sources, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/tasks, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/auto-match/tasks, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/tasks/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/drafts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/drafts/:id, PATCH} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/drafts/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/approve, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/reject, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/research/generation/drafts/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/sources, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/tasks, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:26     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/tasks/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/drafts, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/drafts/:id, PATCH} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/drafts/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/drafts/:id/duplicate, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/drafts/:id, DELETE} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/approve, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/property/product-service/generation/reject, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/documents/gaoxin-package, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/documents/gaoxin-package/adopt, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-records/:moduleKey/:tabKey, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-records/:moduleKey/:tabKey/:id/file, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/uploads, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/:type/:id/file, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-records/:moduleKey/:tabKey, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-records/:moduleKey/:tabKey/:id, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-records/:moduleKey/:tabKey/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-records/:moduleKey/:tabKey, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-records/:moduleKey, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/certificates, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/certificates, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/certificates/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/certificates/batch-delete, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/photos, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/photos/stats, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/photos, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise-media/photos/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/accounts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/accounts/:id, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/accounts, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/accounts/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/client/enterprise/accounts/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] EnterpriseProfileController {/enterprise/profile}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/profile/list, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/profile/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/profile, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/profile/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/profile/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] EnterpriseTeacherController {/enterprise/teacher}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/teacher/candidates, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/teacher/list, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/teacher/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/teacher, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/teacher/:id, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/teacher/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] DashboardController {/dashboard}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/dashboard/admin/analytics, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/dashboard/admin/workbench, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/dashboard/client/analytics, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/dashboard/client/workbench, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/dashboard/client/todos, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] PolicyCollectController {/policy}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-jobs, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-jobs/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-jobs, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-jobs/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-jobs/:id/enable, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-jobs/:id/disable, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-jobs/:id/run, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-jobs/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-runs, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-runs/:id, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-runs/:id/items, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-runs/:id/progress-stream, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-review-items, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-review-items/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-review-items/:id/import, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-review-items/:id/save-as-new, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-review-items/:id/update-existing, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-review-items/:id/link-existing, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-review-items/:id/ignore, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-notifications, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-notifications/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-notifications/:id/read, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/collect-workbench/summary, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] RegionPolicyFileController {/policy/files}: +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/defaults, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/ai-parse-draft, POST} route +2ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/:id/publish, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/:id/archive, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/:id/expire, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/:id/incomplete, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/files/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] EnterpriseImportController {/enterprise/import}: +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/import/search, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/import/preview, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/import/confirm, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] EnterpriseOwnerController {/enterprise/owner}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/owner/list, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/owner/:id, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/owner, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/owner/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/owner/:id/reset-password, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/owner/:id, DELETE} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] EnterpriseUserController {/enterprise/user}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/user/list, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/user/:id, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/user, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/user/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/user/:id/reset-password, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/user/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] EnterpriseClientController {/enterprise/client}: +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise/client/current, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] EnterpriseWorkspaceController {/enterprise-workspace}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/overview, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/materials, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/material-templates, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/material-templates/:templateId/download, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/materials, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/materials/:materialId/preview, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/materials/:materialId/errors, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/attachments/:attachmentType/:recordId/preview, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/materials/upload, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/declarations, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:id/summary, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/evidence-chain, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/todos, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/declarations, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/declarations/:declarationId, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/candidate-projects, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/declarations, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/declarations/:declarationId/submit, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/profile, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/declarations/:declarationId/review, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/profile, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/basic-profile, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/basic-profile, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/contacts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/contacts, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/contacts/:contactId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/contacts/:contactId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/financial, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/tax-audits, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/ai-parse/uploads, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/ai-parse/drafts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/ai-parse/approve, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees/template, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees/export, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees/import/preview, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees/import/confirm, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees/attachments, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-attachments, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees/:employeeId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/employees/:employeeId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/intellectual-properties, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/ip-recognition/uploads, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/ip-recognition/drafts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/ip-recognition/approve, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/ip-recognition/drafts/:draftId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/ip-recognition/reject, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/ip-recognition/retry, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/ip-recognition/drafts/:draftId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/transformations/generation/tasks, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/transformations/generation/drafts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/transformations/generation/approve, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/research/generation/auto-match/tasks, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/research/generation/drafts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/research/generation/approve, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/product-services/generation/tasks, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/product-services/generation/drafts, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/product-services/generation/approve, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/intellectual-properties, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/intellectual-properties/:propertyId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/intellectual-properties/:propertyId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/research-projects, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/research-projects, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/research-projects/:propertyId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/research-projects/:propertyId, DELETE} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/product-services, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/product-services, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/product-services/:propertyId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/product-services/:propertyId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/transformations, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/transformations, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/transformations/:propertyId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/properties/transformations/:propertyId, DELETE} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/contracts, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/contracts/:recordId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/contracts/:recordId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/invoices, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/invoices/:recordId, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/invoices/:recordId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/documents, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/documents/:recordId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/documents/:recordId, DELETE} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/documents/gaoxin-package, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/documents/gaoxin-package/adopt, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/certificates, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/certificates/:recordId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/certificates/:recordId, DELETE} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/certificates/batch-delete, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/accounts, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/accounts/:recordId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/archive-records/accounts/:recordId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/photos, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/photos, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/photos/:photoId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/photos/:photoId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/financial, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/financial/:recordId, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/financial/:recordId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/tax-audits, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/tax-audits/:recordId, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/enterprise-workspace/enterprises/:enterpriseId/finance/tax-audits/:recordId, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] UploadController {/upload}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/upload/stream/:module/:scene/:filename, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/upload/stream/*, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/upload, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/upload/:module/:scene, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] UserController {/user}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/user/info, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/user/profile, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/user/password, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] MenuController {/menu}: +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/menu/all, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] SystemUserController {/system/user}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/user/list, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/user, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/user/:id, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/user/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] SystemRoleController {/system/role}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/role/list, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/role, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/role/:id, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/role/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] SystemMenuController {/system/menu}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/menu/list, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/menu/name-exists, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/menu/path-exists, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/menu, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/menu/:id, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/menu/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] SystemDeptController {/system/dept}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/dept/list, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/dept, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/dept/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/dept/:id, DELETE} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] SystemOperationLogController {/system/operation-log}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/system/operation-log/list, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] PolicyRegionController {/policy/regions}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/regions, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/regions/tree, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/regions, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/regions/:id, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/regions/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] PolicyProjectController {/policy/projects}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/:id, GET} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/:id/enable, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/:id/disable, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/:id/declaration-schemes, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/:id/declaration-schemes, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/declaration-schemes/:id, PUT} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/declaration-schemes/:id/publish, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/policy/projects/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RoutesResolver] ProjectMaterialRequirementController {/admin}: +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/admin/projects/:id/material-requirement, GET} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/admin/projects/:id/material-requirement, POST} route +1ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/admin/project-material-requirement-items, POST} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/admin/project-material-requirement-items/:id, PUT} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [RouterExplorer] Mapped {/admin/project-material-requirement-items/:id, DELETE} route +0ms
+[Nest] 35740  - 2026/07/15 10:03:27     LOG [NestApplication] Nest application successfully started +6ms

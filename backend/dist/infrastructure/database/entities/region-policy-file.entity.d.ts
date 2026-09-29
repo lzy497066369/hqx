@@ -1,0 +1,36 @@
+import { BaseEntityModel } from './base.entity';
+export declare class RegionPolicyFileEntity extends BaseEntityModel {
+    regionId: null | string;
+    regionName: string;
+    projectId: string;
+    projectName: string;
+    policyCategory: string;
+    status: string;
+    title: string;
+    content: string | null;
+    startDate: Date | null;
+    endDate: Date | null;
+    subsidyAmountMin: null | string;
+    subsidyAmountMax: null | string;
+    subsidyText: string | null;
+    applicationLevel: string | null;
+    conditionText: string | null;
+    materialText: string | null;
+    targetObjects: string | null;
+    officialFileUrl: string | null;
+    sourceRunItemId: string | null;
+    officialSourceName: string | null;
+    officialPublishDate: Date | null;
+    documentNo: string | null;
+    issuingAgency: string | null;
+    sourceHash: string | null;
+    importedByAi: number;
+    aiConfidence: string | null;
+    fileUrl: string | null;
+    fileName: string | null;
+    templateFileId: string | null;
+    templateFileName: string | null;
+    ownerUserId: string;
+    ownerName: string;
+    remark: string | null;
+}

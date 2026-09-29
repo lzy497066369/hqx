@@ -1,0 +1,7 @@
+[HTTP_EXCEPTION] { message: '缺少访问令牌', path: '/dashboard/client/workbench', status: 401 }
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/client/companies', status: 401 }
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/client/companies/current',
+  status: 401
+}

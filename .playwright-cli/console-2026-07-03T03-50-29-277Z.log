@@ -1,0 +1,68 @@
+[      78ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:6010/@vite/client:524
+[   34465ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://localhost:6010/system/user:0
+[  827742ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:6010/@vite/client:524
+[  891499ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:6010/@vite/client:524
+[  898400ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:6010/@vite/client:524
+[  935306ms] [WARNING] [Vue warn]: Failed to resolve component: Segmented
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <List onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< null > key="/system/user" > 
+  at <KeepAlive key=0 exclude= [] include= [] > 
+  at <BaseTransition mode="out-in" appear=true persisted=false  ... > 
+  at <Transition key=1 name="fade-slide" appear=""  ... > 
+  at <RouterView> 
+  at <LayoutContent> 
+  at <LayoutContent id="__vben_main_content" content-compact="wide" content-compact-width=1200  ... > 
+  at <VbenLayout sidebar-extra-visible=true onUpdate:sidebarExtraVisible=fn content-compact="wide"  ... > 
+  at <BasicLayout onClearPreferencesAndLogout=fn<handleLogout> > 
+  at <Basic onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <Anonymous message= {} notification= {} > 
+  at <AApp> 
+  at <LocaleProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} _ANT_MARK__="internalMark" > 
+  at <Anonymous prefixCls="anticon" csp=undefined layer=undefined > 
+  at <Anonymous value= {override: Object, hashed: false, theme: Theme, token: Object, components: Object} > 
+  at <Anonymous parentContext= {getPrefixCls: , iconPrefixCls: anticon} locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)}  ... > 
+  at <AConfigProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)} > 
+  at <App> @ http://localhost:6010/@vite/client:524
+[  935308ms] [WARNING] [Vue warn]: Property "portalTypeOptions" was accessed during render but is not defined on instance. 
+  at <Page auto-content-height="" > 
+  at <List onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< null > key="/system/user" > 
+  at <KeepAlive key=0 exclude= [] include= [] > 
+  at <BaseTransition mode="out-in" appear=true persisted=false  ... > 
+  at <Transition key=1 name="fade-slide" appear=""  ... > 
+  at <RouterView> 
+  at <LayoutContent> 
+  at <LayoutContent id="__vben_main_content" content-compact="wide" content-compact-width=1200  ... > 
+  at <VbenLayout sidebar-extra-visible=true onUpdate:sidebarExtraVisible=fn content-compact="wide"  ... > 
+  at <BasicLayout onClearPreferencesAndLogout=fn<handleLogout> > 
+  at <Basic onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <Anonymous message= {} notification= {} > 
+  at <AApp> 
+  at <LocaleProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} _ANT_MARK__="internalMark" > 
+  at <Anonymous prefixCls="anticon" csp=undefined layer=undefined > 
+  at <Anonymous value= {override: Object, hashed: false, theme: Theme, token: Object, components: Object} > 
+  at <Anonymous parentContext= {getPrefixCls: , iconPrefixCls: anticon} locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)}  ... > 
+  at <AConfigProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)} > 
+  at <App> @ http://localhost:6010/@vite/client:524
+[  935490ms] [WARNING] [Vue warn]: Property "portalTypeOptions" was accessed during render but is not defined on instance. 
+  at <Page auto-content-height="" > 
+  at <List onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/system/user" > 
+  at <KeepAlive key=0 exclude= [] include= [] > 
+  at <BaseTransition mode="out-in" appear=true persisted=false  ... > 
+  at <Transition key=1 name="fade-slide" appear=""  ... > 
+  at <RouterView> 
+  at <LayoutContent> 
+  at <LayoutContent id="__vben_main_content" content-compact="wide" content-compact-width=1200  ... > 
+  at <VbenLayout sidebar-extra-visible=true onUpdate:sidebarExtraVisible=fn content-compact="wide"  ... > 
+  at <BasicLayout onClearPreferencesAndLogout=fn<handleLogout> > 
+  at <Basic onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <Anonymous message= {} notification= {} > 
+  at <AApp> 
+  at <LocaleProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} _ANT_MARK__="internalMark" > 
+  at <Anonymous prefixCls="anticon" csp=undefined layer=undefined > 
+  at <Anonymous value= {override: Object, hashed: false, theme: Theme, token: Object, components: Object} > 
+  at <Anonymous parentContext= {getPrefixCls: , iconPrefixCls: anticon} locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)}  ... > 
+  at <AConfigProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)} > 
+  at <App> @ http://localhost:6010/@vite/client:524

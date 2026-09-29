@@ -5,6 +5,7 @@ export interface MenuNode {
   id: string;
   parentId?: string | null;
   meta: {
+    hideChildrenInMenu?: boolean;
     hideInMenu?: boolean;
     icon?: string;
     order?: number;

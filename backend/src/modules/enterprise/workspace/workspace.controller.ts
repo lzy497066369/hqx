@@ -32,6 +32,7 @@ import {
   createUploadFileName,
   ensureUploadAreaDirectory,
   isUploadExtensionAllowed,
+  normalizeUploadFileOriginalName,
   resolveUploadArea,
 } from '../../../common/utils/upload.util';
 import type { EnterpriseInput } from '../profile/dto';
@@ -71,7 +72,7 @@ function createFinanceAiUploadInterceptorOptions() {
   const allowedExtensions = new Set(['.csv', '.jpg', '.jpeg', '.pdf', '.png', '.xls', '.xlsx']);
   return {
     fileFilter: (_request: unknown, file: unknown, callback: (error: Error | null, acceptFile: boolean) => void) => {
-      const uploadFile = file as StoredUploadFile;
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
       if (!allowedExtensions.has(extname(uploadFile.originalname ?? '').toLowerCase())) {
         callback(new BadRequestException('财税 AI 解析支持 PDF、图片、CSV 和 Excel 文件') as unknown as Error, false);
         return;
@@ -89,7 +90,7 @@ function createFinanceAiUploadInterceptorOptions() {
 function createIpRecognitionUploadInterceptorOptions() {
   return {
     fileFilter: (_request: unknown, file: unknown, callback: (error: Error | null, acceptFile: boolean) => void) => {
-      const uploadFile = file as StoredUploadFile;
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
       if (extname(uploadFile.originalname ?? '').toLowerCase() !== '.pdf') {
         callback(new BadRequestException('知识产权识别仅支持 PDF 文件') as unknown as Error, false);
         return;
@@ -104,19 +105,37 @@ function createIpRecognitionUploadInterceptorOptions() {
   };
 }
 
+function createContractRecognitionUploadInterceptorOptions(label = '合同') {
+  return {
+    fileFilter: (_request: unknown, file: unknown, callback: (error: Error | null, acceptFile: boolean) => void) => {
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
+      if (extname(uploadFile.originalname ?? '').toLowerCase() !== '.pdf') {
+        callback(new BadRequestException(`${label}识别仅支持 PDF 文件`) as unknown as Error, false);
+        return;
+      }
+      callback(null, true);
+    },
+    limits: { fileSize: 20 * 1024 * 1024, files: 10 },
+    storage: diskStorage({
+      destination: (_request: unknown, _file: unknown, callback: (error: Error | null, value: string) => void) => callback(null, ensureUploadAreaDirectory(EMPLOYEE_IMPORT_UPLOAD_AREA)),
+      filename: (_request: unknown, file: unknown, callback: (error: Error | null, filename: string) => void) => callback(null, createUploadFileName((file as StoredUploadFile).originalname)),
+    }),
+  };
+}
+
 function createEmployeeImportUploadInterceptorOptions() {
-  const allowedExtensions = new Set(['.xls', '.xlsm', '.xlsx']);
+  const allowedExtensions = new Set(['.pdf', '.xls', '.xlsm', '.xlsx']);
   return {
     fileFilter: (
       _request: unknown,
       file: unknown,
       callback: (error: Error | null, acceptFile: boolean) => void,
     ) => {
-      const uploadFile = file as StoredUploadFile;
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
       const extension = extname(uploadFile.originalname ?? '').toLowerCase();
       if (!allowedExtensions.has(extension)) {
         callback(
-          new BadRequestException('员工花名册仅支持 Excel 文件（.xlsx、.xlsm、.xls）') as unknown as Error,
+          new BadRequestException('员工名册仅支持 Excel 或社保 PDF 文件') as unknown as Error,
           false,
         );
         return;
@@ -142,7 +161,8 @@ function createEmployeeImportUploadInterceptorOptions() {
 function createEmployeeAttachmentUploadInterceptorOptions() {
   return {
     fileFilter: (_request: unknown, file: unknown, callback: (error: Error | null, acceptFile: boolean) => void) => {
-      if (!isUploadExtensionAllowed(EMPLOYEE_IMPORT_UPLOAD_AREA, (file as StoredUploadFile).originalname ?? '')) {
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
+      if (!isUploadExtensionAllowed(EMPLOYEE_IMPORT_UPLOAD_AREA, uploadFile.originalname ?? '')) {
         callback(new BadRequestException('员工附件格式不受支持') as unknown as Error, false);
         return;
       }
@@ -171,6 +191,10 @@ function createEmployeeAttachmentUploadInterceptorOptions() {
 
 function createMaterialTemplateUploadInterceptorOptions() {
   return {
+    fileFilter: (_request: unknown, file: unknown, callback: (error: Error | null, acceptFile: boolean) => void) => {
+      normalizeUploadFileOriginalName(file as StoredUploadFile);
+      callback(null, true);
+    },
     limits: { fileSize: 20 * 1024 * 1024, files: 1 },
     storage: diskStorage({
       destination: (
@@ -272,7 +296,7 @@ export class EnterpriseWorkspaceController {
   async previewEnterpriseAttachment(
     @CurrentUserInfo() user: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
-    @Param('attachmentType') attachmentType: 'certificate' | 'contract' | 'document' | 'employee' | 'photo' | 'tax-audit',
+    @Param('attachmentType') attachmentType: 'certificate' | 'contract' | 'document' | 'employee' | 'intellectual_property' | 'photo' | 'tax-audit',
     @Param('recordId') recordId: string,
     @Query('path') filePath: string,
     @Res() response: Response,
@@ -503,10 +527,12 @@ export class EnterpriseWorkspaceController {
   listFinancialRecords(
     @CurrentUserInfo() currentUser: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
+    @Query('includeDeleted') includeDeleted?: string,
   ) {
     return this.enterpriseWorkspaceService.listFinancialRecords(
       enterpriseId,
       currentUser,
+      includeDeleted === 'true',
     );
   }
 
@@ -515,8 +541,9 @@ export class EnterpriseWorkspaceController {
   listTaxAudits(
     @CurrentUserInfo() currentUser: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
+    @Query('includeDeleted') includeDeleted?: string,
   ) {
-    return this.enterpriseWorkspaceService.listTaxAudits(enterpriseId, currentUser);
+    return this.enterpriseWorkspaceService.listTaxAudits(enterpriseId, currentUser, includeDeleted === 'true');
   }
 
   @Post('enterprises/:enterpriseId/finance/ai-parse/uploads')
@@ -543,10 +570,42 @@ export class EnterpriseWorkspaceController {
     return this.enterpriseWorkspaceService.approveFinanceAiParseDrafts(enterpriseId, user, body.ids ?? []);
   }
 
+  @Put('enterprises/:enterpriseId/finance/ai-parse/drafts/:draftId')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  updateFinanceAiParseDraft(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Param('draftId') draftId: string, @Body() body: { data?: Record<string, unknown> }) {
+    return this.enterpriseWorkspaceService.updateFinanceAiParseDraft(enterpriseId, draftId, body, user);
+  }
+
+  @Post('enterprises/:enterpriseId/finance/ai-parse/reject')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  rejectFinanceAiParseDrafts(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Body() body: { ids?: string[] }) {
+    return this.enterpriseWorkspaceService.rejectFinanceAiParseDrafts(enterpriseId, user, body.ids ?? []);
+  }
+
+  @Post('enterprises/:enterpriseId/finance/ai-parse/retry')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  retryFinanceAiParseDrafts(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Body() body: { ids?: string[] }) {
+    return this.enterpriseWorkspaceService.retryFinanceAiParseDrafts(enterpriseId, user, body.ids ?? []);
+  }
+
+  @Delete('enterprises/:enterpriseId/finance/ai-parse/drafts/:draftId')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  removeFinanceAiParseDraft(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Param('draftId') draftId: string) {
+    return this.enterpriseWorkspaceService.removeFinanceAiParseDraft(enterpriseId, draftId, user);
+  }
+
   @Get('enterprises/:enterpriseId/employees')
   @RequirePermissions('Enterprise:Profile:List')
-  listEmployees(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string) {
-    return this.enterpriseWorkspaceService.listEmployees(enterpriseId, user);
+  listEmployees(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Query() query: Record<string, string | string[] | undefined>,
+  ) {
+    return this.enterpriseWorkspaceService.listEmployees(
+      enterpriseId,
+      user,
+      query,
+    );
   }
 
   @Get('enterprises/:enterpriseId/employees/template')
@@ -589,7 +648,7 @@ export class EnterpriseWorkspaceController {
   ) {
     const file = files?.[0];
     if (!file) {
-      throw new BadRequestException('未收到员工花名册文件，请重新选择 Excel 文件上传');
+      throw new BadRequestException('未收到员工名册文件，请重新选择 Excel 或社保 PDF 文件上传');
     }
     return this.enterpriseWorkspaceService.previewEmployeeImport(
       enterpriseId,
@@ -600,6 +659,7 @@ export class EnterpriseWorkspaceController {
 
   @Post('enterprises/:enterpriseId/employees/import/confirm')
   @RequirePermissions('Enterprise:Profile:Edit')
+  @OperationLog({ module: '企业工作台-员工', action: '确认导入员工名册' })
   confirmEmployeeImport(
     @CurrentUserInfo() user: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
@@ -634,8 +694,195 @@ export class EnterpriseWorkspaceController {
     return this.enterpriseWorkspaceService.uploadEmployeeAttachment(enterpriseId, file, user);
   }
 
+  @Post('enterprises/:enterpriseId/archive-records/contracts/recognition/uploads')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  @UseInterceptors(FilesInterceptor('files', 10, createContractRecognitionUploadInterceptorOptions()))
+  uploadContractRecognitionPdfs(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @UploadedFiles() files: StoredUploadFile[] | undefined,
+  ) {
+    if (!files?.length) throw new BadRequestException('请至少上传一个合同 PDF 文件');
+    return this.enterpriseWorkspaceService.uploadContractRecognitionPdfs(enterpriseId, user, files);
+  }
+
+  @Get('enterprises/:enterpriseId/archive-records/contracts/recognition/drafts')
+  @RequirePermissions('Enterprise:Profile:List')
+  listContractRecognitionDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+  ) {
+    return this.enterpriseWorkspaceService.listContractRecognitionDrafts(enterpriseId, user);
+  }
+
+  @Post('enterprises/:enterpriseId/archive-records/contracts/recognition/approve')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  approveContractRecognitionDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Body() body: { ids?: Array<number | string> },
+  ) {
+    return this.enterpriseWorkspaceService.approveContractRecognitionDrafts(
+      enterpriseId,
+      user,
+      body.ids ?? [],
+    );
+  }
+
+  @Put('enterprises/:enterpriseId/archive-records/contracts/recognition/drafts/:draftId')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  updateContractRecognitionDraft(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Param('draftId') draftId: string,
+    @Body() body: { data?: Record<string, unknown> },
+  ) {
+    return this.enterpriseWorkspaceService.updateContractRecognitionDraft(
+      enterpriseId,
+      draftId,
+      body,
+      user,
+    );
+  }
+
+  @Post('enterprises/:enterpriseId/archive-records/contracts/recognition/reject')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  rejectContractRecognitionDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Body() body: { ids?: Array<number | string> },
+  ) {
+    return this.enterpriseWorkspaceService.rejectContractRecognitionDrafts(
+      enterpriseId,
+      user,
+      body.ids ?? [],
+    );
+  }
+
+  @Post('enterprises/:enterpriseId/archive-records/contracts/recognition/retry')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  retryContractRecognitionDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Body() body: { ids?: Array<number | string> },
+  ) {
+    return this.enterpriseWorkspaceService.retryContractRecognitionDrafts(
+      enterpriseId,
+      user,
+      body.ids ?? [],
+    );
+  }
+
+  @Delete('enterprises/:enterpriseId/archive-records/contracts/recognition/drafts/:draftId')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  removeContractRecognitionDraft(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Param('draftId') draftId: string,
+  ) {
+    return this.enterpriseWorkspaceService.removeContractRecognitionDraft(
+      enterpriseId,
+      draftId,
+      user,
+    );
+  }
+
+  @Post('enterprises/:enterpriseId/archive-records/invoices/recognition/uploads')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  @UseInterceptors(FilesInterceptor('files', 10, createContractRecognitionUploadInterceptorOptions('发票')))
+  uploadInvoiceRecognitionPdfs(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @UploadedFiles() files: StoredUploadFile[] | undefined,
+  ) {
+    if (!files?.length) throw new BadRequestException('请至少上传一个发票 PDF 文件');
+    return this.enterpriseWorkspaceService.uploadInvoiceRecognitionPdfs(enterpriseId, user, files);
+  }
+
+  @Get('enterprises/:enterpriseId/archive-records/invoices/recognition/drafts')
+  @RequirePermissions('Enterprise:Profile:List')
+  listInvoiceRecognitionDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+  ) {
+    return this.enterpriseWorkspaceService.listInvoiceRecognitionDrafts(enterpriseId, user);
+  }
+
+  @Post('enterprises/:enterpriseId/archive-records/invoices/recognition/approve')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  approveInvoiceRecognitionDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Body() body: { ids?: Array<number | string> },
+  ) {
+    return this.enterpriseWorkspaceService.approveInvoiceRecognitionDrafts(
+      enterpriseId,
+      user,
+      body.ids ?? [],
+    );
+  }
+
+  @Put('enterprises/:enterpriseId/archive-records/invoices/recognition/drafts/:draftId')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  updateInvoiceRecognitionDraft(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Param('draftId') draftId: string,
+    @Body() body: { data?: Record<string, unknown> },
+  ) {
+    return this.enterpriseWorkspaceService.updateInvoiceRecognitionDraft(
+      enterpriseId,
+      draftId,
+      body,
+      user,
+    );
+  }
+
+  @Post('enterprises/:enterpriseId/archive-records/invoices/recognition/reject')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  rejectInvoiceRecognitionDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Body() body: { ids?: Array<number | string> },
+  ) {
+    return this.enterpriseWorkspaceService.rejectInvoiceRecognitionDrafts(
+      enterpriseId,
+      user,
+      body.ids ?? [],
+    );
+  }
+
+  @Post('enterprises/:enterpriseId/archive-records/invoices/recognition/retry')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  retryInvoiceRecognitionDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Body() body: { ids?: Array<number | string> },
+  ) {
+    return this.enterpriseWorkspaceService.retryInvoiceRecognitionDrafts(
+      enterpriseId,
+      user,
+      body.ids ?? [],
+    );
+  }
+
+  @Delete('enterprises/:enterpriseId/archive-records/invoices/recognition/drafts/:draftId')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  removeInvoiceRecognitionDraft(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Param('draftId') draftId: string,
+  ) {
+    return this.enterpriseWorkspaceService.removeInvoiceRecognitionDraft(
+      enterpriseId,
+      draftId,
+      user,
+    );
+  }
+
   @Post('enterprises/:enterpriseId/employees')
   @RequirePermissions('Enterprise:Profile:Edit')
+  @OperationLog({ module: '企业工作台-员工', action: '新增员工' })
   createEmployee(
     @CurrentUserInfo() user: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
@@ -646,6 +893,7 @@ export class EnterpriseWorkspaceController {
 
   @Put('enterprises/:enterpriseId/employees/:employeeId')
   @RequirePermissions('Enterprise:Profile:Edit')
+  @OperationLog({ module: '企业工作台-员工', action: '编辑员工' })
   updateEmployee(
     @CurrentUserInfo() user: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
@@ -662,6 +910,7 @@ export class EnterpriseWorkspaceController {
 
   @Delete('enterprises/:enterpriseId/employees/:employeeId')
   @RequirePermissions('Enterprise:Profile:Edit')
+  @OperationLog({ module: '企业工作台-员工', action: '删除员工' })
   removeEmployee(
     @CurrentUserInfo() user: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
@@ -699,6 +948,26 @@ export class EnterpriseWorkspaceController {
     @Param('enterpriseId') enterpriseId: string,
   ) {
     return this.enterpriseWorkspaceService.listIpRecognitionDrafts(enterpriseId, user);
+  }
+
+  @Get('enterprises/:enterpriseId/ai-tasks')
+  @RequirePermissions('Enterprise:Profile:List')
+  listAiTasks(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+  ) {
+    return this.enterpriseWorkspaceService.listAiTasks(enterpriseId, user);
+  }
+
+  @Delete('enterprises/:enterpriseId/ai-tasks/:taskId')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  @OperationLog({ module: '企业工作台-AI任务', action: '删除失败任务' })
+  removeAiTask(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Param('taskId') taskId: string,
+  ) {
+    return this.enterpriseWorkspaceService.removeAiTask(enterpriseId, taskId, user);
   }
 
   @Post('enterprises/:enterpriseId/properties/ip-recognition/approve')
@@ -778,7 +1047,7 @@ export class EnterpriseWorkspaceController {
   createTransformationGenerationTask(
     @CurrentUserInfo() user: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
-    @Body() body: { includeExisting?: boolean; ipIds?: string[] },
+    @Body() body: { businessMode?: 'auto' | 'mixed' | 'product' | 'service'; ipIds?: string[]; targetCount?: number },
   ) {
     return this.enterpriseWorkspaceService.createTransformationGenerationTask(
       enterpriseId,
@@ -818,7 +1087,7 @@ export class EnterpriseWorkspaceController {
   createResearchAutoMatchTask(
     @CurrentUserInfo() user: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
-    @Body() body: { ipIds?: string[] },
+    @Body() body: { ipIds?: string[]; targetCount?: number },
   ) {
     return this.enterpriseWorkspaceService.createResearchAutoMatchTask(
       enterpriseId,
@@ -853,12 +1122,26 @@ export class EnterpriseWorkspaceController {
     );
   }
 
+  @Post('enterprises/:enterpriseId/properties/research/generation/drafts/batch-delete')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  deleteResearchGenerationDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Body() body: EnterpriseWorkspaceBatchDeleteDto,
+  ) {
+    return this.enterpriseWorkspaceService.deleteResearchGenerationDrafts(
+      enterpriseId,
+      user,
+      body.ids,
+    );
+  }
+
   @Post('enterprises/:enterpriseId/properties/product-services/generation/tasks')
   @RequirePermissions('Enterprise:Profile:Edit')
   createProductServiceGenerationTask(
     @CurrentUserInfo() user: CurrentUser,
     @Param('enterpriseId') enterpriseId: string,
-    @Body() body: { includeExisting?: boolean; rdIds?: string[] },
+    @Body() body: { businessMode?: 'auto' | 'mixed' | 'product' | 'service'; includeExisting?: boolean; rdIds?: string[]; targetCount?: number },
   ) {
     return this.enterpriseWorkspaceService.createProductServiceGenerationTask(
       enterpriseId,
@@ -897,6 +1180,31 @@ export class EnterpriseWorkspaceController {
   @RequirePermissions('Enterprise:Profile:Edit')
   createIntellectualProperty(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Body() body: EnterpriseWorkspaceIntellectualPropertyDto) {
     return this.enterpriseWorkspaceService.createIntellectualProperty(enterpriseId, body, user);
+  }
+
+  @Post('enterprises/:enterpriseId/properties/clear-all')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  clearPropertyResearchData(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+  ) {
+    return this.enterpriseWorkspaceService.clearPropertyResearchData(enterpriseId, user);
+  }
+
+  @Get('enterprises/:enterpriseId/properties/intellectual-properties/:propertyId/source-file')
+  @RequirePermissions('Enterprise:Profile:List')
+  async previewIntellectualPropertySourceFile(
+    @CurrentUserInfo() user: CurrentUser,
+    @Param('enterpriseId') enterpriseId: string,
+    @Param('propertyId') propertyId: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    await this.enterpriseWorkspaceService.previewIntellectualPropertySourceFile(
+      enterpriseId,
+      propertyId,
+      user,
+      response,
+    );
   }
 
   @Put('enterprises/:enterpriseId/properties/intellectual-properties/:propertyId')
@@ -1007,6 +1315,12 @@ export class EnterpriseWorkspaceController {
     return this.enterpriseWorkspaceService.removeFinancialRecord(enterpriseId, recordId, user);
   }
 
+  @Post('enterprises/:enterpriseId/finance/financial/:recordId/restore')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  restoreFinancialRecord(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Param('recordId') recordId: string) {
+    return this.enterpriseWorkspaceService.restoreFinancialRecord(enterpriseId, recordId, user);
+  }
+
   @Post('enterprises/:enterpriseId/finance/tax-audits')
   @RequirePermissions('Enterprise:Profile:Edit')
   createTaxAudit(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Body() body: EnterpriseWorkspaceTaxAuditDto) {
@@ -1023,5 +1337,11 @@ export class EnterpriseWorkspaceController {
   @RequirePermissions('Enterprise:Profile:Edit')
   removeTaxAudit(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Param('recordId') recordId: string) {
     return this.enterpriseWorkspaceService.removeTaxAudit(enterpriseId, recordId, user);
+  }
+
+  @Post('enterprises/:enterpriseId/finance/tax-audits/:recordId/restore')
+  @RequirePermissions('Enterprise:Profile:Edit')
+  restoreTaxAudit(@CurrentUserInfo() user: CurrentUser, @Param('enterpriseId') enterpriseId: string, @Param('recordId') recordId: string) {
+    return this.enterpriseWorkspaceService.restoreTaxAudit(enterpriseId, recordId, user);
   }
 }

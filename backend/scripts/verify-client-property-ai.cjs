@@ -169,6 +169,7 @@ const IMPLEMENTATION_AUDIT_ITEMS = [
     patterns: [
       "Get('enterprise/property/research/generation/sources')",
       "Post('enterprise/property/research/generation/tasks')",
+      "Post('enterprise/property/research/generation/auto-match/preview')",
       "Get('enterprise/property/research/generation/drafts')",
       "Post('enterprise/property/research/generation/approve')",
     ],
@@ -210,6 +211,22 @@ const IMPLEMENTATION_AUDIT_ITEMS = [
       'approveClientProductServiceGenerationDrafts',
       'getClientPropertyEvidenceSummary',
       'previewClientEnterpriseMaterial',
+    ],
+  },
+  {
+    area: '后端逻辑',
+    file: 'backend/src/modules/client/client.service.ts',
+    key: 'service_rd_auto_match',
+    label: 'RD 软著优先自动匹配和下证时间约束',
+    patterns: [
+      'resolveResearchAutoMatchPlan',
+      'resolveResearchAutoMatchYears',
+      'buildResearchAutoMatchGroups',
+      'software-copyright-first',
+      'softWorkType === 3',
+      'activeRdDraftRows',
+      'resolveAutoMatchedResearchPeriod',
+      'endDate.getTime() >= earliestIpTime',
     ],
   },
   {
@@ -264,6 +281,7 @@ const IMPLEMENTATION_AUDIT_ITEMS = [
       'uploadClientIpRecognitionPdfsApi',
       'createClientTransformationGenerationTaskApi',
       'createClientResearchGenerationTaskApi',
+      'previewClientResearchAutoMatchApi',
       'createClientProductServiceGenerationTaskApi',
       'getClientPropertyEvidenceSummaryApi',
       'getClientPropertyAiTasksApi',

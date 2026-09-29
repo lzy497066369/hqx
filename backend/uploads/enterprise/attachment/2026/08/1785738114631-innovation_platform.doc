@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>开放式创新平台管理办法</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：昆山幺陆捌精密机械有限公司</p>
+<p class="meta">适用范围：通用设备制造业</p>
+<p class="meta">对应评分项：成果转化与创新平台</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-08-03</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为建立开放式创新创业平台，吸收外部技术资源、客户需求、供应链能力和专业服务力量参与企业创新活动，制定本办法。</p>
+<p class="article">第2条 开放式创新平台服务于企业技术创新、研发项目储备、成果转化、人才交流和产业协同。</p>
+<p class="article">第3条 平台运行应坚持开放协同、需求牵引、资源整合、成果导向、资料留痕的原则。</p>
+<h2>第2章 平台形式</h2>
+<p class="article">第1条 开放创新平台可包括技术交流机制、联合研发渠道、客户需求反馈、供应商协同、技术服务机构合作、创新项目征集和成果展示等形式。</p>
+<p class="article">第2条 平台可通过线上沟通、线下会议、项目评审、技术沙龙、客户访谈、供应商交流等方式运行。</p>
+<p class="article">第3条 平台活动应围绕企业研发方向和主营业务开展，不得脱离企业实际经营和技术能力。</p>
+<h2>第3章 运行机制</h2>
+<p class="article">第1条 企业应定期收集技术需求、客户反馈、行业趋势和合作机会，形成创新需求清单。</p>
+<p class="article">第2条 研发中心或相关部门应对创新需求进行评审，必要时转化为研发项目、技术改进任务或成果转化任务。</p>
+<p class="article">第3条 对外合作事项应明确保密要求、知识产权归属、成果形式、费用安排和资料归档责任。</p>
+<h2>第4章 成果应用</h2>
+<p class="article">第1条 开放创新平台形成的技术方案、需求清单、合作记录、项目建议和成果展示材料，可作为研发立项和成果转化的支撑资料。</p>
+<p class="article">第2条 平台活动中形成的知识产权线索、客户应用需求和产品改进建议，应及时反馈至研发项目管理流程。</p>
+<p class="article">第3条 平台运行效果应结合研发项目数量、成果转化数量、技术问题解决情况和合作资源沉淀情况进行评价。</p>
+<h2>第5章 资料归档与持续改进</h2>
+<p class="article">第1条 平台运行应保存会议纪要、需求清单、合作记录、项目立项材料、成果展示资料和转化证明。</p>
+<p class="article">第2条 平台资料应按年度和活动类别归档，重要活动应关联对应研发项目或成果转化记录。</p>
+<p class="article">第3条 企业应根据研发项目、成果转化和市场反馈持续优化开放创新平台运行机制。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 开放创新需求征集表</p>
+<p class="appendix">2. 技术交流会议纪要</p>
+<p class="appendix">3. 外部合作记录</p>
+<p class="appendix">4. 创新项目评审记录</p>
+<p class="appendix">5. 创新平台运行台账</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

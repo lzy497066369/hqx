@@ -72,7 +72,7 @@ defineExpose({ refresh });
 
 <template>
   <Card class="enterprise-workspace-overview" :loading="loading" size="small">
-    <template #title>企业服务中心概览</template>
+    <template #title>企业管理概览</template>
     <template #extra>
       <Button size="small" type="text" @click="refresh">
         <RotateCw class="size-4" />

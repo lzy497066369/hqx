@@ -1,0 +1,4 @@
+[     198ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:6101/@vite/client:509
+[    1333ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:6101/auth/login:0
+[  160799ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:6101/api/iam/admin/audit/events?limit=20&page=1:0
+[  160835ms] Object

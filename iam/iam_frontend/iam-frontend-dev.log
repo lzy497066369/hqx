@@ -1,0 +1,38 @@
+
+  VITE v8.0.10  ready in 4219 ms
+
+  ➜  Local:   http://localhost:6101/
+  ➜  Network: http://198.18.0.1:6101/
+  ➜  Network: http://192.168.0.12:6101/
+  ➜  Vben Admin Docs: https://doc.vben.pro
+12:37:26 [vite] (client) hmr update /src/views/_core/authentication/login.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+14:15:33 [vite] (client) page reload src/api/iam-admin.ts
+14:19:35 [vite] (client) page reload src/views/iam/departments/index.vue
+14:19:47 [vite] (client) page reload src/router/routes/modules/iam.ts
+15:02:29 [vite] (client) page reload src/api/iam-admin.ts
+15:02:29 [vite] (client) hmr update /src/views/iam/apps/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+15:14:36 [vite] (client) hmr update /src/views/iam/apps/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+15:18:17 [vite] (client) hmr update /src/views/iam/apps/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+15:20:59 [vite] (client) hmr update /src/views/iam/apps/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+15:24:37 [vite] (client) hmr update /src/views/iam/apps/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+15:26:32 [vite] (client) hmr update /src/views/iam/apps/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:04:06 [vite] (client) page reload src/router/routes/modules/iam.ts
+17:04:06 [vite] (client) page reload src/views/iam/application-workspace/ApplicationContextHeader.vue
+17:04:06 [vite] (client) page reload src/views/iam/application-workspace/index.vue
+17:04:57 [vite] (client) hmr update /src/views/iam/access/index.vue, /src/views/iam/access/index.vue?vue&type=style&index=0&scoped=84200b5c&lang.css, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:04:57 [vite] (client) hmr update /src/views/iam/menus/index.vue, /src/views/iam/menus/index.vue?vue&type=style&index=0&scoped=f9ddfc8b&lang.css, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:06:08 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:06:08 [vite] (client) hmr update /src/views/iam/apps/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:13:01 [vite] (client) hmr update /src/views/iam/audit/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:13:03 [vite] (client) [optimizer] bundling dependencies...
+17:13:03 [vite] (client) ✨ new dependencies optimized: dayjs/plugin/timezone, dayjs/plugin/utc
+17:13:03 [vite] (client) ✨ optimized dependencies changed. reloading
+17:18:05 [vite] (client) page reload src/router/routes/modules/iam.ts
+17:18:05 [vite] (client) page reload src/router/routes/index.ts
+17:38:38 [vite] (client) page reload src/api/iam-admin.ts
+17:40:03 [vite] (client) hmr update /src/views/iam/departments/index.vue, /src/views/iam/departments/index.vue?vue&type=style&index=0&scoped=bdf1852e&lang.css, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:41:05 [vite] (client) hmr update /src/views/iam/companies/index.vue, /src/views/iam/companies/index.vue?vue&type=style&index=0&scoped=067d73af&lang.css, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:41:30 [vite] (client) page reload src/router/routes/modules/iam.ts
+17:41:30 [vite] (client) hmr update /src/views/iam/application-workspace/ApplicationContextHeader.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:41:30 [vite] (client) hmr update /src/views/iam/application-workspace/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+17:43:09 [vite] (client) hmr update /src/views/iam/departments/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css

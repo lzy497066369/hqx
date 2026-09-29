@@ -7,6 +7,7 @@ import { AccessTokenGuard } from '../../../common/guards/access-token.guard';
 import { PermissionGuard } from '../../../common/guards/permission.guard';
 import { CurrentUser } from '../../../common/interfaces/current-user.interface';
 import { DEFAULT_PORTAL_TYPE } from '../../../common/types/portal-type';
+import { DEFAULT_AUTH_APP_CODE } from '../../auth/auth-runtime.config';
 import { resolveManagedPortalType } from '../shared/system.utils';
 import { RoleInput } from './dto';
 import { SystemRoleService } from './role.service';
@@ -28,6 +29,7 @@ export class SystemRoleController {
         query.portalType,
         user.portal ?? DEFAULT_PORTAL_TYPE,
       ),
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
     );
   }
 
@@ -38,7 +40,11 @@ export class SystemRoleController {
     @CurrentUserInfo() user: CurrentUser,
     @Body() body: RoleInput,
   ): Promise<unknown> {
-    return this.roleService.create(body, user.portal ?? DEFAULT_PORTAL_TYPE);
+    return this.roleService.create(
+      body,
+      user.portal ?? DEFAULT_PORTAL_TYPE,
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
+    );
   }
 
   @Put(':id')
@@ -53,6 +59,7 @@ export class SystemRoleController {
       id,
       body,
       user.portal ?? DEFAULT_PORTAL_TYPE,
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
     );
   }
 
@@ -67,6 +74,7 @@ export class SystemRoleController {
     await this.roleService.remove(
       id,
       resolveManagedPortalType(portalType, user.portal ?? DEFAULT_PORTAL_TYPE),
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
     );
     return null;
   }

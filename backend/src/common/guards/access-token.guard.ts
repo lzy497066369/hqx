@@ -6,16 +6,22 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 
+import { ALLOW_CROSS_APP_TOKEN_KEY } from '../decorators/allow-cross-app-token.decorator';
 import { SessionStore } from '../../modules/auth/session-store.port';
+import { AuthJwtService } from '../../modules/auth/auth-jwt.service';
+import { resolveAuthRuntimeConfig } from '../../modules/auth/auth-runtime.config';
 
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
   constructor(
     @Inject(SessionStore) private readonly sessionStore: SessionStore,
+    private readonly jwtService: AuthJwtService,
+    private readonly reflector?: Reflector,
   ) {}
 
-  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<{
       currentUser?: unknown;
       headers: Record<string, string | undefined>;
@@ -35,9 +41,33 @@ export class AccessTokenGuard implements CanActivate {
       throw new UnauthorizedException('缺少访问令牌');
     }
 
-    const session = this.sessionStore.findByAccessToken(accessToken);
+    const tokenMode = resolveAuthRuntimeConfig().tokenMode;
+    const looksLikeJwt = accessToken.split('.').length === 3;
+    const allowCrossAppToken =
+      this.reflector?.getAllAndOverride<boolean>(ALLOW_CROSS_APP_TOKEN_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) ?? false;
+    if (tokenMode === 'jwt' && !looksLikeJwt) {
+      throw new UnauthorizedException('访问令牌格式无效');
+    }
+    if (tokenMode !== 'legacy' && looksLikeJwt) {
+      this.jwtService.verifyAccessToken(
+        accessToken,
+        allowCrossAppToken ? null : resolveAuthRuntimeConfig().appCode,
+      );
+    }
+
+    const session = await this.sessionStore.findByAccessToken(accessToken);
     if (!session) {
       throw new UnauthorizedException('访问令牌无效或已过期');
+    }
+    if (
+      !allowCrossAppToken &&
+      session.user.appCode &&
+      session.user.appCode !== resolveAuthRuntimeConfig().appCode
+    ) {
+      throw new UnauthorizedException('访问令牌不属于当前系统');
     }
 
     request.currentUser = session.user;

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>研发费用辅助账编制制度</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：昆山幺陆捌精密机械有限公司</p>
+<p class="meta">适用范围：通用设备制造业</p>
+<p class="meta">对应评分项：研发制度与费用核算</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-08-03</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为规范研发费用辅助账编制工作，建立按年度、研发项目和费用科目归集的辅助核算体系，制定本制度。</p>
+<p class="article">第2条 研发费用辅助账是研发投入核算、专项审计、高企申报和后续备查的重要基础资料。</p>
+<p class="article">第3条 辅助账编制应坚持真实发生、项目对应、凭证支撑、口径一致、过程留痕的原则。</p>
+<h2>第2章 编制内容</h2>
+<p class="article">第1条 辅助账应至少包含年度、RD 项目编号、项目名称、费用科目、发生日期、凭证编号、费用摘要、发生金额、归集依据、审核人和备注说明。</p>
+<p class="article">第2条 费用科目应与高企研发费用归集口径一致，并与企业财务核算科目建立对应关系。</p>
+<p class="article">第3条 项目编号、项目名称和研发周期应与研发项目立项资料保持一致。</p>
+<h2>第3章 编制流程</h2>
+<p class="article">第1条 财务人员应按月或按季度收集研发费用凭证，初步归集至对应研发项目和费用科目。</p>
+<p class="article">第2条 研发负责人负责确认费用是否服务于对应研发项目，并对研发用途、使用期间和项目关系进行说明。</p>
+<p class="article">第3条 财务负责人负责复核辅助账金额、科目和凭证来源，企业负责人负责确认年度汇总结果。</p>
+<h2>第4章 分摊与核对</h2>
+<p class="article">第1条 共用人员、共用设备、共用场地或共用软件产生的费用，应根据工时记录、使用记录、项目周期或合理分摊方法进行归集。</p>
+<p class="article">第2条 分摊方法一经确定应保持相对稳定，确需调整的，应说明调整原因和影响金额。</p>
+<p class="article">第3条 辅助账金额应与财务账、费用明细表、专项审计报告和申报材料进行交叉核对。</p>
+<h2>第5章 保管与版本控制</h2>
+<p class="article">第1条 辅助账应与研发项目立项、过程记录、结题资料、费用凭证、合同发票和审计材料同步归档。</p>
+<p class="article">第2条 辅助账电子版和纸质签字版应保持一致，修改时应留存版本记录和审批记录。</p>
+<p class="article">第3条 辅助账保存期限应满足高企申报、审计检查、税务核验和企业内部管理要求。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 研发费用辅助账</p>
+<p class="appendix">2. 研发费用辅助账编制说明</p>
+<p class="appendix">3. 项目费用分摊明细</p>
+<p class="appendix">4. 辅助账审核签字页</p>
+<p class="appendix">5. 研发费用辅助账与财务账差异说明</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

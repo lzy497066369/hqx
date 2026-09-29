@@ -1,0 +1,61 @@
+[     226ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[    9948ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:6111/@vite/client:509
+[   10821ms] [WARNING] [Vue warn]: Failed to resolve component: InputPassword
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > key="/oauth/login?return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dkjqb_client_web%26redirect_uri%3Dhttp%253A%252F%252F127.0.0.1%253A35998%252Fauth%252Fcallback%26scope%3Dopenid%2Bprofile%2Bpermissions%26state%3DcH9Yb0KlyH_EaeYZo7KKz5aW4PIfBm_-RMaaDSfYrDHNWIv1HlVDEsIh0vOEfkxv%26code_challenge%3D-w9_tIXz4cT2MvU7DZWxLcOfVdzi5RDjXN5WE-dxHBc%26code_challenge_method%3DS256"  ... > 
+  at <KeepAlive include= [Login] > 
+  at <BaseTransition mode="out-in" appear=true persisted=false  ... > 
+  at <Transition appear="" mode="out-in" name="slide-right" > 
+  at <RouterView> 
+  at <AuthenticationFormView key=4 class="min-h-full w-2/5 flex-1" data-side="right" > 
+  at <Authentication app-name="统一身份与访问管理中心" logo="/logo.png" logo-dark=undefined  ... > 
+  at <Auth onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <Anonymous message= {} notification= {} > 
+  at <AApp> 
+  at <LocaleProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} _ANT_MARK__="internalMark" > 
+  at <Anonymous prefixCls="anticon" csp=undefined layer=undefined > 
+  at <Anonymous value= {override: Object, hashed: false, theme: Theme, token: Object, components: Object} > 
+  at <Anonymous parentContext= {getPrefixCls: , iconPrefixCls: anticon} locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)}  ... > 
+  at <AConfigProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)} > 
+  at <App> @ http://127.0.0.1:6111/@vite/client:509
+[  153469ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:6111/@vite/client:509
+[  154642ms] [WARNING] [Vue warn]: Failed to resolve component: InputPassword
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > key="/oauth/login?return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dkjqb_client_web%26redirect_uri%3Dhttp%253A%252F%252F127.0.0.1%253A35998%252Fauth%252Fcallback%26scope%3Dopenid%2Bprofile%2Bpermissions%26state%3DcH9Yb0KlyH_EaeYZo7KKz5aW4PIfBm_-RMaaDSfYrDHNWIv1HlVDEsIh0vOEfkxv%26code_challenge%3D-w9_tIXz4cT2MvU7DZWxLcOfVdzi5RDjXN5WE-dxHBc%26code_challenge_method%3DS256"  ... > 
+  at <KeepAlive include= [Login] > 
+  at <BaseTransition mode="out-in" appear=true persisted=false  ... > 
+  at <Transition appear="" mode="out-in" name="slide-right" > 
+  at <RouterView> 
+  at <AuthenticationFormView key=4 class="min-h-full w-2/5 flex-1" data-side="right" > 
+  at <Authentication app-name="统一身份与访问管理中心" logo="/logo.png" logo-dark=undefined  ... > 
+  at <Auth onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <Anonymous message= {} notification= {} > 
+  at <AApp> 
+  at <LocaleProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} _ANT_MARK__="internalMark" > 
+  at <Anonymous prefixCls="anticon" csp=undefined layer=undefined > 
+  at <Anonymous value= {override: Object, hashed: false, theme: Theme, token: Object, components: Object} > 
+  at <Anonymous parentContext= {getPrefixCls: , iconPrefixCls: anticon} locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)}  ... > 
+  at <AConfigProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)} > 
+  at <App> @ http://127.0.0.1:6111/@vite/client:509
+[  165761ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:6111/@vite/client:509
+[  166846ms] [WARNING] [Vue warn]: Failed to resolve component: InputPassword
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > key="/oauth/login?return_to=%2Foauth%2Fauthorize%3Fresponse_type%3Dcode%26client_id%3Dkjqb_client_web%26redirect_uri%3Dhttp%253A%252F%252F127.0.0.1%253A35998%252Fauth%252Fcallback%26scope%3Dopenid%2Bprofile%2Bpermissions%26state%3DcH9Yb0KlyH_EaeYZo7KKz5aW4PIfBm_-RMaaDSfYrDHNWIv1HlVDEsIh0vOEfkxv%26code_challenge%3D-w9_tIXz4cT2MvU7DZWxLcOfVdzi5RDjXN5WE-dxHBc%26code_challenge_method%3DS256"  ... > 
+  at <KeepAlive include= [Login] > 
+  at <BaseTransition mode="out-in" appear=true persisted=false  ... > 
+  at <Transition appear="" mode="out-in" name="slide-right" > 
+  at <RouterView> 
+  at <AuthenticationFormView key=4 class="min-h-full w-2/5 flex-1" data-side="right" > 
+  at <Authentication app-name="统一身份与访问管理中心" logo="/logo.png" logo-dark=undefined  ... > 
+  at <Auth onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <Anonymous message= {} notification= {} > 
+  at <AApp> 
+  at <LocaleProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} _ANT_MARK__="internalMark" > 
+  at <Anonymous prefixCls="anticon" csp=undefined layer=undefined > 
+  at <Anonymous value= {override: Object, hashed: false, theme: Theme, token: Object, components: Object} > 
+  at <Anonymous parentContext= {getPrefixCls: , iconPrefixCls: anticon} locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)}  ... > 
+  at <AConfigProvider locale= {locale: zh-cn, Pagination: Object, DatePicker: Object, TimePicker: Object, Calendar: Object} theme= {algorithm: Array(1), token: Proxy(Object)} > 
+  at <App> @ http://127.0.0.1:6111/@vite/client:509

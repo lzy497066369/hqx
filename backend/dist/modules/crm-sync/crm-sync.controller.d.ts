@@ -1,0 +1,350 @@
+import type { Request } from 'express';
+import { CurrentUser } from '../../common/interfaces/current-user.interface';
+import { CreateCrmIntegrationClientInput, CreateCrmIntegrationKeyInput, CrmContractSyncInput, CrmExecutionOrderSyncInput } from './dto';
+import { CrmIntegrationService } from './crm-integration.service';
+import { CrmSyncService } from './crm-sync.service';
+export declare class CrmSyncExternalController {
+    private readonly crmSyncService;
+    constructor(crmSyncService: CrmSyncService);
+    receiveContract(token: string | undefined, body: CrmContractSyncInput): Promise<{
+        accountManagerName: string | null;
+        companyName: string;
+        contractName: string | null;
+        contractNo: string | null;
+        createdAt: Date;
+        customerContractNo: string | null;
+        duplicate: boolean;
+        eventType: string;
+        enterpriseId: string | null;
+        enterpriseName: string | null;
+        failureReason: string | null;
+        id: string;
+        lastProcessedAt: Date | null;
+        processStatus: string;
+        retryCount: number;
+        sequenceNo: string | null;
+        sourceRecordId: string | null;
+        sourceRequestId: string;
+        sourceUpdatedAt: Date | null;
+        sourceVersion: string | null;
+        updatedAt: Date;
+        vendorName: string | null;
+    }>;
+    receiveExecutionOrder(token: string | undefined, body: CrmExecutionOrderSyncInput): Promise<{
+        accountManagerName: string | null;
+        companyName: string;
+        contractNo: string | null;
+        contractReviewStatus: string | null;
+        createdAt: Date;
+        declarationIds: {
+            [x: string]: string;
+        };
+        duplicate: boolean;
+        eventType: string;
+        enterpriseId: string | null;
+        enterpriseName: string | null;
+        executionDepartment: string | null;
+        executionOrderName: string;
+        failureReason: string | null;
+        id: string;
+        intellectualPropertyCount: number | null;
+        isCarriedForward: string | null;
+        lastProcessedAt: Date | null;
+        orderNo: string;
+        processStatus: string;
+        productManagerName: string | null;
+        projectCodes: string[];
+        retryCount: number;
+        sourceRecordId: string | null;
+        sourceRequestId: string;
+        sourceUpdatedAt: Date | null;
+        sourceVersion: string | null;
+        updatedAt: Date;
+    }>;
+}
+type RawBodyRequest = Request & {
+    rawBody?: Buffer;
+};
+export declare class CrmSyncV2ExternalController {
+    private readonly crmIntegrationService;
+    constructor(crmIntegrationService: CrmIntegrationService);
+    receiveContract(body: unknown, request: RawBodyRequest): Promise<{
+        duplicate: boolean;
+        clientId: string;
+        createdAt: Date;
+        failureReason: string | null;
+        id: string;
+        processStatus: "skipped" | "processing" | "success" | "accepted" | "failed";
+        processedAt: Date | null;
+        requestType: "contract" | "execution_order";
+        sourceRequestId: string;
+        syncRecordId: string | null;
+        syncRecordType: "contract" | "execution_order" | null;
+        updatedAt: Date;
+    }>;
+    receiveExecutionOrder(body: unknown, request: RawBodyRequest): Promise<{
+        duplicate: boolean;
+        clientId: string;
+        createdAt: Date;
+        failureReason: string | null;
+        id: string;
+        processStatus: "skipped" | "processing" | "success" | "accepted" | "failed";
+        processedAt: Date | null;
+        requestType: "contract" | "execution_order";
+        sourceRequestId: string;
+        syncRecordId: string | null;
+        syncRecordType: "contract" | "execution_order" | null;
+        updatedAt: Date;
+    }>;
+    getRequestStatus(sourceRequestId: string, type: string, request: RawBodyRequest): Promise<{
+        clientId: string;
+        createdAt: Date;
+        failureReason: string | null;
+        id: string;
+        processStatus: "skipped" | "processing" | "success" | "accepted" | "failed";
+        processedAt: Date | null;
+        requestType: "contract" | "execution_order";
+        sourceRequestId: string;
+        syncRecordId: string | null;
+        syncRecordType: "contract" | "execution_order" | null;
+        updatedAt: Date;
+    }>;
+    private signedRequest;
+}
+export declare class CrmSyncAdminController {
+    private readonly crmSyncService;
+    constructor(crmSyncService: CrmSyncService);
+    listContracts(query: Record<string, string | string[] | undefined>): Promise<{
+        items: unknown[];
+        total: number;
+    }>;
+    getContractDetail(id: string): Promise<{
+        attempts: {
+            attemptType: "automatic" | "retry";
+            createdAt: Date;
+            failureReason: string | null;
+            id: string;
+            operatorName: string | null;
+            result: unknown;
+            status: "skipped" | "success" | "failed";
+        }[];
+        payload: unknown;
+        accountManagerName: string | null;
+        companyName: string;
+        contractName: string | null;
+        contractNo: string | null;
+        createdAt: Date;
+        customerContractNo: string | null;
+        duplicate: boolean;
+        eventType: string;
+        enterpriseId: string | null;
+        enterpriseName: string | null;
+        failureReason: string | null;
+        id: string;
+        lastProcessedAt: Date | null;
+        processStatus: string;
+        retryCount: number;
+        sequenceNo: string | null;
+        sourceRecordId: string | null;
+        sourceRequestId: string;
+        sourceUpdatedAt: Date | null;
+        sourceVersion: string | null;
+        updatedAt: Date;
+        vendorName: string | null;
+    }>;
+    retryContract(id: string, user: CurrentUser): Promise<{
+        accountManagerName: string | null;
+        companyName: string;
+        contractName: string | null;
+        contractNo: string | null;
+        createdAt: Date;
+        customerContractNo: string | null;
+        duplicate: boolean;
+        eventType: string;
+        enterpriseId: string | null;
+        enterpriseName: string | null;
+        failureReason: string | null;
+        id: string;
+        lastProcessedAt: Date | null;
+        processStatus: string;
+        retryCount: number;
+        sequenceNo: string | null;
+        sourceRecordId: string | null;
+        sourceRequestId: string;
+        sourceUpdatedAt: Date | null;
+        sourceVersion: string | null;
+        updatedAt: Date;
+        vendorName: string | null;
+    }>;
+    listExecutionOrders(query: Record<string, string | string[] | undefined>): Promise<{
+        items: unknown[];
+        total: number;
+    }>;
+    getExecutionOrderDetail(id: string): Promise<{
+        attempts: {
+            attemptType: "automatic" | "retry";
+            createdAt: Date;
+            failureReason: string | null;
+            id: string;
+            operatorName: string | null;
+            result: unknown;
+            status: "skipped" | "success" | "failed";
+        }[];
+        payload: unknown;
+        accountManagerName: string | null;
+        companyName: string;
+        contractNo: string | null;
+        contractReviewStatus: string | null;
+        createdAt: Date;
+        declarationIds: {
+            [x: string]: string;
+        };
+        duplicate: boolean;
+        eventType: string;
+        enterpriseId: string | null;
+        enterpriseName: string | null;
+        executionDepartment: string | null;
+        executionOrderName: string;
+        failureReason: string | null;
+        id: string;
+        intellectualPropertyCount: number | null;
+        isCarriedForward: string | null;
+        lastProcessedAt: Date | null;
+        orderNo: string;
+        processStatus: string;
+        productManagerName: string | null;
+        projectCodes: string[];
+        retryCount: number;
+        sourceRecordId: string | null;
+        sourceRequestId: string;
+        sourceUpdatedAt: Date | null;
+        sourceVersion: string | null;
+        updatedAt: Date;
+    }>;
+    retryExecutionOrder(id: string, user: CurrentUser): Promise<{
+        accountManagerName: string | null;
+        companyName: string;
+        contractNo: string | null;
+        contractReviewStatus: string | null;
+        createdAt: Date;
+        declarationIds: {
+            [x: string]: string;
+        };
+        duplicate: boolean;
+        eventType: string;
+        enterpriseId: string | null;
+        enterpriseName: string | null;
+        executionDepartment: string | null;
+        executionOrderName: string;
+        failureReason: string | null;
+        id: string;
+        intellectualPropertyCount: number | null;
+        isCarriedForward: string | null;
+        lastProcessedAt: Date | null;
+        orderNo: string;
+        processStatus: string;
+        productManagerName: string | null;
+        projectCodes: string[];
+        retryCount: number;
+        sourceRecordId: string | null;
+        sourceRequestId: string;
+        sourceUpdatedAt: Date | null;
+        sourceVersion: string | null;
+        updatedAt: Date;
+    }>;
+}
+export declare class CrmIntegrationAdminController {
+    private readonly crmIntegrationService;
+    constructor(crmIntegrationService: CrmIntegrationService);
+    listClients(): Promise<{
+        allowedIpCidrs: string | null;
+        appId: string;
+        createdAt: Date;
+        id: string;
+        keys: {
+            createdAt: Date;
+            expiresAt: Date | null;
+            id: string;
+            keyId: string;
+            lastUsedAt: Date | null;
+            scopes: string[];
+            status: number;
+            updatedAt: Date;
+        }[];
+        name: string;
+        rateLimitPerMinute: number;
+        status: number;
+        updatedAt: Date;
+    }[]>;
+    createClient(body: CreateCrmIntegrationClientInput): Promise<{
+        allowedIpCidrs: string | null;
+        appId: string;
+        createdAt: Date;
+        id: string;
+        keys: {
+            createdAt: Date;
+            expiresAt: Date | null;
+            id: string;
+            keyId: string;
+            lastUsedAt: Date | null;
+            scopes: string[];
+            status: number;
+            updatedAt: Date;
+        }[];
+        name: string;
+        rateLimitPerMinute: number;
+        status: number;
+        updatedAt: Date;
+    }>;
+    createKey(id: string, body: CreateCrmIntegrationKeyInput): Promise<{
+        secret: string;
+        createdAt: Date;
+        expiresAt: Date | null;
+        id: string;
+        keyId: string;
+        lastUsedAt: Date | null;
+        scopes: string[];
+        status: number;
+        updatedAt: Date;
+    }>;
+    disableKey(id: string): Promise<{
+        createdAt: Date;
+        expiresAt: Date | null;
+        id: string;
+        keyId: string;
+        lastUsedAt: Date | null;
+        scopes: string[];
+        status: number;
+        updatedAt: Date;
+    }>;
+    listRequests(query: Record<string, string | string[] | undefined>): Promise<{
+        items: {
+            clientId: string;
+            createdAt: Date;
+            failureReason: string | null;
+            id: string;
+            processStatus: "skipped" | "processing" | "success" | "accepted" | "failed";
+            processedAt: Date | null;
+            requestType: "contract" | "execution_order";
+            sourceRequestId: string;
+            syncRecordId: string | null;
+            syncRecordType: "contract" | "execution_order" | null;
+            updatedAt: Date;
+        }[];
+        total: number;
+    }>;
+    retryRequest(id: string): Promise<{
+        clientId: string;
+        createdAt: Date;
+        failureReason: string | null;
+        id: string;
+        processStatus: "skipped" | "processing" | "success" | "accepted" | "failed";
+        processedAt: Date | null;
+        requestType: "contract" | "execution_order";
+        sourceRequestId: string;
+        syncRecordId: string | null;
+        syncRecordType: "contract" | "execution_order" | null;
+        updatedAt: Date;
+    }>;
+}
+export {};

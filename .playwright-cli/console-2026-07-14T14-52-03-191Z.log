@@ -1,0 +1,9 @@
+[     284ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[    1025ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:35998/auth/login:0
+[   13349ms] [ERROR] validate error {username: 请输入账号, password: 请输入密码, captcha: 请先完成验证} @ http://127.0.0.1:35998/@vite/client:509
+[   39788ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   40835ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:35998/auth/login:0
+[   47609ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   48415ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:35998/auth/login:0
+[  109757ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[  133123ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509

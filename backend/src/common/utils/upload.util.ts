@@ -123,6 +123,22 @@ export function createUploadFileName(originalName: string): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}${extension}`;
 }
 
+export function normalizeUploadOriginalName(originalName: string): string {
+  if (!originalName || [...originalName].some((character) => character.codePointAt(0)! > 0xff)) {
+    return originalName;
+  }
+
+  const decoded = Buffer.from(originalName, 'latin1').toString('utf8');
+  return decoded.includes('\uFFFD') || Buffer.from(decoded, 'utf8').toString('latin1') !== originalName
+    ? originalName
+    : decoded;
+}
+
+export function normalizeUploadFileOriginalName<T extends { originalname: string }>(file: T): T {
+  file.originalname = normalizeUploadOriginalName(file.originalname);
+  return file;
+}
+
 export function resolveUploadArea(
   moduleName?: string,
   sceneName?: string,

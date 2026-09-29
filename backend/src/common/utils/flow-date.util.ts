@@ -35,3 +35,12 @@ export function parseFlowDate(value: unknown, endOfDay = false): Date | null {
   const date = new Date(timezone ? value : `${value}+08:00`);
   return Number.isNaN(date.valueOf()) ? null : date;
 }
+
+/** Normalizes dates returned by the database, including MySQL DATE strings. */
+export function normalizeFlowDate(value: unknown, endOfDay = false): Date | null {
+  if (value instanceof Date) {
+    return Number.isNaN(value.valueOf()) ? null : value;
+  }
+
+  return parseFlowDate(value, endOfDay);
+}

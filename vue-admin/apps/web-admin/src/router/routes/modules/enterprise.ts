@@ -3,7 +3,7 @@ import type { RouteRecordRaw } from 'vue-router';
 const workspaceRoutes: RouteRecordRaw[] = [
   {
     component: () => import('#/views/enterprise/workspace/index.vue'),
-    meta: { authCode: 'Enterprise:Profile:List', hideInMenu: true, title: '企业服务中心' },
+    meta: { authCode: 'Enterprise:Profile:List', hideInMenu: true, title: '企业管理' },
     name: 'EnterpriseWorkspace',
     path: '/enterprise-service-center/:enterpriseId/workspace',
   },
@@ -77,7 +77,7 @@ const workspaceRoutes: RouteRecordRaw[] = [
 
 const routes: RouteRecordRaw[] = [
   {
-    meta: { icon: 'mdi:chart-box-outline', order: 150, title: '企业服务中心统计' },
+    meta: { icon: 'mdi:chart-box-outline', order: 150, title: '企业管理' },
     name: 'EnterpriseServiceStatistics',
     path: '/enterprise-service-statistics',
     redirect: '/enterprise-service-statistics/enterprises',
@@ -88,39 +88,65 @@ const routes: RouteRecordRaw[] = [
         name: 'EnterpriseProfileList',
         path: 'enterprises',
       },
-    ],
-  },
-  {
-    meta: { authCode: 'Enterprise:Profile:List', icon: 'mdi:folder-multiple-outline', order: 151, title: '企业材料台账' },
-    name: 'EnterpriseMaterialLedger',
-    path: '/enterprise-material-ledger',
-    redirect: '/enterprise-material-ledger/company',
-    children: [
       {
-        component: () => import('#/views/enterprise/workspace/materials/index.vue'),
-        meta: { authCode: 'Enterprise:Profile:List', icon: 'lucide:folder-open', title: '企业资料' },
-        name: 'EnterpriseMaterialSection',
-        path: ':section',
+        meta: { authCode: 'Enterprise:Profile:List', icon: 'mdi:folder-multiple-outline', title: '企业材料台账' },
+        name: 'EnterpriseMaterialLedger',
+        path: '/enterprise-material-ledger',
+        redirect: '/enterprise-material-ledger/company',
+        children: [
+          {
+            component: () => import('#/views/enterprise/workspace/materials/index.vue'),
+            meta: { authCode: 'Enterprise:Profile:List', icon: 'lucide:folder-open', title: '企业资料' },
+            name: 'EnterpriseMaterialSection',
+            path: ':section',
+          },
+        ],
+      },
+      {
+        meta: { icon: 'mdi:file-document-edit-outline', title: '企业申报管理' },
+        name: 'EnterpriseDeclarationManagement',
+        path: '/enterprise-declaration-management',
+        redirect: '/enterprise-declaration-management/declarations',
+        children: [
+          {
+            component: () => import('#/views/enterprise/declarations/list.vue'),
+            meta: { authCode: 'Enterprise:Profile:List', icon: 'mdi:format-list-bulleted', title: '申报列表' },
+            name: 'EnterpriseDeclarationList',
+            path: 'declarations',
+          },
+          {
+            component: () => import('#/views/enterprise/declarations/detail.vue'),
+            meta: { authCode: 'Enterprise:Profile:List', hideInMenu: true, title: '申报详情' },
+            name: 'EnterpriseDeclarationDetail',
+            path: 'declarations/:enterpriseId/:declarationId',
+          },
+        ],
       },
     ],
   },
   {
-    meta: { icon: 'mdi:file-document-edit-outline', order: 152, title: '企业申报管理' },
-    name: 'EnterpriseDeclarationManagement',
-    path: '/enterprise-declaration-management',
-    redirect: '/enterprise-declaration-management/declarations',
+    meta: { authCode: 'Crm:Sync:List', icon: 'lucide:refresh-cw', order: 153, title: 'CRM同步' },
+    name: 'CrmSync',
+    path: '/crm-sync',
+    redirect: '/crm-sync/contracts',
     children: [
       {
-        component: () => import('#/views/enterprise/declarations/list.vue'),
-        meta: { authCode: 'Enterprise:Profile:List', icon: 'mdi:format-list-bulleted', title: '申报列表' },
-        name: 'EnterpriseDeclarationList',
-        path: 'declarations',
+        component: () => import('#/views/crm-sync/contract-records/index.vue'),
+        meta: { authCode: 'Crm:Sync:List', icon: 'lucide:file-text', title: '合同同步记录' },
+        name: 'CrmContractSyncRecord',
+        path: 'contracts',
       },
       {
-        component: () => import('#/views/enterprise/declarations/detail.vue'),
-        meta: { authCode: 'Enterprise:Profile:List', hideInMenu: true, title: '申报详情' },
-        name: 'EnterpriseDeclarationDetail',
-        path: 'declarations/:enterpriseId/:declarationId',
+        component: () => import('#/views/crm-sync/execution-order-records/index.vue'),
+        meta: { authCode: 'Crm:Sync:List', icon: 'lucide:clipboard-list', title: '执行单同步记录' },
+        name: 'CrmExecutionOrderSyncRecord',
+        path: 'execution-orders',
+      },
+      {
+        component: () => import('#/views/crm-sync/integration-security/index.vue'),
+        meta: { authCode: 'Crm:Integration:Manage', icon: 'lucide:shield-check', title: '安全集成' },
+        name: 'CrmIntegrationSecurity',
+        path: 'security',
       },
     ],
   },

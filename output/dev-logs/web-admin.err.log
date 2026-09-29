@@ -1,0 +1,80 @@
+$ pnpm vite --mode development
+10:45:58 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+10:45:59 [vite] (client) [console.error] Refresh token failed, please login again.
+10:45:59 [vite] (client) [console.warn] 访问令牌或刷新令牌无效，已重新登录
+10:45:59 [vite] (client) [console.warn] [Vue Router warn]: uncaught error during route navigation:
+10:45:59 [vite] (client) [console.error] {"code":401,"data":null,"message":"访问令牌无效或已过期"}
+10:45:59 [vite] (client) [console.warn] [Vue Router warn]: Unexpected error when starting the router: {"code":401,"data":null,"message":"访问令牌无效或已过期"}
+10:48:41 [vite] (client) [console.error] Warning: Seems `scrollTo` with `rc-virtual-list` reach the max limitation. Please fire issue for us. Thanks.
+11:00:31 [vite] (client) [console.error] Refresh token failed, please login again.
+11:00:31 [vite] (client) [console.warn] 访问令牌或刷新令牌无效，已重新登录
+11:00:31 [vite] (client) [Unhandled rejection] Unknown Error: 访问令牌无效或已过期
+
+11:00:31 [vite] (client) [console.error] Refresh token failed, please login again.
+11:00:31 [vite] (client) [console.warn] 访问令牌或刷新令牌无效，已重新登录
+11:00:31 [vite] (client) [Unhandled rejection] Unknown Error: 缺少访问令牌
+
+11:01:21 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:01:32 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:08:14 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:08:17 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:08:25 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:08:26 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:08:31 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:08:32 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:09:13 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:09:15 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:09:52 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:09:53 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:09:53 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:10:37 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:25:31 [vite] (client) [console.error] Refresh token failed, please login again.
+11:25:31 [vite] (client) [console.warn] 访问令牌或刷新令牌无效，已重新登录
+11:25:31 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:25:32 [vite] (client) [Unhandled rejection] Unknown Error: 访问令牌无效或已过期
+
+11:26:59 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:27:17 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:27:31 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:28:00 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:28:15 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:28:25 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:34:41 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:35:02 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:35:30 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+11:38:27 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:38:31 [vite] (client) [console.warn] [Vue Router warn]: Record with path "/declaration-configuration/policy-project-center/projects/material-requirement" is either missing a "component(s)" or "children" property.
+11:45:31 [vite] (client) [console.error] Refresh token failed, please login again.
+11:45:31 [vite] (client) [console.warn] 访问令牌或刷新令牌无效，已重新登录
+11:45:31 [vite] (client) [Unhandled rejection] Unknown Error: 访问令牌无效或已过期
+
+11:45:31 [vite] (client) [console.error] Refresh token failed, please login again.
+11:45:31 [vite] (client) [console.warn] 访问令牌或刷新令牌无效，已重新登录
+11:45:31 [vite] (client) [Unhandled rejection] Unknown Error: 缺少访问令牌
+
+12:00:01 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+12:07:19 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+12:07:52 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.
+12:08:25 [vite] Internal server error: Cannot read properties of undefined (reading '_ownerScope')
+  Plugin: vite:vue
+  File: D:/work/chuanYongCity/code/new_kjqb/vue-admin/apps/web-admin/src/views/enterprise/declarations/components/GaoxinAdmissionFlowSummary.vue
+      at inferRuntimeType (D:\work\chuanYongCity\code\new_kjqb\vue-admin\node_modules\.pnpm\@vue+compiler-sfc@3.5.38\node_modules\@vue\compiler-sfc\dist\compiler-sfc.cjs.js:23658:51)
+      at resolveRuntimePropsFromType (D:\work\chuanYongCity\code\new_kjqb\vue-admin\node_modules\.pnpm\@vue+compiler-sfc@3.5.38\node_modules\@vue\compiler-sfc\dist\compiler-sfc.cjs.js:24390:16)
+      at extractRuntimeProps (D:\work\chuanYongCity\code\new_kjqb\vue-admin\node_modules\.pnpm\@vue+compiler-sfc@3.5.38\node_modules\@vue\compiler-sfc\dist\compiler-sfc.cjs.js:24363:17)
+      at genRuntimeProps (D:\work\chuanYongCity\code\new_kjqb\vue-admin\node_modules\.pnpm\@vue+compiler-sfc@3.5.38\node_modules\@vue\compiler-sfc\dist\compiler-sfc.cjs.js:24351:18)
+      at Object.compileScript (D:\work\chuanYongCity\code\new_kjqb\vue-admin\node_modules\.pnpm\@vue+compiler-sfc@3.5.38\node_modules\@vue\compiler-sfc\dist\compiler-sfc.cjs.js:25447:21)
+      at resolveScript (file:///D:/work/chuanYongCity/code/new_kjqb/vue-admin/node_modules/.pnpm/@vitejs+plugin-vue@6.0.7_vi_e0cd40fa241fbb9f5c8dd4499838f491/node_modules/@vitejs/plugin-vue/dist/index.mjs:276:36)
+      at genScriptCode (file:///D:/work/chuanYongCity/code/new_kjqb/vue-admin/node_modules/.pnpm/@vitejs+plugin-vue@6.0.7_vi_e0cd40fa241fbb9f5c8dd4499838f491/node_modules/@vitejs/plugin-vue/dist/index.mjs:1426:17)
+      at transformMain (file:///D:/work/chuanYongCity/code/new_kjqb/vue-admin/node_modules/.pnpm/@vitejs+plugin-vue@6.0.7_vi_e0cd40fa241fbb9f5c8dd4499838f491/node_modules/@vitejs/plugin-vue/dist/index.mjs:1308:53)
+      at TransformPluginContext.handler (file:///D:/work/chuanYongCity/code/new_kjqb/vue-admin/node_modules/.pnpm/@vitejs+plugin-vue@6.0.7_vi_e0cd40fa241fbb9f5c8dd4499838f491/node_modules/@vitejs/plugin-vue/dist/index.mjs:1710:27)
+      at EnvironmentPluginContainer.transform (file:///D:/work/chuanYongCity/code/new_kjqb/vue-admin/node_modules/.pnpm/vite@8.0.16_@types+node@26._79381c669a7645a84b024965b1a5f781/node_modules/vite/dist/node/chunks/node.js:30387:51)
+12:08:25 [vite] (client) Pre-transform error: Cannot read properties of undefined (reading '_ownerScope')
+  Plugin: vite:vue
+  File: D:/work/chuanYongCity/code/new_kjqb/vue-admin/apps/web-admin/src/views/enterprise/declarations/components/GaoxinAdmissionFlowSummary.vue
+12:08:25 [vite] (client) [console.error] [vite] Failed to reload /src/views/enterprise/declarations/detail.vue. This could be due to syntax errors or importing non-existent modules. (see errors above)
+12:16:28 [vite] (client) [console.error] Refresh token failed, please login again.
+12:16:28 [vite] (client) [console.warn] 访问令牌或刷新令牌无效，已重新登录
+12:16:28 [vite] (client) [console.error] Warning: [antd: Message] You are calling notice in render which will break in concurrent mode. Please trigger in effect instead.
+12:16:28 [vite] (client) [Unhandled rejection] Unknown Error: 访问令牌无效或已过期
+
+12:17:54 [vite] (client) [console.warn] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry.

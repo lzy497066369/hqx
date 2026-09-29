@@ -6,5 +6,6 @@ export interface SessionRecord {
   expiresAt: string;
   refreshExpiresAt: string;
   refreshToken: string;
+  sessionId?: string;
   user: CurrentUser;
 }

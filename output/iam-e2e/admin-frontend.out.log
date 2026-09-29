@@ -1,0 +1,28 @@
+22:51:30 [vite] (client) Re-optimizing dependencies because vite config has changed
+
+  VITE v8.0.10  ready in 3288 ms
+
+  ➜  Local:   http://127.0.0.1:35999/
+  ➜  Vben Admin Docs: https://doc.vben.pro
+22:51:32 [vite] (client) [optimizer] bundling dependencies...
+22:51:36 [vite] (client) [optimizer] bundling dependencies...
+22:52:42 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+22:52:50 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+22:53:52 [vite] (client) hmr update /src/views/_core/authentication/login.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+22:55:41 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:03:14 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:03:22 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:04:10 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:04:17 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:11:32 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:11:47 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:11:54 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:12:47 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:13:40 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:15:44 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:16:30 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:21:33 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:21:48 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:21:54 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:27:33 [vite] (client) page reload src/api/core/menu.ts
+23:31:09 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css

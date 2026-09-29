@@ -6,6 +6,7 @@ import { CurrentUser } from '../../../common/interfaces/current-user.interface';
 import { IamCompanyScopeService } from '../../../common/auth/iam-company-scope.service';
 import { formatDateTimeInBjt } from '../../../common/utils/date.util';
 import { EnterpriseEntity } from '../../../infrastructure/database/entities/enterprise.entity';
+import { ClientDeclarationEntity } from '../../../infrastructure/database/entities/client-declaration.entity';
 import { EnterpriseOwnerEntity } from '../../../infrastructure/database/entities/enterprise-owner.entity';
 import { EnterpriseTeacherEntity } from '../../../infrastructure/database/entities/enterprise-teacher.entity';
 import { EnterpriseProfileStatEntity } from '../../../infrastructure/database/entities/enterprise-profile-stat.entity';
@@ -24,6 +25,7 @@ type EnterpriseItem = {
   contactPhone: null | string;
   createTime: string;
   creditCode: string;
+  declarationProjects: string[];
   district: null | string;
   enterpriseType: null | string;
   id: string;
@@ -44,6 +46,8 @@ export class EnterpriseProfileService {
   constructor(
     @InjectRepository(EnterpriseEntity)
     private readonly enterpriseRepo: Repository<EnterpriseEntity>,
+    @InjectRepository(ClientDeclarationEntity)
+    private readonly declarationRepo: Repository<ClientDeclarationEntity>,
     @InjectRepository(EnterpriseOwnerEntity)
     private readonly enterpriseOwnerRepo: Repository<EnterpriseOwnerEntity>,
     @InjectRepository(EnterpriseTeacherEntity)
@@ -126,7 +130,9 @@ export class EnterpriseProfileService {
     const start = (page - 1) * pageSize;
 
     return {
-      items: items.slice(start, start + pageSize),
+      items: await this.withDeclarationProjects(
+        items.slice(start, start + pageSize),
+      ),
       total: items.length,
     };
   }
@@ -407,6 +413,7 @@ export class EnterpriseProfileService {
       contactPhone: row.contactPhone,
       createTime: formatDateTimeInBjt(row.createdAt),
       creditCode: row.creditCode,
+      declarationProjects: [],
       district: row.district,
       enterpriseType: row.enterpriseType,
       id: String(row.id),
@@ -421,5 +428,28 @@ export class EnterpriseProfileService {
       status: row.status,
       updateTime: formatDateTimeInBjt(row.updatedAt),
     };
+  }
+
+  private async withDeclarationProjects(
+    items: EnterpriseItem[],
+  ): Promise<EnterpriseItem[]> {
+    if (!items.length) return items;
+
+    const rows = await this.declarationRepo.find({
+      order: { updatedAt: 'DESC', id: 'DESC' },
+      where: { enterpriseId: In(items.map((item) => item.id)) },
+    });
+    const projectsByEnterpriseId = new Map<string, string[]>();
+
+    for (const row of rows) {
+      const projects = projectsByEnterpriseId.get(String(row.enterpriseId)) ?? [];
+      if (!projects.includes(row.projectName)) projects.push(row.projectName);
+      projectsByEnterpriseId.set(String(row.enterpriseId), projects);
+    }
+
+    return items.map((item) => ({
+      ...item,
+      declarationProjects: projectsByEnterpriseId.get(item.id) ?? [],
+    }));
   }
 }

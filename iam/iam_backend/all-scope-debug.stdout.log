@@ -1,0 +1,71 @@
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [NestFactory] Starting Nest application...
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] AppModule dependencies initialized +7ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] IamDatabaseModule dependencies initialized +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] HealthModule dependencies initialized +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] IamAuditModule dependencies initialized +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] OAuthModule dependencies initialized +12ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] UserModule dependencies initialized +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] IamContextModule dependencies initialized +3ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] IamAdminModule dependencies initialized +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [InstanceLoader] AuthModule dependencies initialized +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RoutesResolver] HealthController {/}: +3ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/health, GET} route +1ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RoutesResolver] AuthController {/auth}: +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/auth/login, POST} route +1ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/auth/codes, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/auth/logout, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RoutesResolver] UserController {/user}: +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/user/info, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RoutesResolver] IamAdminController {/iam/admin}: +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:id, PUT} route +1ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/users, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/users, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/users/:id, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/users/:id/apps, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/users/:id/apps/:appCode, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/clients, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/clients, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/clients/:clientId, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/roles, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/roles, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/roles/:roleId, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/roles/:roleId/permissions, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/roles/:roleId/permissions, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/permissions, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/permissions, POST} route +1ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/permissions/:permissionId, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/menus, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/menus, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/apps/:appCode/menus/:menuId, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/users/:id/apps/:appCode/roles, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/users/:id/apps/:appCode/roles, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/companies, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/audit/events, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/companies, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/companies/:id, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/companies/:id/members, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/companies/:id/members, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/departments, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/departments, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/departments/:id, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/departments/:id/members, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/admin/departments/:id/members, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RoutesResolver] OAuthController {/}: +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/oauth/session, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/oauth/authorize, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/oauth/token, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/oauth/revoke, POST} route +1ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/oauth/logout, POST} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/oauth/userinfo, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/.well-known/jwks.json, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/.well-known/openid-configuration, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RoutesResolver] IamContextController {/iam}: +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/me, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/me/apps/:appCode/permissions, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/me/apps/:appCode/menus, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/me/apps/:appCode/companies, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/me/apps/:appCode/departments, GET} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [RouterExplorer] Mapped {/iam/me/apps/:appCode/companies/:companyId/default, PUT} route +0ms
+[Nest] 10796  - 2026/07/15 14:57:32     LOG [NestApplication] Nest application successfully started +2ms

@@ -3,7 +3,7 @@ import type { ClientEnterprisePropertyApi } from '#/api/client';
 
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 
-import { Button, Input, message, Modal, Tag } from 'antdv-next';
+import { Button, Input, InputNumber, message, Modal, Select, Tag } from 'antdv-next';
 
 import {
   approveClientTransformationGenerationDraftsApi,
@@ -42,6 +42,9 @@ const rejecting = shallowRef(false);
 const includeExisting = shallowRef(false);
 const batchMethod = shallowRef('自行实施');
 const batchYear = shallowRef(String(new Date().getFullYear()));
+const targetCount = shallowRef(5);
+const businessMode = shallowRef<'auto' | 'mixed' | 'product' | 'service'>('auto');
+const businessModeOptions = [{ label: '自动识别', value: 'auto' }, { label: '产品型', value: 'product' }, { label: '服务型', value: 'service' }, { label: '混合型', value: 'mixed' }];
 const pollingTask = shallowRef(false);
 const taskPollingTimer = shallowRef<null | number>(null);
 
@@ -173,8 +176,10 @@ async function generateDrafts() {
   generating.value = true;
   try {
     const result = await createClientTransformationGenerationTaskApi({
+      businessMode: businessMode.value,
       includeExisting: includeExisting.value,
       ipIds: selectedSourceIds.value,
+      targetCount: targetCount.value,
     });
     message.success(`已创建生成任务，预计生成 ${result.total} 条成果转化草稿`);
     await trackGenerationTask(result.taskId);
@@ -441,6 +446,8 @@ function getTaskStatusText(status: string) {
             <input v-model="includeExisting" type="checkbox" />
             包含已生成成果的知识产权
           </label>
+          <InputNumber v-model:value="targetCount" :max="30" :min="1" :precision="0" />
+          <Select v-model:value="businessMode" :options="businessModeOptions" style="width: 108px" />
         </div>
 
         <div v-if="existingSourceCount" class="transformation-generate__duplicate">
@@ -470,6 +477,7 @@ function getTaskStatusText(status: string) {
           <table class="transformation-generate__source-table">
             <thead>
               <tr>
+                <th class="transformation-generate__sequence">序号</th>
                 <th class="transformation-generate__check">
                   <input
                     :checked="allSourceSelected"
@@ -487,11 +495,14 @@ function getTaskStatusText(status: string) {
             </thead>
             <tbody>
               <tr v-if="sources.length === 0">
-                <td colspan="7" class="transformation-generate__empty">
+                <td colspan="8" class="transformation-generate__empty">
                   暂无知识产权，请先在知识产权页添加或上传识别。
                 </td>
               </tr>
-              <tr v-for="source in sources" :key="source.id">
+              <tr v-for="(source, index) in sources" :key="source.id">
+                <td class="transformation-generate__sequence">
+                  {{ index + 1 }}
+                </td>
                 <td class="transformation-generate__check">
                   <input
                     :checked="selectedSourceIds.includes(source.id)"
@@ -507,7 +518,7 @@ function getTaskStatusText(status: string) {
                 </td>
                 <td>{{ source.name || '-' }}</td>
                 <td>{{ formatIpType(source.type) }}</td>
-                <td>{{ source.number || '-' }}</td>
+                <td>{{ source.ipCode || source.number || '-' }}</td>
                 <td>{{ source.rightHolder || '-' }}</td>
                 <td>{{ source.authorizeDate || '-' }}</td>
               </tr>
@@ -563,6 +574,7 @@ function getTaskStatusText(status: string) {
           <table class="transformation-generate__draft-table">
             <thead>
               <tr>
+                <th class="transformation-generate__sequence">序号</th>
                 <th class="transformation-generate__check">
                   <input
                     :checked="allReviewSelected"
@@ -584,11 +596,14 @@ function getTaskStatusText(status: string) {
             </thead>
             <tbody>
               <tr v-if="drafts.length === 0">
-                <td colspan="11" class="transformation-generate__empty">
+                <td colspan="12" class="transformation-generate__empty">
                   暂无成果转化草稿，请先选择知识产权生成。
                 </td>
               </tr>
-              <tr v-for="draft in drafts" :key="draft.id">
+              <tr v-for="(draft, index) in drafts" :key="draft.id">
+                <td class="transformation-generate__sequence">
+                  {{ index + 1 }}
+                </td>
                 <td class="transformation-generate__check">
                   <input
                     :checked="selectedDraftIds.includes(draft.id)"
@@ -603,7 +618,12 @@ function getTaskStatusText(status: string) {
                   </Tag>
                 </td>
                 <td>
-                  <strong>{{ draft.draftPayload.source_ip_name || '-' }}</strong>
+                  <strong>
+                    <span v-if="draft.draftPayload.source_ip_code">
+                      {{ draft.draftPayload.source_ip_code }} -
+                    </span>
+                    {{ draft.draftPayload.source_ip_name || '-' }}
+                  </strong>
                   <span>{{ draft.draftPayload.source_ip_num || '' }}</span>
                 </td>
                 <td>
@@ -873,5 +893,11 @@ function getTaskStatusText(status: string) {
   .transformation-generate__header {
     flex-direction: column;
   }
+}
+.transformation-generate__sequence {
+  width: 56px;
+  min-width: 56px;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
 }
 </style>

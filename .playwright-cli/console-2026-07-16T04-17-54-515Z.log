@@ -1,0 +1,2 @@
+[     166ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5999/@vite/client:524
+[     836ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://localhost:5999/auth/login?redirect=%252Fenterprise-declaration-management%252Fdeclarations%252F5%252F3:0

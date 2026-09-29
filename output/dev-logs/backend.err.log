@@ -1,0 +1,175 @@
+(node:73440) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/user/info', status: 401 }
+[HTTP_EXCEPTION] { message: '缺少刷新令牌', path: '/auth/refresh', status: 400 }
+[HTTP_EXCEPTION] {
+  message: '节点“企业经营数据统计”必须配置有效的开始日期和截止日期',
+  path: '/policy/projects/9/declaration-schemes',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“企业经营数据统计”必须配置有效的开始日期和截止日期',
+  path: '/policy/projects/9/declaration-schemes',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“企业经营数据统计”必须配置有效的开始日期和截止日期',
+  path: '/policy/projects/9/declaration-schemes',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“企业经营数据统计”必须配置有效的开始日期和截止日期',
+  path: '/policy/projects/9/declaration-schemes',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“企业经营数据统计”必须配置有效的开始日期和截止日期',
+  path: '/policy/projects/9/declaration-schemes',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“企业经营数据统计”必须配置有效的开始日期和截止日期',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“企业经营数据统计”必须配置有效的开始日期和截止日期',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“企业经营数据统计”必须配置有效的开始日期和截止日期',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/dashboard/admin/workbench',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '缺少刷新令牌', path: '/auth/refresh', status: 400 }
+[HTTP_EXCEPTION] {
+  message: '缺少访问令牌',
+  path: '/policy/declaration-presets?type=qualification',
+  status: 401
+}
+[HTTP_EXCEPTION] {
+  message: '缺少访问令牌',
+  path: '/policy/declaration-presets?type=flow',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '缺少刷新令牌', path: '/auth/refresh', status: 400 }
+[HTTP_EXCEPTION] {
+  message: '缺少访问令牌',
+  path: '/policy/declaration-presets?type=flow',
+  status: 401
+}
+[HTTP_EXCEPTION] {
+  message: '节点“高企证书的领取”必须配置有效的开始日期和截止日期',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“高企证书的领取”必须配置有效的开始日期和截止日期',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“高企证书的领取”必须配置有效的开始日期和截止日期',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“高企证书的领取”的开始日期不能晚于截止日期',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '节点“高企证书的领取”的开始日期不能晚于截止日期',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '流程必须且只能有一个结束节点，并且结束节点必须位于最后',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '流程必须且只能有一个结束节点，并且结束节点必须位于最后',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '流程必须且只能有一个结束节点，并且结束节点必须位于最后',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '流程必须且只能有一个结束节点，并且结束节点必须位于最后',
+  path: '/policy/declaration-presets',
+  status: 400
+}
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/dashboard/admin/workbench',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '缺少刷新令牌', path: '/auth/refresh', status: 400 }
+[HTTP_EXCEPTION] {
+  message: '缺少访问令牌',
+  path: '/policy/projects?page=1&pageSize=20',
+  status: 401
+}
+[HTTP_EXCEPTION] {
+  message: '缺少访问令牌',
+  path: '/enterprise-workspace/enterprises/5/declarations/3',
+  status: 401
+}
+[Nest] 65124  - 2026/07/16 11:44:07   ERROR [DeclarationReminderScheduler] 申报节点提醒扫描失败
+[Nest] 65124  - 2026/07/16 11:44:07   ERROR [DeclarationReminderScheduler] TypeError: Cannot read properties of undefined (reading 'nodes')
+[Nest] 20908  - 2026/07/16 12:00:05   ERROR [NestApplication] Error: listen EADDRINUSE: address already in use :::3000 +2ms
+node:net:1940
+    const ex = new UVExceptionWithHostPort(err, 'listen', address, port);
+               ^
+
+Error: listen EADDRINUSE: address already in use :::3000
+    at Server.setupListenHandle [as _listen2] (node:net:1940:16)
+    at listenInCluster (node:net:1997:12)
+    at Server.listen (node:net:2102:7)
+    at ExpressAdapter.listen (D:\work\chuanYongCity\code\new_kjqb\backend\node_modules\@nestjs\platform-express\adapters\express-adapter.js:95:32)
+    at D:\work\chuanYongCity\code\new_kjqb\backend\node_modules\@nestjs\core\nest-application.js:183:30
+    at new Promise (<anonymous>)
+    at NestApplication.listen (D:\work\chuanYongCity\code\new_kjqb\backend\node_modules\@nestjs\core\nest-application.js:173:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async bootstrap (D:\work\chuanYongCity\code\new_kjqb\backend\dist\main.js:59:5) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 3000
+}
+
+Node.js v24.11.1
+[Nest] 59992  - 2026/07/16 12:12:32   ERROR [NestApplication] Error: listen EADDRINUSE: address already in use :::3000 +2ms
+node:net:1940
+    const ex = new UVExceptionWithHostPort(err, 'listen', address, port);
+               ^
+
+Error: listen EADDRINUSE: address already in use :::3000
+    at Server.setupListenHandle [as _listen2] (node:net:1940:16)
+    at listenInCluster (node:net:1997:12)
+    at Server.listen (node:net:2102:7)
+    at ExpressAdapter.listen (D:\work\chuanYongCity\code\new_kjqb\backend\node_modules\@nestjs\platform-express\adapters\express-adapter.js:95:32)
+    at D:\work\chuanYongCity\code\new_kjqb\backend\node_modules\@nestjs\core\nest-application.js:183:30
+    at new Promise (<anonymous>)
+    at NestApplication.listen (D:\work\chuanYongCity\code\new_kjqb\backend\node_modules\@nestjs\core\nest-application.js:173:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async bootstrap (D:\work\chuanYongCity\code\new_kjqb\backend\dist\main.js:59:5) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 3000
+}
+
+Node.js v24.11.1

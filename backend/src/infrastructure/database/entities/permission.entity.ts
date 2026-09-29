@@ -5,12 +5,15 @@ import { BaseEntityModel } from './base.entity';
 import { RolePermissionEntity } from './role-permission.entity';
 
 @Entity('sys_permission')
-@Index('uk_sys_permission_portal_code', ['portalType', 'code'], {
+@Index('uk_sys_permission_app_portal_code', ['appCode', 'portalType', 'code'], {
   unique: true,
 })
 export class PermissionEntity extends BaseEntityModel {
   @Column({ name: 'portal_type', type: 'varchar', length: 16, default: 'admin' })
   portalType!: PortalType;
+
+  @Column({ name: 'app_code', type: 'varchar', length: 64, default: 'kjqb' })
+  appCode!: string;
 
   @Column({ length: 128 })
   code!: string;

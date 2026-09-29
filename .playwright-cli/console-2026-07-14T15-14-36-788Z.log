@@ -1,0 +1,10 @@
+[     288ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[    3243ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:6111/@vite/client:509
+[    3571ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:6111/@vite/client:509
+[   26442ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[   27009ms] [ERROR] [Object, Object, Object, Object, Object] @ http://127.0.0.1:35998/@vite/client:509
+[   27010ms] [WARNING] [Vue Router warn]: uncaught error during route navigation: @ http://127.0.0.1:35998/@vite/client:509
+[   27010ms] [ERROR] [Object, Object, Object, Object, Object] @ http://127.0.0.1:35998/@vite/client:509
+[   68147ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[  113870ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509
+[  187539ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://127.0.0.1:35998/@vite/client:509

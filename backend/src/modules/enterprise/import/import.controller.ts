@@ -10,7 +10,7 @@ import { EnterpriseImportConfirmInput } from './dto';
 import { EnterpriseImportService } from './import.service';
 
 @Controller('enterprise/import')
-@RequireRoles('admin', 'super_admin')
+@RequireRoles('admin', 'super_admin', 'project_teacher')
 @UseGuards(AccessTokenGuard, PermissionGuard)
 export class EnterpriseImportController {
   constructor(private readonly enterpriseImportService: EnterpriseImportService) {}

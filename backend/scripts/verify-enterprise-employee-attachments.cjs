@@ -17,7 +17,10 @@ assert(controller.includes("employees/attachments"), 'employee attachment upload
 assert(controller.includes('createEmployeeAttachmentUploadInterceptorOptions'), 'employee attachment upload must use an enterprise-specific interceptor');
 assert(service.includes('assertEmployeeAttachmentPaths'), 'employee attachment ownership validation is missing');
 assert(service.includes('isEmployeeAttachmentPathForEnterprise'), 'employee attachment path scope validation is missing');
-assert(dto.includes('@Min(0)\n  annualWorkDays'), 'annual work days must reject negative values');
+assert(
+  /@Min\(0\)\s+@Max\(366\)\s+annualWorkDays/u.test(dto),
+  'annual work days must stay within 0-366',
+);
 assert(dto.includes('@IsIn([1, 2]) ygSex'), 'employee gender must use the client enum');
 assert(dto.includes('@IsIn([1, 2, 3, 4]) ygLx'), 'employee type must use the client enum');
 

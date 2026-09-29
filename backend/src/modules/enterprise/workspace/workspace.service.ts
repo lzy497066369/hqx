@@ -5,10 +5,15 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { In, Like, Repository } from 'typeorm';
+import { In, IsNull, Like, Repository } from 'typeorm';
 
 import type { CurrentUser } from '../../../common/interfaces/current-user.interface';
 import { isEnterpriseCertificateType } from '../../../common/constants/enterprise-certificate-type';
+import { normalizeFlowDate, parseFlowDate } from '../../../common/utils/flow-date.util';
+import {
+  normalizeChineseIdCard,
+  parseChineseIdCard,
+} from '../../../common/utils/chinese-id-card.util';
 import {
   normalizeStoredUploadPath,
   resolveStoredUploadAbsolutePath,
@@ -59,6 +64,12 @@ import {
   EnterpriseWorkspaceBasicProfileDto,
 } from './dto';
 import { EnterpriseWorkspacePhotoDto } from './photo.dto';
+import {
+  normalizeFinanceAmount,
+  normalizeFinanceFileClass,
+  normalizeFinanceTaxCategory,
+  normalizeFinanceYear,
+} from './finance-record-rules';
 
 type RiskLevel = 'high' | 'medium' | 'low';
 
@@ -83,6 +94,7 @@ type EvidenceChainBreak = {
 };
 
 type EvidenceChainNode = {
+  code: string;
   id: string;
   links: Partial<Record<EvidenceChainDomain, string[]>>;
   name: string;
@@ -140,6 +152,7 @@ type EnterpriseWorkspaceAttachmentType =
   | 'contract'
   | 'document'
   | 'employee'
+  | 'intellectual_property'
   | 'invoice'
   | 'photo'
   | 'tax-audit';
@@ -379,13 +392,15 @@ export class EnterpriseWorkspaceService {
           total + this.buildEvidenceChain(propertiesByEnterpriseId.get(enterpriseId) ?? []).breaks.length,
         0,
       ),
-      expiringDeclarations: declarations.filter(
-        (item) =>
-          Boolean(item.deadline) &&
-          item.deadline! >= now &&
-          item.deadline! <= sevenDaysLater &&
-          ['draft', 'preparing', 'reviewing', 'submitted'].includes(item.status),
-      ).length,
+      expiringDeclarations: declarations.filter((item) => {
+        const declarationDeadline = normalizeFlowDate(item.deadline, true);
+        return Boolean(
+          declarationDeadline
+          && declarationDeadline >= now
+          && declarationDeadline <= sevenDaysLater
+          && ['draft', 'preparing', 'reviewing', 'submitted'].includes(item.status),
+        );
+      }).length,
       incompleteProfiles: enterprises.filter((item) =>
         isEnterpriseProfileIncomplete(
           item.profileStatus,
@@ -473,7 +488,7 @@ export class EnterpriseWorkspaceService {
           item,
           'finance',
           `${item.year ?? '-'} 年度财税资料`,
-          [item.totalRevenue && `营业收入 ${item.totalRevenue}`, item.yffy && `研发费用 ${item.yffy}`]
+          [(item.mainBusinessIncome ?? item.totalRevenue) && `营业收入 ${item.mainBusinessIncome ?? item.totalRevenue}`, item.yffy && `研发费用 ${item.yffy}`]
             .filter(Boolean)
             .join('；') || null,
         ),
@@ -495,7 +510,7 @@ export class EnterpriseWorkspaceService {
           photo: [null, null],
           product_service: [item.psName, item.techField ?? item.techSource],
           research_project: [item.kyProjectName, item.kyProjectNum ?? item.kyProjectLeader],
-          transformation: [item.transformationName, item.transformationYear ?? item.customerName],
+          transformation: [item.transformationName, item.customerName],
         };
         const [title, summary] = details[propertyType];
         return toItem(item, propertyType, title, summary);
@@ -555,8 +570,9 @@ export class EnterpriseWorkspaceService {
       } else if (declaration.missingMaterialCount > 0) {
         todos.push({ description: `材料检查仍缺 ${declaration.missingMaterialCount} 项，请补齐后重新提交。`, key: `declaration-material-${declaration.id}`, level: 'medium', routeName: 'EnterpriseWorkspaceDeclarations', title: `${declaration.projectName} 材料待补` });
       }
-      if (declaration.deadline && declaration.deadline >= now && declaration.deadline <= sevenDaysLater && ['draft', 'preparing', 'reviewing', 'submitted'].includes(declaration.status)) {
-        todos.push({ description: `申报截止日期为 ${declaration.deadline.toISOString().slice(0, 10)}。`, key: `declaration-deadline-${declaration.id}`, level: 'high', routeName: 'EnterpriseWorkspaceDeclarations', title: `${declaration.projectName} 即将截止` });
+      const declarationDeadline = normalizeFlowDate(declaration.deadline, true);
+      if (declarationDeadline && declarationDeadline >= now && declarationDeadline <= sevenDaysLater && ['draft', 'preparing', 'reviewing', 'submitted'].includes(declaration.status)) {
+        todos.push({ description: `申报截止日期为 ${declarationDeadline.toISOString().slice(0, 10)}。`, key: `declaration-deadline-${declaration.id}`, level: 'high', routeName: 'EnterpriseWorkspaceDeclarations', title: `${declaration.projectName} 即将截止` });
       }
     }
     todos.push(...evidenceChain.breaks.map((item) => ({ description: `${item.nodeName}：${item.description}`, key: item.code, level: item.severity, routeName: item.routeName, title: item.title })));
@@ -568,16 +584,17 @@ export class EnterpriseWorkspaceService {
     const regionNames = [profile.province, profile.city, profile.district]
       .map((item) => item?.trim())
       .filter((item): item is string => Boolean(item));
-    if (regionNames.length === 0) return [];
     const normalizedNames = new Set(regionNames.flatMap((name) => [name, name.replace(/(省|市|区|县)$/u, '')]));
     const policyRows = await this.regionPolicyFileRepo.find({ where: { status: 'published' } });
     const matchedPolicies = policyRows.filter((item) => {
       const normalized = item.regionName.replace(/(省|市|区|县)$/u, '');
       return normalizedNames.has(item.regionName) || normalizedNames.has(normalized);
     });
-    if (matchedPolicies.length === 0) return [];
-    const projectIds = [...new Set(matchedPolicies.map((item) => item.projectId))];
-    const projects = await this.policyProjectRepo.find({ where: projectIds.map((id) => ({ enabled: 1, id })) });
+    const matchedProjectIds = [...new Set(matchedPolicies.map((item) => item.projectId))];
+    const projects = matchedProjectIds.length > 0
+      ? await this.policyProjectRepo.find({ where: matchedProjectIds.map((id) => ({ enabled: 1, id })) })
+      : await this.policyProjectRepo.find({ where: { enabled: 1 } });
+    const projectIds = projects.map((item) => item.id);
     const projectMap = new Map(projects.map((item) => [item.id, item]));
     const now = new Date();
     const result = await Promise.all(projectIds.map(async (projectId) => {
@@ -592,7 +609,7 @@ export class EnterpriseWorkspaceService {
         .filter((item): item is Date => item instanceof Date && item >= now)
         .sort((left, right) => left.getTime() - right.getTime())[0] ?? null;
       return {
-        canCreate: !active && (!scheme || scheme.qualification.status === 'eligible'),
+        canCreate: !active,
         deadline,
         existingDeclarationId: active?.id ?? null,
         id: project.id,
@@ -612,16 +629,18 @@ export class EnterpriseWorkspaceService {
     const candidates = await this.listCandidateProjects(enterpriseId, currentUser);
     const candidate = candidates.find((item) => item.id === input.projectId);
     if (!candidate) throw new NotFoundException('当前企业未匹配到该申报项目');
-    if (!candidate.canCreate) throw new BadRequestException(candidate.qualificationMissing.length ? `暂不满足申报前置条件：${candidate.qualificationMissing.join('、')}` : '该项目已有进行中的申报');
-    const matchedPolicies = await this.regionPolicyFileRepo.find({
-      where: candidate.policyFileIds.map((id) => ({ id, status: 'published' })),
-    });
+    if (!candidate.canCreate) throw new BadRequestException('该项目已有进行中的申报');
+    const matchedPolicies = candidate.policyFileIds.length > 0
+      ? await this.regionPolicyFileRepo.find({
+        where: candidate.policyFileIds.map((id) => ({ id, status: 'published' })),
+      })
+      : [];
     const fullScheme = await this.resolveWorkspaceScheme(
       candidate.id,
       matchedPolicies.map((item) => item.regionId),
       enterpriseId,
     );
-    const policyIds = candidate.policyFileIds.join(',');
+    const policyIds = candidate.policyFileIds.join(',') || null;
     const saved = await this.declarationRepo.save(this.declarationRepo.create({
       currentNodeName: '草稿',
       deadline: candidate.deadline,
@@ -789,11 +808,14 @@ export class EnterpriseWorkspaceService {
       365,
     );
     const status = this.getQueryValue(query.status)?.trim();
-    const page = Math.max(Number(this.getQueryValue(query.page) ?? 1), 1);
-    const pageSize = Math.min(
-      Math.max(Number(this.getQueryValue(query.pageSize) ?? 20), 1),
-      100,
-    );
+    const requestedPage = Number(this.getQueryValue(query.page) ?? 1);
+    const requestedPageSize = Number(this.getQueryValue(query.pageSize) ?? 20);
+    const page = Number.isInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+    const pageSize = Number.isInteger(requestedPageSize) && requestedPageSize > 0
+      ? Math.min(requestedPageSize, 100)
+      : 20;
     const enterprises = (
       await this.enterpriseProfileService.list(
         { page: '1', pageSize: '100000' },
@@ -821,12 +843,13 @@ export class EnterpriseWorkspaceService {
     const filtered = rows.filter((item) => {
       if (status && item.status !== status) return false;
       if (missingMaterials && item.missingMaterialCount <= 0) return false;
+      const declarationDeadline = normalizeFlowDate(item.deadline, true);
       if (
         deadlineWithinDays > 0 &&
-        (!item.deadline ||
-          item.deadline < now ||
-          item.deadline > deadline ||
-          !['draft', 'preparing', 'reviewing', 'submitted'].includes(item.status))
+        (!declarationDeadline
+          || declarationDeadline < now
+          || declarationDeadline > deadline
+          || !['draft', 'preparing', 'reviewing', 'submitted'].includes(item.status))
       ) {
         return false;
       }
@@ -951,22 +974,11 @@ export class EnterpriseWorkspaceService {
     const qualificationByCode = new Map(
       nodeQualifications.map((item) => [item.code, item]),
     );
-    const completedNodeNames = new Set(
-      Array.isArray(snapshot.schemeFlowCompletedNodes)
-        ? snapshot.schemeFlowCompletedNodes.filter(
-            (item): item is string => typeof item === 'string',
-          )
-        : [],
-    );
     const flowNodes = nodes.map((node) => {
       const nodeQualification = qualificationByCode.get(node.code ?? '');
       return {
         ...node,
-        executionStatus: completedNodeNames.has(node.name ?? '')
-          ? 'completed'
-          : node.name === declaration.currentNodeName
-            ? 'in_progress'
-            : 'pending',
+        executionStatus: this.getFlowNodeExecutionStatus(node.timeRule),
         preconditions: nodeQualification?.preconditions ?? [],
         qualificationStatus: nodeQualification?.status ?? 'eligible',
       };
@@ -1374,31 +1386,88 @@ export class EnterpriseWorkspaceService {
     return null;
   }
 
-  async listFinancialRecords(enterpriseId: string, currentUser: CurrentUser) {
+  async listFinancialRecords(
+    enterpriseId: string,
+    currentUser: CurrentUser,
+    includeDeleted = false,
+  ) {
     await this.assertEnterpriseAccessible(enterpriseId, currentUser);
     const records = await this.financeRecordRepo.find({
       order: { year: 'DESC', updatedAt: 'DESC' },
-      where: { enterpriseId, recordType: 'financial', status: 1 },
+      where: { enterpriseId, recordType: 'financial', status: includeDeleted ? In([0, 1]) : 1 },
     });
     return records.map((item) => this.toFinancialRecord(item));
   }
 
-  async listTaxAudits(enterpriseId: string, currentUser: CurrentUser) {
+  async listTaxAudits(
+    enterpriseId: string,
+    currentUser: CurrentUser,
+    includeDeleted = false,
+  ) {
     await this.assertEnterpriseAccessible(enterpriseId, currentUser);
     const records = await this.financeRecordRepo.find({
       order: { year: 'DESC', updatedAt: 'DESC' },
-      where: { enterpriseId, recordType: 'tax_audit', status: 1 },
+      where: { enterpriseId, recordType: 'tax_audit', status: includeDeleted ? In([0, 1]) : 1 },
     });
     return records.map((item) => this.toTaxAudit(item));
   }
 
-  async listEmployees(enterpriseId: string, user: CurrentUser) {
+  async listEmployees(
+    enterpriseId: string,
+    user: CurrentUser,
+    query: Record<string, string | string[] | undefined> = {},
+  ) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
-    const items = await this.employeeRecordRepo.find({ where: { enterpriseId, status: 1 }, order: { updatedAt: 'DESC' } });
-    const activeItems = items.filter((item) => item.isActive !== 0);
+    const keyword = this.getQueryValue(query.keyword)?.trim();
+    const activeStatus = this.getQueryValue(query.activeStatus)?.trim();
+    const researchStatus = this.getQueryValue(query.researchStatus)?.trim();
+    const employeeType = Number(this.getQueryValue(query.employeeType));
+    const page = Math.max(Number(this.getQueryValue(query.page) ?? 1), 1);
+    const pageSize = Math.min(
+      Math.max(Number(this.getQueryValue(query.pageSize) ?? 20), 1),
+      100,
+    );
+    const builder = this.employeeRecordRepo
+      .createQueryBuilder('employee')
+      .where('employee.enterpriseId = :enterpriseId', { enterpriseId })
+      .andWhere('employee.status = :status', { status: 1 });
+
+    if (keyword) {
+      builder.andWhere(
+        '(employee.ygName LIKE :keyword OR employee.idCard LIKE :keyword OR employee.department LIKE :keyword OR employee.position LIKE :keyword)',
+        { keyword: `%${keyword}%` },
+      );
+    }
+    if (activeStatus === 'active' || activeStatus === 'inactive') {
+      builder.andWhere('employee.isActive = :isActive', {
+        isActive: activeStatus === 'active' ? 1 : 0,
+      });
+    }
+    if (researchStatus === 'yes' || researchStatus === 'no') {
+      builder.andWhere('employee.isKjyf = :isKjyf', {
+        isKjyf: researchStatus === 'yes' ? 1 : 0,
+      });
+    }
+    if ([1, 2, 3, 4].includes(employeeType)) {
+      builder.andWhere('employee.ygLx = :employeeType', { employeeType });
+    }
+
+    const [items, total] = await builder
+      .orderBy('employee.updatedAt', 'DESC')
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
+      .getManyAndCount();
+    const [allCount, activeCount, researchCount] = await Promise.all([
+      this.employeeRecordRepo.count({ where: { enterpriseId, status: 1 } }),
+      this.employeeRecordRepo.count({ where: { enterpriseId, isActive: 1, status: 1 } }),
+      this.employeeRecordRepo.count({ where: { enterpriseId, isActive: 1, isKjyf: 1, status: 1 } }),
+    ]);
     return {
       items: items.map((item) => this.toEmployee(item)),
-      stats: { activeCount: activeItems.length, researchCount: activeItems.filter((item) => item.isKjyf === 1).length, total: items.length },
+      page,
+      pageSize,
+      stats: { activeCount, researchCount, total: allCount },
+      total,
     };
   }
 
@@ -1409,12 +1478,16 @@ export class EnterpriseWorkspaceService {
   ) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     await this.assertEmployeeAttachmentPaths(enterpriseId, input);
+    const employeeData = this.toEmployeeEntityData(input);
+    await this.assertEmployeeIdCardUnique(enterpriseId, employeeData.idCard);
     const employee = this.employeeRecordRepo.create({
-      ...this.toEmployeeEntityData(input),
+      ...employeeData,
       enterpriseId,
       status: 1,
     });
-    return this.toEmployee(await this.employeeRecordRepo.save(employee));
+    const saved = await this.employeeRecordRepo.save(employee);
+    await this.clientService.recalculateEnterpriseProfileStats(enterpriseId);
+    return this.toEmployee(saved);
   }
 
   async updateEmployee(
@@ -1426,8 +1499,16 @@ export class EnterpriseWorkspaceService {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     const employee = await this.requireEmployee(enterpriseId, employeeId);
     await this.assertEmployeeAttachmentPaths(enterpriseId, input, employee);
-    Object.assign(employee, this.toEmployeeEntityData(input));
-    return this.toEmployee(await this.employeeRecordRepo.save(employee));
+    const employeeData = this.toEmployeeEntityData(input);
+    await this.assertEmployeeIdCardUnique(
+      enterpriseId,
+      employeeData.idCard,
+      employeeId,
+    );
+    Object.assign(employee, employeeData);
+    const saved = await this.employeeRecordRepo.save(employee);
+    await this.clientService.recalculateEnterpriseProfileStats(enterpriseId);
+    return this.toEmployee(saved);
   }
 
   async uploadEmployeeAttachment(
@@ -1450,7 +1531,9 @@ export class EnterpriseWorkspaceService {
   ) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     const employee = await this.requireEmployee(enterpriseId, employeeId);
-    await this.employeeRecordRepo.remove(employee);
+    employee.status = 0;
+    await this.employeeRecordRepo.save(employee);
+    await this.clientService.recalculateEnterpriseProfileStats(enterpriseId);
     return null;
   }
 
@@ -1501,6 +1584,51 @@ export class EnterpriseWorkspaceService {
       String(user.id),
       { ids },
     );
+  }
+
+  async updateFinanceAiParseDraft(
+    enterpriseId: string,
+    draftId: string,
+    input: { data?: Record<string, unknown> },
+    user: CurrentUser,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.updateEnterpriseFinanceAiParseDraft(
+      enterpriseId,
+      draftId,
+      { data: input.data ?? {} },
+    );
+  }
+
+  async rejectFinanceAiParseDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: string[],
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.rejectEnterpriseFinanceAiParseDrafts(
+      enterpriseId,
+      String(user.id),
+      { ids },
+    );
+  }
+
+  async retryFinanceAiParseDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: string[],
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.retryEnterpriseFinanceAiParseDrafts(enterpriseId, { ids });
+  }
+
+  async removeFinanceAiParseDraft(
+    enterpriseId: string,
+    draftId: string,
+    user: CurrentUser,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.deleteEnterpriseFinanceAiParseDraft(enterpriseId, draftId);
   }
 
   getMaterialTemplates() {
@@ -1630,7 +1758,10 @@ export class EnterpriseWorkspaceService {
 
   async listIntellectualProperties(enterpriseId: string, user: CurrentUser) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
-    const items = await this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'intellectual_property', status: 1 }, order: { updatedAt: 'DESC' } });
+    const items = this.sortWorkspacePropertyRowsByIpCode(
+      await this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'intellectual_property', status: 1 } }),
+      [],
+    );
     return { items: items.map((item) => this.toIntellectualProperty(item)), stats: { coreCount: items.filter((item) => item.isCoreIp === 1).length, grantedCount: items.filter((item) => item.softWorkStatus === 2).length, total: items.length } };
   }
 
@@ -1650,6 +1781,16 @@ export class EnterpriseWorkspaceService {
   async listIpRecognitionDrafts(enterpriseId: string, user: CurrentUser) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     return this.clientService.listEnterpriseIpRecognitionDrafts(enterpriseId);
+  }
+
+  async listAiTasks(enterpriseId: string, user: CurrentUser) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.listEnterpriseWorkspaceAiTasks(enterpriseId);
+  }
+
+  async removeAiTask(enterpriseId: string, taskId: string, user: CurrentUser) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.deleteEnterpriseWorkspaceAiTask(enterpriseId, taskId);
   }
 
   async approveIpRecognitionDrafts(
@@ -1720,7 +1861,7 @@ export class EnterpriseWorkspaceService {
   async createTransformationGenerationTask(
     enterpriseId: string,
     user: CurrentUser,
-    input: { includeExisting?: boolean; ipIds?: string[] },
+    input: { businessMode?: 'auto' | 'mixed' | 'product' | 'service'; ipIds?: string[]; targetCount?: number },
   ) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     return this.clientService.createEnterpriseTransformationGenerationTask(
@@ -1754,7 +1895,7 @@ export class EnterpriseWorkspaceService {
   async createResearchAutoMatchTask(
     enterpriseId: string,
     user: CurrentUser,
-    input: { ipIds?: string[] },
+    input: { ipIds?: string[]; targetCount?: number },
   ) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     return this.clientService.createEnterpriseResearchAutoMatchTask(
@@ -1782,10 +1923,22 @@ export class EnterpriseWorkspaceService {
     );
   }
 
+  async deleteResearchGenerationDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: Array<number | string>,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.deleteEnterpriseResearchGenerationDrafts(
+      enterpriseId,
+      { ids },
+    );
+  }
+
   async createProductServiceGenerationTask(
     enterpriseId: string,
     user: CurrentUser,
-    input: { includeExisting?: boolean; rdIds?: string[] },
+    input: { businessMode?: 'auto' | 'mixed' | 'product' | 'service'; includeExisting?: boolean; rdIds?: string[]; targetCount?: number },
   ) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     return this.clientService.createEnterpriseProductServiceGenerationTask(
@@ -1839,17 +1992,82 @@ export class EnterpriseWorkspaceService {
     await this.propertyRecordRepo.remove(property);
     return null;
   }
-  async listResearchProjects(enterpriseId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const items = await this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'research_project', status: 1 }, order: { updatedAt: 'DESC' } }); return items.map((item) => this.toResearchProject(item)); }
-  async createResearchProject(enterpriseId: string, input: EnterpriseWorkspaceResearchProjectDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = this.propertyRecordRepo.create({ ...this.toResearchProjectEntityData(input), enterpriseId, recordType: 'research_project', status: 1 }); return this.toResearchProject(await this.propertyRecordRepo.save(item)); }
-  async updateResearchProject(enterpriseId: string, propertyId: string, input: EnterpriseWorkspaceResearchProjectDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'research_project', status: 1 } }); if (!item) throw new NotFoundException('研发项目不存在'); Object.assign(item, this.toResearchProjectEntityData(input)); return this.toResearchProject(await this.propertyRecordRepo.save(item)); }
+
+  async clearPropertyResearchData(enterpriseId: string, user: CurrentUser) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    const recordTypes = [
+      'intellectual_property',
+      'research_project',
+      'product_service',
+      'transformation',
+    ];
+    const materials = await this.materialRepo.find({
+      select: { id: true },
+      where: {
+        enterpriseId,
+        materialType: In([...recordTypes, 'property_ip_pdf']),
+      },
+    });
+    const materialIds = materials.map((item) => item.id);
+    const [recordResult, draftCount, materialResult] = await Promise.all([
+      this.propertyRecordRepo.delete({
+        enterpriseId,
+        recordType: In(recordTypes),
+      }),
+      this.clientService.clearEnterprisePropertyResearchDrafts(enterpriseId),
+      this.materialRepo.delete({
+        enterpriseId,
+        materialType: In([...recordTypes, 'property_ip_pdf']),
+      }),
+      materialIds.length
+        ? this.materialParseErrorRepo.delete({
+            enterpriseId,
+            materialId: In(materialIds),
+          })
+        : Promise.resolve(),
+    ]);
+    const recordCount = recordResult.affected ?? 0;
+    const materialCount = materialResult.affected ?? 0;
+    return {
+      draftCount,
+      materialCount,
+      recordCount,
+      total: recordCount + draftCount + materialCount,
+    };
+  }
+
+  async previewIntellectualPropertySourceFile(
+    enterpriseId: string,
+    propertyId: string,
+    user: CurrentUser,
+    response: Response,
+  ): Promise<void> {
+    const property = await this.propertyRecordRepo.findOne({
+      where: { enterpriseId, id: propertyId, recordType: 'intellectual_property', status: 1 },
+    });
+    if (!property) throw new NotFoundException('知识产权记录不存在');
+    if (!property.softWorkFile) throw new NotFoundException('源文件不存在');
+    await this.previewEnterpriseAttachment(
+      enterpriseId,
+      'intellectual_property',
+      propertyId,
+      property.softWorkFile,
+      user,
+      response,
+    );
+  }
+
+  async listResearchProjects(enterpriseId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const [items, ipRows] = await Promise.all([this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'research_project', status: 1 } }), this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'intellectual_property', status: 1 } })]); return this.sortWorkspacePropertyRowsByIpCode(items, ipRows).map((item) => this.toResearchProject(item)); }
+  async createResearchProject(enterpriseId: string, input: EnterpriseWorkspaceResearchProjectDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); await this.assertPropertyNameUnique(enterpriseId, 'research_project', input.kyProjectName); const item = this.propertyRecordRepo.create({ ...this.toResearchProjectEntityData(input), enterpriseId, recordType: 'research_project', status: 1 }); return this.toResearchProject(await this.propertyRecordRepo.save(item)); }
+  async updateResearchProject(enterpriseId: string, propertyId: string, input: EnterpriseWorkspaceResearchProjectDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'research_project', status: 1 } }); if (!item) throw new NotFoundException('研发项目不存在'); await this.assertPropertyNameUnique(enterpriseId, 'research_project', input.kyProjectName, propertyId); Object.assign(item, this.toResearchProjectEntityData(input)); return this.toResearchProject(await this.propertyRecordRepo.save(item)); }
   async removeResearchProject(enterpriseId: string, propertyId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'research_project', status: 1 } }); if (!item) throw new NotFoundException('研发项目不存在'); await this.propertyRecordRepo.remove(item); return null; }
-  async listProductServices(enterpriseId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const items = await this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'product_service', status: 1 } }); return items.map((item) => this.toProductService(item)); }
-  async createProductService(enterpriseId: string, input: EnterpriseWorkspaceProductServiceDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = this.propertyRecordRepo.create({ ...this.toProductServiceEntityData(input), enterpriseId, recordType: 'product_service', status: 1 }); return this.toProductService(await this.propertyRecordRepo.save(item)); }
-  async updateProductService(enterpriseId: string, propertyId: string, input: EnterpriseWorkspaceProductServiceDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'product_service', status: 1 } }); if (!item) throw new NotFoundException('产品服务不存在'); Object.assign(item, this.toProductServiceEntityData(input)); return this.toProductService(await this.propertyRecordRepo.save(item)); }
+  async listProductServices(enterpriseId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const [items, ipRows] = await Promise.all([this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'product_service', status: 1 } }), this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'intellectual_property', status: 1 } })]); return this.sortWorkspacePropertyRowsByIpCode(items, ipRows).map((item) => this.toProductService(item)); }
+  async createProductService(enterpriseId: string, input: EnterpriseWorkspaceProductServiceDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); await this.assertPropertyNameUnique(enterpriseId, 'product_service', input.psName); const item = this.propertyRecordRepo.create({ ...this.toProductServiceEntityData(input), enterpriseId, recordType: 'product_service', status: 1 }); return this.toProductService(await this.propertyRecordRepo.save(item)); }
+  async updateProductService(enterpriseId: string, propertyId: string, input: EnterpriseWorkspaceProductServiceDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'product_service', status: 1 } }); if (!item) throw new NotFoundException('产品服务不存在'); await this.assertPropertyNameUnique(enterpriseId, 'product_service', input.psName, propertyId); Object.assign(item, this.toProductServiceEntityData(input)); return this.toProductService(await this.propertyRecordRepo.save(item)); }
   async removeProductService(enterpriseId: string, propertyId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'product_service', status: 1 } }); if (!item) throw new NotFoundException('产品服务不存在'); await this.propertyRecordRepo.remove(item); return null; }
-  async listTransformations(enterpriseId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const items = await this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'transformation', status: 1 } }); return items.map((item) => this.toTransformation(item)); }
-  async createTransformation(enterpriseId: string, input: EnterpriseWorkspaceTransformationDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = this.propertyRecordRepo.create({ ...this.toTransformationEntityData(input), enterpriseId, recordType: 'transformation', status: 1 }); return this.toTransformation(await this.propertyRecordRepo.save(item)); }
-  async updateTransformation(enterpriseId: string, propertyId: string, input: EnterpriseWorkspaceTransformationDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'transformation', status: 1 } }); if (!item) throw new NotFoundException('成果转化不存在'); Object.assign(item, this.toTransformationEntityData(input)); return this.toTransformation(await this.propertyRecordRepo.save(item)); }
+  async listTransformations(enterpriseId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const [items, ipRows] = await Promise.all([this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'transformation', status: 1 } }), this.propertyRecordRepo.find({ where: { enterpriseId, recordType: 'intellectual_property', status: 1 } })]); const changed = items.filter((item) => { const name = this.normalizeTransformationName(item.transformationName); if (item.transformationName === name) return false; item.transformationName = name; return true; }); if (changed.length) await this.propertyRecordRepo.save(changed); return this.sortWorkspacePropertyRowsByIpCode(items, ipRows).map((item) => this.toTransformation(item)); }
+  async createTransformation(enterpriseId: string, input: EnterpriseWorkspaceTransformationDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const name = this.normalizeTransformationName(input.transformationName); await this.assertPropertyNameUnique(enterpriseId, 'transformation', name); const item = this.propertyRecordRepo.create({ ...this.toTransformationEntityData({ ...input, transformationName: name }), enterpriseId, recordType: 'transformation', status: 1 }); return this.toTransformation(await this.propertyRecordRepo.save(item)); }
+  async updateTransformation(enterpriseId: string, propertyId: string, input: EnterpriseWorkspaceTransformationDto, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); await this.assertPropertyRelationsBelongToEnterprise(enterpriseId, input); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'transformation', status: 1 } }); if (!item) throw new NotFoundException('成果转化不存在'); const name = this.normalizeTransformationName(input.transformationName); await this.assertPropertyNameUnique(enterpriseId, 'transformation', name, propertyId); Object.assign(item, this.toTransformationEntityData({ ...input, transformationName: name })); return this.toTransformation(await this.propertyRecordRepo.save(item)); }
   async removeTransformation(enterpriseId: string, propertyId: string, user: CurrentUser) { await this.assertEnterpriseAccessible(enterpriseId, user); const item = await this.propertyRecordRepo.findOne({ where: { enterpriseId, id: propertyId, recordType: 'transformation', status: 1 } }); if (!item) throw new NotFoundException('成果转化不存在'); await this.propertyRecordRepo.remove(item); return null; }
 
   async listArchiveRecords(enterpriseId: string, user: CurrentUser) {
@@ -1868,6 +2086,172 @@ export class EnterpriseWorkspaceService {
       documents: documents.map((item) => this.toDocument(item)),
       invoices: invoices.map((item) => this.toInvoice(item)),
     };
+  }
+
+  async uploadContractRecognitionPdfs(
+    enterpriseId: string,
+    user: CurrentUser,
+    files: EmployeeImportFile[],
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.uploadEnterpriseContractRecognitionPdfs(
+      enterpriseId,
+      String(user.id),
+      files,
+    );
+  }
+
+  async listContractRecognitionDrafts(enterpriseId: string, user: CurrentUser) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.listEnterpriseContractRecognitionDrafts(enterpriseId);
+  }
+
+  async approveContractRecognitionDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: Array<number | string>,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.approveEnterpriseContractRecognitionDrafts(
+      enterpriseId,
+      String(user.id),
+      { ids },
+    );
+  }
+
+  async updateContractRecognitionDraft(
+    enterpriseId: string,
+    draftId: string,
+    input: { data?: Record<string, unknown> },
+    user: CurrentUser,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.updateEnterpriseContractRecognitionDraft(
+      enterpriseId,
+      draftId,
+      { data: input.data ?? {} },
+    );
+  }
+
+  async rejectContractRecognitionDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: Array<number | string>,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.rejectEnterpriseContractRecognitionDrafts(
+      enterpriseId,
+      String(user.id),
+      { ids },
+    );
+  }
+
+  async retryContractRecognitionDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: Array<number | string>,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.retryEnterpriseContractRecognitionDrafts(
+      enterpriseId,
+      String(user.id),
+      { ids },
+    );
+  }
+
+  async removeContractRecognitionDraft(
+    enterpriseId: string,
+    draftId: string,
+    user: CurrentUser,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.deleteEnterpriseContractRecognitionDraft(
+      enterpriseId,
+      draftId,
+    );
+  }
+
+  async uploadInvoiceRecognitionPdfs(
+    enterpriseId: string,
+    user: CurrentUser,
+    files: EmployeeImportFile[],
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.uploadEnterpriseInvoiceRecognitionPdfs(
+      enterpriseId,
+      String(user.id),
+      files,
+    );
+  }
+
+  async listInvoiceRecognitionDrafts(enterpriseId: string, user: CurrentUser) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.listEnterpriseInvoiceRecognitionDrafts(enterpriseId);
+  }
+
+  async approveInvoiceRecognitionDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: Array<number | string>,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.approveEnterpriseInvoiceRecognitionDrafts(
+      enterpriseId,
+      String(user.id),
+      { ids },
+    );
+  }
+
+  async updateInvoiceRecognitionDraft(
+    enterpriseId: string,
+    draftId: string,
+    input: { data?: Record<string, unknown> },
+    user: CurrentUser,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.updateEnterpriseInvoiceRecognitionDraft(
+      enterpriseId,
+      draftId,
+      { data: input.data ?? {} },
+    );
+  }
+
+  async rejectInvoiceRecognitionDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: Array<number | string>,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.rejectEnterpriseInvoiceRecognitionDrafts(
+      enterpriseId,
+      String(user.id),
+      { ids },
+    );
+  }
+
+  async retryInvoiceRecognitionDrafts(
+    enterpriseId: string,
+    user: CurrentUser,
+    ids: Array<number | string>,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.retryEnterpriseInvoiceRecognitionDrafts(
+      enterpriseId,
+      String(user.id),
+      { ids },
+    );
+  }
+
+  async removeInvoiceRecognitionDraft(
+    enterpriseId: string,
+    draftId: string,
+    user: CurrentUser,
+  ) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    return this.clientService.deleteEnterpriseInvoiceRecognitionDraft(
+      enterpriseId,
+      draftId,
+    );
   }
 
   async createContract(enterpriseId: string, input: EnterpriseWorkspaceContractDto, user: CurrentUser) {
@@ -2048,8 +2432,10 @@ export class EnterpriseWorkspaceService {
 
   async createFinancialRecord(enterpriseId: string, input: EnterpriseWorkspaceFinancialRecordDto, user: CurrentUser) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
+    const data = this.toFinancialRecordEntityData(input);
+    await this.assertNoActiveFinanceRecordDuplicate(enterpriseId, 'financial', data);
     return this.toFinancialRecord(await this.financeRecordRepo.save(this.financeRecordRepo.create({
-      ...this.toFinancialRecordEntityData(input), enterpriseId, recordType: 'financial', status: 1,
+      ...data, enterpriseId, recordType: 'financial', status: 1,
     })));
   }
 
@@ -2057,7 +2443,9 @@ export class EnterpriseWorkspaceService {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     const record = await this.financeRecordRepo.findOne({ where: { enterpriseId, id: recordId, recordType: 'financial', status: 1 } });
     if (!record) throw new NotFoundException('财税记录不存在');
-    Object.assign(record, this.toFinancialRecordEntityData(input));
+    const data = this.toFinancialRecordEntityData(input);
+    await this.assertNoActiveFinanceRecordDuplicate(enterpriseId, 'financial', data, record.id);
+    Object.assign(record, data);
     return this.toFinancialRecord(await this.financeRecordRepo.save(record));
   }
 
@@ -2065,15 +2453,29 @@ export class EnterpriseWorkspaceService {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     const record = await this.financeRecordRepo.findOne({ where: { enterpriseId, id: recordId, recordType: 'financial', status: 1 } });
     if (!record) throw new NotFoundException('财税记录不存在');
-    await this.financeRecordRepo.remove(record);
+    record.status = 0;
+    await this.financeRecordRepo.save(record);
     return null;
+  }
+
+  async restoreFinancialRecord(enterpriseId: string, recordId: string, user: CurrentUser) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    const record = await this.financeRecordRepo.findOne({ where: { enterpriseId, id: recordId, recordType: 'financial', status: 0 } });
+    if (!record) throw new NotFoundException('已删除的财税记录不存在');
+    await this.assertNoActiveFinanceRecordDuplicate(enterpriseId, 'financial', {
+      year: normalizeFinanceYear(record.year),
+    }, record.id);
+    record.status = 1;
+    return this.toFinancialRecord(await this.financeRecordRepo.save(record));
   }
 
   async createTaxAudit(enterpriseId: string, input: EnterpriseWorkspaceTaxAuditDto, user: CurrentUser) {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     this.assertTaxAuditAttachmentPath(enterpriseId, input);
+    const data = this.toTaxAuditEntityData(input);
+    await this.assertNoActiveFinanceRecordDuplicate(enterpriseId, 'tax_audit', data);
     return this.toTaxAudit(await this.financeRecordRepo.save(this.financeRecordRepo.create({
-      ...this.toTaxAuditEntityData(input), enterpriseId, recordType: 'tax_audit', status: 1,
+      ...data, enterpriseId, recordType: 'tax_audit', status: 1,
     })));
   }
 
@@ -2082,7 +2484,9 @@ export class EnterpriseWorkspaceService {
     const record = await this.financeRecordRepo.findOne({ where: { enterpriseId, id: recordId, recordType: 'tax_audit', status: 1 } });
     if (!record) throw new NotFoundException('纳税审计记录不存在');
     this.assertTaxAuditAttachmentPath(enterpriseId, input, record);
-    Object.assign(record, this.toTaxAuditEntityData(input));
+    const data = this.toTaxAuditEntityData(input);
+    await this.assertNoActiveFinanceRecordDuplicate(enterpriseId, 'tax_audit', data, record.id);
+    Object.assign(record, data);
     return this.toTaxAudit(await this.financeRecordRepo.save(record));
   }
 
@@ -2090,8 +2494,22 @@ export class EnterpriseWorkspaceService {
     await this.assertEnterpriseAccessible(enterpriseId, user);
     const record = await this.financeRecordRepo.findOne({ where: { enterpriseId, id: recordId, recordType: 'tax_audit', status: 1 } });
     if (!record) throw new NotFoundException('纳税审计记录不存在');
-    await this.financeRecordRepo.remove(record);
+    record.status = 0;
+    await this.financeRecordRepo.save(record);
     return null;
+  }
+
+  async restoreTaxAudit(enterpriseId: string, recordId: string, user: CurrentUser) {
+    await this.assertEnterpriseAccessible(enterpriseId, user);
+    const record = await this.financeRecordRepo.findOne({ where: { enterpriseId, id: recordId, recordType: 'tax_audit', status: 0 } });
+    if (!record) throw new NotFoundException('已删除的纳税审计记录不存在');
+    await this.assertNoActiveFinanceRecordDuplicate(enterpriseId, 'tax_audit', {
+      fileClass: record.fileClass,
+      taxCategory: record.taxCategory,
+      year: normalizeFinanceYear(record.year),
+    }, record.id);
+    record.status = 1;
+    return this.toTaxAudit(await this.financeRecordRepo.save(record));
   }
 
   private buildRisks(input: {
@@ -2166,11 +2584,18 @@ export class EnterpriseWorkspaceService {
   }
 
   private buildEvidenceChain(records: EnterprisePropertyRecordEntity[]) {
+    const ipRows = records.filter(
+      (item) => item.recordType === 'intellectual_property',
+    );
+    const orderedRecords = this.sortWorkspacePropertyRowsByIpCode(
+      records,
+      ipRows,
+    );
     const byType = {
-      intellectual_property: records.filter((item) => item.recordType === 'intellectual_property'),
-      product_service: records.filter((item) => item.recordType === 'product_service'),
-      research_project: records.filter((item) => item.recordType === 'research_project'),
-      transformation: records.filter((item) => item.recordType === 'transformation'),
+      intellectual_property: orderedRecords.filter((item) => item.recordType === 'intellectual_property'),
+      product_service: orderedRecords.filter((item) => item.recordType === 'product_service'),
+      research_project: orderedRecords.filter((item) => item.recordType === 'research_project'),
+      transformation: orderedRecords.filter((item) => item.recordType === 'transformation'),
     };
     const ids = {
       intellectual_property: new Set(byType.intellectual_property.map((item) => item.id)),
@@ -2182,18 +2607,21 @@ export class EnterpriseWorkspaceService {
       this.parseRelationIds(value).filter((id) => ids[target].has(id));
     const nodes: EvidenceChainNode[] = [
       ...byType.intellectual_property.map((item) => ({
+        code: item.ipCode ?? `IP${item.id}`,
         id: item.id,
         links: {},
         name: item.softWorkName ?? item.ipCode ?? item.id,
         type: 'intellectual_property' as const,
       })),
       ...byType.research_project.map((item) => ({
+        code: item.kyProjectNum ?? `RD${item.id}`,
         id: item.id,
         links: { intellectual_property: validLinks(item.relatedIpIds, 'intellectual_property') },
         name: item.kyProjectName ?? item.id,
         type: 'research_project' as const,
       })),
       ...byType.product_service.map((item) => ({
+        code: item.psCode ?? `PS${item.id}`,
         id: item.id,
         links: {
           intellectual_property: validLinks(item.relatedIpIds, 'intellectual_property'),
@@ -2203,6 +2631,7 @@ export class EnterpriseWorkspaceService {
         type: 'product_service' as const,
       })),
       ...byType.transformation.map((item) => ({
+        code: item.transformationCode ?? `成果${item.id}`,
         id: item.id,
         links: {
           intellectual_property: validLinks(item.relatedIpIds, 'intellectual_property'),
@@ -2227,7 +2656,7 @@ export class EnterpriseWorkspaceService {
         research_project: 'EnterpriseWorkspaceResearch',
         transformation: 'EnterpriseWorkspaceTransformations',
       }[node.type];
-      breaks.push({ code, description, nodeId: node.id, nodeName: node.name, nodeType: node.type, routeName, severity, title });
+      breaks.push({ code, description, nodeId: node.id, nodeName: `${node.code} ${node.name}`, nodeType: node.type, routeName, severity, title });
     };
 
     const researchNodes = nodes.filter((item) => item.type === 'research_project');
@@ -2387,6 +2816,23 @@ export class EnterpriseWorkspaceService {
     } catch {
       return {};
     }
+  }
+
+  private getFlowNodeExecutionStatus(timeRule?: Record<string, unknown>) {
+    const startDate = parseFlowDate(timeRule?.startDate);
+    const endDate = parseFlowDate(timeRule?.endDate);
+    if (
+      timeRule?.mode !== 'date_range'
+      || !startDate
+      || !endDate
+      || startDate > endDate
+    ) {
+      return 'unconfigured' as const;
+    }
+    const now = new Date();
+    if (now < startDate) return 'pending' as const;
+    if (now > endDate) return 'overdue' as const;
+    return 'in_progress' as const;
   }
 
   private parseJsonArray(value: null | string): unknown[] {
@@ -2618,6 +3064,11 @@ export class EnterpriseWorkspaceService {
       value = [item.ygFiles, item.laborContractFile, item.socialSecurityFile, item.educationFile, item.titleFile]
         .filter((item): item is string => Boolean(item))
         .join(',');
+    } else if (attachmentType === 'intellectual_property') {
+      const item = await this.propertyRecordRepo.findOne({
+        where: { enterpriseId, id: recordId, recordType: 'intellectual_property', status: 1 },
+      });
+      value = item?.softWorkFile ?? null;
     }
 
     if (value === null) {
@@ -2666,20 +3117,19 @@ export class EnterpriseWorkspaceService {
       filePath: item.filePath,
       id: item.id,
       remark: item.remark,
+      status: item.status,
       taxCategory: item.taxCategory,
       year: item.year,
     };
   }
 
   private toTaxAuditEntityData(input: EnterpriseWorkspaceTaxAuditDto) {
-    const year = input.year.trim();
-    if (!year) throw new BadRequestException('年度不能为空');
     return {
-      fileClass: input.fileClass ?? null,
+      fileClass: normalizeFinanceFileClass(input.fileClass),
       filePath: this.toNullableString(input.filePath),
       remark: this.toNullableString(input.remark),
-      taxCategory: this.toNullableString(input.taxCategory),
-      year,
+      taxCategory: normalizeFinanceTaxCategory(input.taxCategory),
+      year: normalizeFinanceYear(input.year),
     };
   }
 
@@ -2800,11 +3250,33 @@ export class EnterpriseWorkspaceService {
   }
 
   private toFinancialRecord(item: EnterpriseFinanceRecordEntity) {
-    return { fz: item.fz, fzl: item.fzl, highTechIncome: item.highTechIncome, id: item.id, lrTotal: item.lrTotal, mainBusinessIncome: item.mainBusinessIncome, netAssets: item.netAssets, netProfit: item.netProfit, q: item.q, rdDepreciation: item.rdDepreciation, rdDesignFee: item.rdDesignFee, rdDirectInput: item.rdDirectInput, rdEntrustedDevelopment: item.rdEntrustedDevelopment, rdEquipmentDebuggingFee: item.rdEquipmentDebuggingFee, rdExpense: item.yffy, rdIntangibleAmortization: item.rdIntangibleAmortization, rdOtherExpense: item.rdOtherExpense, rdPersonnelCost: item.rdPersonnelCost, remark: item.remark, totalRevenue: item.totalRevenue, xxsr: item.xxsr, year: item.year, zxc: item.zxc };
+    return { fz: item.fz, fzl: item.fzl, highTechIncome: item.highTechIncome, id: item.id, lrTotal: item.lrTotal, mainBusinessIncome: item.mainBusinessIncome, netAssets: item.netAssets, netProfit: item.netProfit, q: item.q, rdDepreciation: item.rdDepreciation, rdDesignFee: item.rdDesignFee, rdDirectInput: item.rdDirectInput, rdEntrustedDevelopment: item.rdEntrustedDevelopment, rdEquipmentDebuggingFee: item.rdEquipmentDebuggingFee, rdExpense: item.yffy, rdIntangibleAmortization: item.rdIntangibleAmortization, rdOtherExpense: item.rdOtherExpense, rdPersonnelCost: item.rdPersonnelCost, remark: item.remark, status: item.status, totalRevenue: item.totalRevenue, xxsr: item.xxsr, year: item.year, zxc: item.zxc };
   }
 
   private toFinancialRecordEntityData(input: EnterpriseWorkspaceFinancialRecordDto) {
-    return { fz: this.toNullableString(input.fz), fzl: this.toNullableString(input.fzl), highTechIncome: this.toNullableString(input.highTechIncome), lrTotal: this.toNullableString(input.lrTotal), mainBusinessIncome: this.toNullableString(input.mainBusinessIncome), netAssets: this.toNullableString(input.netAssets), netProfit: this.toNullableString(input.netProfit), q: input.q ?? null, rdDepreciation: this.toNullableString(input.rdDepreciation), rdDesignFee: this.toNullableString(input.rdDesignFee), rdDirectInput: this.toNullableString(input.rdDirectInput), rdEntrustedDevelopment: this.toNullableString(input.rdEntrustedDevelopment), rdEquipmentDebuggingFee: this.toNullableString(input.rdEquipmentDebuggingFee), rdIntangibleAmortization: this.toNullableString(input.rdIntangibleAmortization), rdOtherExpense: this.toNullableString(input.rdOtherExpense), rdPersonnelCost: this.toNullableString(input.rdPersonnelCost), remark: this.toNullableString(input.remark), totalRevenue: this.toNullableString(input.totalRevenue), year: this.toNullableString(input.year), xxsr: this.toNullableString(input.xxsr), yffy: this.toNullableString(input.rdExpense), zxc: this.toNullableString(input.zxc) };
+    return { fz: normalizeFinanceAmount(input.fz), fzl: this.toNullableString(input.fzl), highTechIncome: normalizeFinanceAmount(input.highTechIncome), lrTotal: normalizeFinanceAmount(input.lrTotal), mainBusinessIncome: normalizeFinanceAmount(input.mainBusinessIncome), netAssets: normalizeFinanceAmount(input.netAssets), netProfit: normalizeFinanceAmount(input.netProfit), q: 1, rdDepreciation: normalizeFinanceAmount(input.rdDepreciation), rdDesignFee: normalizeFinanceAmount(input.rdDesignFee), rdDirectInput: normalizeFinanceAmount(input.rdDirectInput), rdEntrustedDevelopment: normalizeFinanceAmount(input.rdEntrustedDevelopment), rdEquipmentDebuggingFee: normalizeFinanceAmount(input.rdEquipmentDebuggingFee), rdIntangibleAmortization: normalizeFinanceAmount(input.rdIntangibleAmortization), rdOtherExpense: normalizeFinanceAmount(input.rdOtherExpense), rdPersonnelCost: normalizeFinanceAmount(input.rdPersonnelCost), remark: this.toNullableString(input.remark), totalRevenue: normalizeFinanceAmount(input.totalRevenue), year: normalizeFinanceYear(input.year), xxsr: normalizeFinanceAmount(input.xxsr), yffy: normalizeFinanceAmount(input.rdExpense), zxc: normalizeFinanceAmount(input.zxc) };
+  }
+
+  private async assertNoActiveFinanceRecordDuplicate(
+    enterpriseId: string,
+    recordType: 'financial' | 'tax_audit',
+    data: {
+      fileClass?: null | number;
+      taxCategory?: null | string;
+      year: string;
+    },
+    currentId?: string,
+  ) {
+    const record = await this.financeRecordRepo.findOne({
+      where: recordType === 'financial'
+        ? { enterpriseId, recordType, status: 1, year: data.year }
+        : { enterpriseId, fileClass: data.fileClass ?? IsNull(), recordType, status: 1, taxCategory: data.taxCategory ?? IsNull(), year: data.year },
+    });
+    if (record && record.id !== currentId) {
+      throw new BadRequestException(recordType === 'financial'
+        ? `${data.year} 年度财务数据已存在，请编辑现有记录`
+        : `${data.year} 年度相同文件类型和报告类别的纳税审计记录已存在，请编辑现有记录`);
+    }
   }
 
   private toEmployee(employee: EnterpriseEmployeeRecordEntity) {
@@ -2929,17 +3401,54 @@ export class EnterpriseWorkspaceService {
       && segments[4] === enterpriseId;
   }
 
+  private async assertEmployeeIdCardUnique(
+    enterpriseId: string,
+    idCard: null | string,
+    currentEmployeeId?: string,
+  ): Promise<void> {
+    if (!idCard) {
+      return;
+    }
+    const builder = this.employeeRecordRepo
+      .createQueryBuilder('employee')
+      .where('employee.enterpriseId = :enterpriseId', { enterpriseId })
+      .andWhere('employee.idCard = :idCard', { idCard })
+      .andWhere('employee.status = :status', { status: 1 });
+    if (currentEmployeeId) {
+      builder.andWhere('employee.id != :currentEmployeeId', {
+        currentEmployeeId,
+      });
+    }
+    if (await builder.getExists()) {
+      throw new BadRequestException('该身份证号已存在于当前企业员工名册中');
+    }
+  }
+
   private toEmployeeEntityData(input: EnterpriseWorkspaceEmployeeDto) {
     const name = input.ygName.trim();
     if (!name) {
       throw new BadRequestException('员工姓名不能为空');
     }
+    const idCard = normalizeChineseIdCard(input.idCard);
+    if (idCard && !/^[0-9A-Z]{6,32}$/u.test(idCard)) {
+      throw new BadRequestException('身份证号或证件号码格式不正确');
+    }
+    const identity = /^\d{17}[\dX]$/u.test(idCard ?? '')
+      ? parseChineseIdCard(idCard)
+      : null;
+    if (idCard && /^\d{17}[\dX]$/u.test(idCard) && !identity) {
+      throw new BadRequestException('身份证号出生日期或校验位不正确');
+    }
+    const entryDate = this.toNullableString(input.entryDate);
+    if (entryDate && !this.isValidDateOnly(entryDate)) {
+      throw new BadRequestException('入职日期格式不正确，请使用 YYYY-MM-DD');
+    }
     return {
       annualWorkDays: input.annualWorkDays ?? null,
       department: this.toNullableString(input.department),
       educationFile: this.toNullableString(input.educationFile),
-      entryDate: this.toNullableString(input.entryDate),
-      idCard: this.toNullableString(input.idCard),
+      entryDate,
+      idCard,
       isActive: input.isActive === false ? 0 : 1,
       isKjyf: input.isKjyf ? 1 : 0,
       laborContractFile: this.toNullableString(input.laborContractFile),
@@ -2949,20 +3458,70 @@ export class EnterpriseWorkspaceService {
       socialSecurityFile: this.toNullableString(input.socialSecurityFile),
       titleFile: this.toNullableString(input.titleFile),
       ygFiles: this.toNullableString(input.ygFiles),
-      ygLx: input.ygLx ?? null,
+      ygLx: input.ygLx ?? 1,
       ygLxgg: input.ygLxgg ? 1 : 0,
       ygName: name,
-      ygNl: input.ygNl ?? null,
+      ygNl: identity?.ageRange ?? input.ygNl ?? null,
       ygQr: input.ygQr ? 1 : 0,
-      ygSex: input.ygSex ?? null,
+      ygSex: identity?.gender ?? input.ygSex ?? null,
       ygWj: input.ygWj ? 1 : 0,
       ygXl: input.ygXl ?? null,
       ygZc: input.ygZc ?? null,
     };
   }
 
+  private isValidDateOnly(value: string): boolean {
+    const matched = value.match(/^(\d{4})-(\d{2})-(\d{2})$/u);
+    if (!matched) {
+      return false;
+    }
+    const year = Number(matched[1]);
+    const month = Number(matched[2]);
+    const day = Number(matched[3]);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year
+      && date.getMonth() === month - 1
+      && date.getDate() === day;
+  }
+
   private toIntellectualProperty(item: EnterprisePropertyRecordEntity) {
     return { advancedDegree: item.advancedDegree, applyDate: item.applyDate, authorizeDate: item.authorizeDate, id: item.id, inventor: item.inventor, ipCode: item.ipCode, ipLevel: item.ipLevel, isCoreIp: item.isCoreIp === 1, obtainMethod: item.obtainMethod, relatedPsIds: this.parseRelationIds(item.relatedPsIds), relatedRdIds: this.parseRelationIds(item.relatedRdIds), relatedTransformationIds: this.parseRelationIds(item.relatedTransformationIds), remark: item.remark, rightHolder: item.rightHolder, softWorkFile: item.softWorkFile, softWorkName: item.softWorkName, softWorkNum: item.softWorkNum, softWorkStatus: item.softWorkStatus, softWorkType: item.softWorkType, supportEffect: item.supportEffect };
+  }
+
+  private sortWorkspacePropertyRowsByIpCode(
+    rows: EnterprisePropertyRecordEntity[],
+    ipRows: EnterprisePropertyRecordEntity[],
+  ): EnterprisePropertyRecordEntity[] {
+    const ipRanks = new Map(
+      ipRows.map((row) => [String(row.id), this.resolveWorkspaceIpCodeRank(row.ipCode)]),
+    );
+    const rowIpRank = (row: EnterprisePropertyRecordEntity) => {
+      if (row.recordType === 'intellectual_property') {
+        return this.resolveWorkspaceIpCodeRank(row.ipCode);
+      }
+      const ranks = this.parseRelationIds(row.relatedIpIds)
+        .map((id) => ipRanks.get(id))
+        .filter((rank): rank is number => rank !== undefined);
+      return ranks.length > 0 ? Math.min(...ranks) : Number.MAX_SAFE_INTEGER;
+    };
+    const rowCode = (row: EnterprisePropertyRecordEntity) => {
+      if (row.recordType === 'intellectual_property') return row.ipCode ?? '';
+      if (row.recordType === 'research_project') return row.kyProjectNum ?? '';
+      if (row.recordType === 'product_service') return row.psCode ?? '';
+      return row.transformationCode ?? '';
+    };
+
+    return [...rows].sort((left, right) => {
+      const rankDiff = rowIpRank(left) - rowIpRank(right);
+      if (rankDiff !== 0) return rankDiff;
+      return rowCode(left).localeCompare(rowCode(right), 'zh-CN', { numeric: true })
+        || String(left.id).localeCompare(String(right.id), 'zh-CN', { numeric: true });
+    });
+  }
+
+  private resolveWorkspaceIpCodeRank(value: null | string | undefined): number {
+    const match = String(value ?? '').trim().match(/^IP(\d+)$/iu);
+    return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
   }
 
   private toIntellectualPropertyEntityData(input: EnterpriseWorkspaceIntellectualPropertyDto) {
@@ -2973,10 +3532,13 @@ export class EnterpriseWorkspaceService {
   private toResearchProject(item: EnterprisePropertyRecordEntity) { return { coreTechnology: item.coreTechnology, endDate: item.endDate, fundAmount: item.fundAmount, fundSource: item.fundSource, id: item.id, initDate: item.initDate, innovationPoints: item.innovationPoints, kyProjectDes: item.kyProjectDes, kyProjectLeader: item.kyProjectLeader, kyProjectName: item.kyProjectName, kyProjectNum: item.kyProjectNum, kyProjectStatus: item.kyProjectStatus, lxbgFile: item.lxbgFile, projectType: item.projectType, rdBudget: item.rdBudget, rdExpenseTotal: item.rdExpenseTotal, rdOrganizationMethod: item.rdOrganizationMethod, relatedIpIds: this.parseRelationIds(item.relatedIpIds), relatedPsIds: this.parseRelationIds(item.relatedPsIds), relatedTransformationIds: this.parseRelationIds(item.relatedTransformationIds), remark: item.remark, stageResult: item.stageResult }; }
   private toResearchProjectEntityData(input: EnterpriseWorkspaceResearchProjectDto) { const name = input.kyProjectName.trim(); if (!name) throw new BadRequestException('研发项目名称不能为空'); return { coreTechnology: this.toNullableString(input.coreTechnology), endDate: this.toNullableString(input.endDate), fundAmount: this.toNullableString(input.fundAmount), fundSource: input.fundSource ?? null, initDate: this.toNullableString(input.initDate), innovationPoints: this.toNullableString(input.innovationPoints), kyProjectDes: this.toNullableString(input.kyProjectDes), kyProjectLeader: this.toNullableString(input.kyProjectLeader), kyProjectName: name, kyProjectNum: this.toNullableString(input.kyProjectNum), kyProjectStatus: input.kyProjectStatus ?? null, lxbgFile: this.toNullableString(input.lxbgFile), projectType: this.toNullableString(input.projectType), rdBudget: this.toNullableString(input.rdBudget), rdExpenseTotal: this.toNullableString(input.rdExpenseTotal), rdOrganizationMethod: this.toNullableString(input.rdOrganizationMethod), relatedIpIds: JSON.stringify((input.relatedIpIds ?? []).map(String)), relatedPsIds: JSON.stringify((input.relatedPsIds ?? []).map(String)), relatedTransformationIds: JSON.stringify((input.relatedTransformationIds ?? []).map(String)), remark: this.toNullableString(input.remark), stageResult: this.toNullableString(input.stageResult) }; }
   private parseRelationIds(value: null | string): string[] { try { const parsed = JSON.parse(value ?? '[]'); return Array.isArray(parsed) ? parsed.map(String) : []; } catch { return []; } }
+  private normalizeTransformationName(value: null | string | undefined): string { const name = String(value ?? '').replace(/^成果\d+\s*[-—_:：]\s*/u, '').trim(); if (!name || /^成果\d+$/u.test(name)) return '未命名技术成果'; return name; }
+  private normalizePropertyName(value: string): string { return value.normalize('NFKC').replace(/[（）]/gu, '(').replace(/\s+/gu, ' ').trim().toLocaleLowerCase(); }
+  private async assertPropertyNameUnique(enterpriseId: string, recordType: 'product_service' | 'research_project' | 'transformation', name: string, excludeId?: string) { const target = this.normalizePropertyName(name); const rows = await this.propertyRecordRepo.find({ where: { enterpriseId, recordType, status: 1 } }); const duplicate = rows.some((row) => String(row.id) !== String(excludeId ?? '') && this.normalizePropertyName(recordType === 'research_project' ? row.kyProjectName ?? '' : recordType === 'product_service' ? row.psName ?? '' : row.transformationName ?? '') === target); if (duplicate) throw new BadRequestException('名称已存在，请修改后再保存'); }
   private toProductService(item: EnterprisePropertyRecordEntity) { return { competitiveAdvantage: item.competitiveAdvantage, highTechIncome: item.highTechIncome, id: item.id, lastYearIncome: item.lastYearIncome, proofFiles: item.proofFiles, psCode: item.psCode, psName: item.psName, relatedContractIds: this.parseRelationIds(item.relatedContractIds), relatedInvoiceIds: this.parseRelationIds(item.relatedInvoiceIds), relatedIpIds: this.parseRelationIds(item.relatedIpIds), relatedRdIds: this.parseRelationIds(item.relatedRdIds), relatedTransformationIds: this.parseRelationIds(item.relatedTransformationIds), remark: item.remark, techDescription: item.techDescription, techField: item.techField, techIndex: item.techIndex, techSource: item.techSource }; }
   private toProductServiceEntityData(input: EnterpriseWorkspaceProductServiceDto) { const name = input.psName.trim(); if (!name) throw new BadRequestException('产品服务名称不能为空'); return { competitiveAdvantage: this.toNullableString(input.competitiveAdvantage), highTechIncome: this.toNullableString(input.highTechIncome), lastYearIncome: this.toNullableString(input.lastYearIncome), proofFiles: this.toNullableString(input.proofFiles), psCode: this.toNullableString(input.psCode), psName: name, relatedContractIds: JSON.stringify(input.relatedContractIds ?? []), relatedInvoiceIds: JSON.stringify(input.relatedInvoiceIds ?? []), relatedIpIds: JSON.stringify(input.relatedIpIds ?? []), relatedRdIds: JSON.stringify(input.relatedRdIds ?? []), relatedTransformationIds: JSON.stringify(input.relatedTransformationIds ?? []), remark: this.toNullableString(input.remark), techDescription: this.toNullableString(input.techDescription), techField: this.toNullableString(input.techField), techIndex: this.toNullableString(input.techIndex), techSource: this.toNullableString(input.techSource) }; }
-  private toTransformation(item: EnterprisePropertyRecordEntity) { return { applicationScene: item.applicationScene, customerName: item.customerName, id: item.id, proofFiles: item.proofFiles, relatedContractIds: this.parseRelationIds(item.relatedContractIds), relatedInvoiceIds: this.parseRelationIds(item.relatedInvoiceIds), relatedIpIds: this.parseRelationIds(item.relatedIpIds), relatedPsIds: this.parseRelationIds(item.relatedPsIds), relatedRdIds: this.parseRelationIds(item.relatedRdIds), remark: item.remark, transformationCode: item.transformationCode, transformationIncome: item.transformationIncome, transformationMethod: item.transformationMethod, transformationName: item.transformationName, transformationYear: item.transformationYear }; }
-  private toTransformationEntityData(input: EnterpriseWorkspaceTransformationDto) { const name = input.transformationName.trim(); if (!name) throw new BadRequestException('成果转化名称不能为空'); return { applicationScene: this.toNullableString(input.applicationScene), customerName: this.toNullableString(input.customerName), proofFiles: this.toNullableString(input.proofFiles), relatedContractIds: JSON.stringify(input.relatedContractIds ?? []), relatedInvoiceIds: JSON.stringify(input.relatedInvoiceIds ?? []), relatedIpIds: JSON.stringify(input.relatedIpIds ?? []), relatedPsIds: JSON.stringify(input.relatedPsIds ?? []), relatedRdIds: JSON.stringify(input.relatedRdIds ?? []), remark: this.toNullableString(input.remark), transformationCode: this.toNullableString(input.transformationCode), transformationIncome: this.toNullableString(input.transformationIncome), transformationMethod: this.toNullableString(input.transformationMethod), transformationName: name, transformationYear: this.toNullableString(input.transformationYear) }; }
+  private toTransformation(item: EnterprisePropertyRecordEntity) { return { applicationScene: item.applicationScene, customerName: item.customerName, id: item.id, proofFiles: item.proofFiles, relatedContractIds: this.parseRelationIds(item.relatedContractIds), relatedInvoiceIds: this.parseRelationIds(item.relatedInvoiceIds), relatedIpIds: this.parseRelationIds(item.relatedIpIds), relatedPsIds: this.parseRelationIds(item.relatedPsIds), relatedRdIds: this.parseRelationIds(item.relatedRdIds), remark: item.remark, transformationCode: item.transformationCode, transformationIncome: item.transformationIncome, transformationMethod: item.transformationMethod, transformationName: item.transformationName }; }
+  private toTransformationEntityData(input: EnterpriseWorkspaceTransformationDto) { const name = input.transformationName.trim(); if (!name) throw new BadRequestException('成果转化名称不能为空'); return { applicationScene: this.toNullableString(input.applicationScene), customerName: this.toNullableString(input.customerName), proofFiles: this.toNullableString(input.proofFiles), relatedContractIds: JSON.stringify(input.relatedContractIds ?? []), relatedInvoiceIds: JSON.stringify(input.relatedInvoiceIds ?? []), relatedIpIds: JSON.stringify(input.relatedIpIds ?? []), relatedPsIds: JSON.stringify(input.relatedPsIds ?? []), relatedRdIds: JSON.stringify(input.relatedRdIds ?? []), remark: this.toNullableString(input.remark), transformationCode: this.toNullableString(input.transformationCode), transformationIncome: this.toNullableString(input.transformationIncome), transformationMethod: this.toNullableString(input.transformationMethod), transformationName: name }; }
 
   private async assertPropertyRelationsBelongToEnterprise(
     enterpriseId: string,

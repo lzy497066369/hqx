@@ -1,0 +1,175 @@
+[     147ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[    1767ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://localhost:5998/auth/login?redirect=%252Flogin:0
+[   62951ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[   63518ms] [ERROR] Warning: [antd: Card] `bordered` is deprecated. Please use `variant` instead. @ http://localhost:5998/@vite/client:524
+[   63521ms] [ERROR] Warning: [antd: Card] `bordered` is deprecated. Please use `variant` instead. @ http://localhost:5998/@vite/client:524
+[   63602ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[   63619ms] Object
+[   87197ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/todos:0
+[  123577ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  123588ms] Object
+[  148677ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[  149907ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/todos:0
+[  149917ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  149938ms] Object
+[  209882ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  209889ms] Object
+[  269876ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  269881ms] Object
+[  329885ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  329890ms] Object
+[  389885ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  389890ms] Object
+[  449876ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  449882ms] Object
+[  509873ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  509879ms] Object
+[  569877ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  569882ms] Object
+[  583085ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[  584415ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/todos:0
+[  584431ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  584446ms] Object
+[  644384ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  644391ms] Object
+[  704386ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  704391ms] Object
+[  764394ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  764399ms] Object
+[  824397ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  824402ms] Object
+[  884382ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  884388ms] Object
+[  944392ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  944397ms] Object
+[  958369ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[  959624ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/todos:0
+[  959638ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[  959655ms] Object
+[ 1019592ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1019599ms] Object
+[ 1079596ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1079602ms] Object
+[ 1139599ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1139604ms] Object
+[ 1149104ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[ 1150526ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/todos:0
+[ 1150540ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1150559ms] Object
+[ 1210499ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1210515ms] Object
+[ 1270499ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1270505ms] Object
+[ 1330505ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1330514ms] Object
+[ 1390492ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1390497ms] Object
+[ 1450501ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1450505ms] Object
+[ 1510506ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1510510ms] Object
+[ 1540993ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[ 1541727ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/todos:0
+[ 1541734ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1541741ms] Object
+[ 1601712ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1601719ms] Object
+[ 1661715ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1661720ms] Object
+[ 1721722ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1721727ms] Object
+[ 1781727ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1781733ms] Object
+[ 1841723ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1841729ms] Object
+[ 1901713ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1901719ms] Object
+[ 1961710ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 1961715ms] Object
+[ 2021719ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2021725ms] Object
+[ 2081711ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2081716ms] Object
+[ 2141718ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2141722ms] Object
+[ 2201722ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2201728ms] Object
+[ 2261724ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2261732ms] Object
+[ 2321723ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2321727ms] Object
+[ 2381721ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2381725ms] Object
+[ 2441714ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2441719ms] Object
+[ 2501712ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2501717ms] Object
+[ 2561716ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2561721ms] Object
+[ 2621712ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2621716ms] Object
+[ 2681721ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2681726ms] Object
+[ 2741721ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2741725ms] Object
+[ 2801712ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2801718ms] Object
+[ 2861722ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2861726ms] Object
+[ 2921709ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2921714ms] Object
+[ 2981717ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 2981722ms] Object
+[ 3041711ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3041716ms] Object
+[ 3101719ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3101725ms] Object
+[ 3161711ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3161716ms] Object
+[ 3221721ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3221727ms] Object
+[ 3281721ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3281727ms] Object
+[ 3341713ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3341718ms] Object
+[ 3401723ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3401728ms] Object
+[ 3461718ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3461724ms] Object
+[ 3521714ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3521721ms] Object
+[ 3581718ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3581724ms] Object
+[ 3641713ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3641718ms] Object
+[ 3701724ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3701730ms] Object
+[ 3761715ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3761719ms] Object
+[ 3821718ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3821725ms] Object
+[ 3881721ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3881730ms] Object
+[ 3941716ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 3941722ms] Object
+[ 4001719ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4001724ms] Object
+[ 4061720ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4061726ms] Object
+[ 4121718ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4121723ms] Object
+[ 4181726ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4181733ms] Object
+[ 4241715ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4241722ms] Object
+[ 4301722ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4301727ms] Object
+[ 4361710ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4361720ms] Object
+[ 4421724ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4421729ms] Object
+[ 4481711ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4481716ms] Object
+[ 4541721ms] [ERROR] Failed to load resource: the server responded with a status of 502 (Bad Gateway) @ http://localhost:5998/api/dashboard/client/workbench:0
+[ 4541736ms] 
+[ 4543664ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5998/@vite/client:992

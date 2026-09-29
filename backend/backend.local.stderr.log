@@ -1,0 +1,56 @@
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/enterprise/profile/list?page=1&pageSize=100000',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '缺少刷新令牌', path: '/auth/refresh', status: 400 }
+[HTTP_EXCEPTION] {
+  message: '缺少访问令牌',
+  path: '/enterprise/profile/list?page=1&pageSize=100000',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/client/companies', status: 401 }
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/client/companies/current',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/user/info', status: 401 }
+[HTTP_EXCEPTION] { message: '缺少刷新令牌', path: '/auth/refresh', status: 400 }
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/client/companies', status: 401 }
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/client/companies/current',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/client/me', status: 401 }
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/client/companies', status: 401 }
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/client/companies/current',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/client/me', status: 401 }
+[HTTP_EXCEPTION] { message: '访问令牌无效或已过期', path: '/client/companies', status: 401 }
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/client/companies/current',
+  status: 401
+}
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/dashboard/admin/workbench',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '缺少刷新令牌', path: '/auth/refresh', status: 400 }
+[HTTP_EXCEPTION] {
+  message: '缺少访问令牌',
+  path: '/policy/declaration-presets?type=enterprise',
+  status: 401
+}
+[HTTP_EXCEPTION] {
+  message: '访问令牌无效或已过期',
+  path: '/dashboard/admin/workbench',
+  status: 401
+}
+[HTTP_EXCEPTION] { message: '缺少刷新令牌', path: '/auth/refresh', status: 400 }

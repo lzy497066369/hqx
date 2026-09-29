@@ -52,6 +52,7 @@ export class SystemRoleService {
   async list(
     query: Record<string, string | string[] | undefined>,
     portalType: PortalType,
+    appCode: string,
   ): Promise<{ items: RoleItem[]; total: number }> {
     const rows = await this.roleRepo.find({
       relations: {
@@ -62,7 +63,7 @@ export class SystemRoleService {
       order: {
         id: 'ASC',
       },
-      where: { portalType },
+      where: { appCode, portalType },
     });
 
     let items = await Promise.all(rows.map((row) => this.toItem(row)));
@@ -103,7 +104,11 @@ export class SystemRoleService {
     };
   }
 
-  async create(input: RoleInput, currentPortal: PortalType): Promise<RoleItem> {
+  async create(
+    input: RoleInput,
+    currentPortal: PortalType,
+    appCode: string,
+  ): Promise<RoleItem> {
     const portalType = this.resolveInputPortal(input, currentPortal);
     const name = input.name?.trim();
     if (!name) {
@@ -111,28 +116,35 @@ export class SystemRoleService {
     }
 
     const code = this.normalizeCode(name);
-    await this.ensureRoleCodeAvailable(code, portalType);
+    await this.ensureRoleCodeAvailable(code, portalType, appCode);
 
     const entity = this.roleRepo.create({
       code,
+      appCode,
       name,
       portalType,
       remark: toNullableString(input.remark),
       status: toNumber(input.status, 1),
     });
     const saved = await this.roleRepo.save(entity);
-    await this.syncPermissions(saved.id, normalizeArray(input.permissions), portalType);
-    return this.toItem(await this.reloadRole(saved.id));
+    await this.syncPermissions(
+      saved.id,
+      normalizeArray(input.permissions),
+      portalType,
+      appCode,
+    );
+    return this.toItem(await this.reloadRole(saved.id, appCode));
   }
 
   async update(
     id: string,
     input: RoleInput,
     currentPortal: PortalType,
+    appCode: string,
   ): Promise<RoleItem> {
     const portalType = this.resolveInputPortal(input, currentPortal);
     const entity = await this.roleRepo.findOne({
-      where: { id: toStringId(id), portalType },
+      where: { appCode, id: toStringId(id), portalType },
     });
     if (!entity) {
       throw new NotFoundException('角色不存在');
@@ -158,14 +170,15 @@ export class SystemRoleService {
         saved.id,
         normalizeArray(input.permissions),
         saved.portalType,
+        appCode,
       );
     }
-    return this.toItem(await this.reloadRole(saved.id));
+    return this.toItem(await this.reloadRole(saved.id, appCode));
   }
 
-  async remove(id: string, portalType: PortalType): Promise<void> {
+  async remove(id: string, portalType: PortalType, appCode: string): Promise<void> {
     const entity = await this.roleRepo.findOne({
-      where: { id: toStringId(id), portalType },
+      where: { appCode, id: toStringId(id), portalType },
     });
     if (!entity) {
       throw new NotFoundException('角色不存在');
@@ -176,14 +189,14 @@ export class SystemRoleService {
     await this.roleRepo.delete({ id: entity.id });
   }
 
-  private async reloadRole(id: string): Promise<RoleEntity> {
+  private async reloadRole(id: string, appCode: string): Promise<RoleEntity> {
     const row = await this.roleRepo.findOne({
       relations: {
         rolePermissions: {
           permission: true,
         },
       },
-      where: { id: toStringId(id) },
+      where: { appCode, id: toStringId(id) },
     });
     if (!row) {
       throw new NotFoundException('角色不存在');
@@ -195,12 +208,14 @@ export class SystemRoleService {
     roleId: string,
     menuIds: string[],
     portalType: PortalType,
+    appCode: string,
   ): Promise<void> {
     const uniqueMenuIds = [...new Set(menuIds.map((item) => toStringId(item)))];
     const selectedMenus = menuIds.length
       ? await this.menuRepo.find({
           where: {
             id: In(uniqueMenuIds),
+            appCode,
             portalType,
           },
         })
@@ -219,6 +234,7 @@ export class SystemRoleService {
     const existingPermissions = await this.permissionRepo.find({
       where: {
         code: In(codes),
+        appCode,
         portalType,
       },
     });
@@ -242,6 +258,7 @@ export class SystemRoleService {
       const permission = await this.permissionRepo.save(
         this.permissionRepo.create({
           code: menu.authCode,
+          appCode,
           name: menu.title,
           portalType,
           type: menu.menuType,
@@ -279,6 +296,7 @@ export class SystemRoleService {
       ? await this.menuRepo.find({
           where: {
             authCode: In(permissionCodes),
+            appCode: row.appCode,
             portalType: row.portalType,
           },
         })
@@ -309,9 +327,10 @@ export class SystemRoleService {
   private async ensureRoleCodeAvailable(
     code: string,
     portalType: PortalType,
+    appCode: string,
   ): Promise<void> {
     const existing = await this.roleRepo.findOne({
-      where: { code, portalType },
+      where: { appCode, code, portalType },
     });
     if (existing) {
       throw new BadRequestException('角色编码已存在');

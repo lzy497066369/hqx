@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsIn,
+  Matches,
   IsOptional,
   IsString,
   MaxLength,
@@ -27,4 +28,12 @@ export class LoginDto {
   @IsOptional()
   @IsIn(AUTH_PORTALS, { message: '登录入口不合法' })
   portal?: AuthPortal;
+
+  @ApiProperty({ example: 'kjqb', required: false })
+  @IsOptional()
+  @IsString({ message: '系统编码格式不正确' })
+  @Matches(/^[a-z][a-z0-9_-]{1,63}$/, {
+    message: '系统编码仅支持小写字母、数字、中划线和下划线',
+  })
+  appCode?: string;
 }

@@ -5,6 +5,9 @@ import {
   IsEmail,
   IsIn,
   IsInt,
+  IsNumber,
+  Matches,
+  Max,
   IsOptional,
   IsString,
   MaxLength,
@@ -109,44 +112,44 @@ export class EnterpriseWorkspaceContactDto {
 
 export class EnterpriseWorkspaceFinancialRecordDto {
   @IsString()
-  @MaxLength(16)
+  @Matches(/^\d{4}$/)
   year!: string;
 
-  @IsOptional() @IsString() @MaxLength(64) totalRevenue?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) netProfit?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) netAssets?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdExpense?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) highTechIncome?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) mainBusinessIncome?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) lrTotal?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) zxc?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) fz?: null | string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) totalRevenue?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) netProfit?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) netAssets?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdExpense?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) highTechIncome?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) mainBusinessIncome?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) lrTotal?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) zxc?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) fz?: null | number;
   @IsOptional() @IsString() @MaxLength(64) fzl?: null | string;
-  @IsOptional() @IsInt() q?: null | number;
-  @IsOptional() @IsString() @MaxLength(64) xxsr?: null | string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) xxsr?: null | number;
   @IsOptional() @IsString() @MaxLength(500) remark?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdPersonnelCost?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdDirectInput?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdDepreciation?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdIntangibleAmortization?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdDesignFee?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdEquipmentDebuggingFee?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdEntrustedDevelopment?: null | string;
-  @IsOptional() @IsString() @MaxLength(64) rdOtherExpense?: null | string;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdPersonnelCost?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdDirectInput?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdDepreciation?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdIntangibleAmortization?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdDesignFee?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdEquipmentDebuggingFee?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdEntrustedDevelopment?: null | number;
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) rdOtherExpense?: null | number;
 }
 
 export class EnterpriseWorkspaceTaxAuditDto {
-  @IsOptional() @IsInt() fileClass?: null | number;
+  @IsOptional() @IsInt() @Min(1) @Max(3) fileClass?: null | number;
   @IsOptional() @IsString() @MaxLength(500) filePath?: null | string;
   @IsOptional() @IsString() @MaxLength(500) remark?: null | string;
   @IsOptional() @IsString() @MaxLength(128) taxCategory?: null | string;
-  @IsString() @MaxLength(16) year!: string;
+  @IsString() @Matches(/^\d{4}$/) year!: string;
 }
 
 export class EnterpriseWorkspaceEmployeeDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(366)
   annualWorkDays?: null | number;
 
   @IsOptional()
@@ -288,7 +291,6 @@ export class EnterpriseWorkspaceTransformationDto {
   @IsOptional() @IsString() @MaxLength(255) transformationMethod?: null | string;
   @IsString() @MaxLength(255) transformationName!: string;
   @IsOptional() @IsString() @MaxLength(64) transformationCode?: null | string;
-  @IsOptional() @IsString() @MaxLength(16) transformationYear?: null | string;
 }
 
 export class EnterpriseWorkspaceContractDto {

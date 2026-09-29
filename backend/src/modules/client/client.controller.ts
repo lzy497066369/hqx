@@ -31,6 +31,7 @@ import {
   ensureUploadAreaDirectory,
   getUploadAllowedExtensions,
   isUploadExtensionAllowed,
+  normalizeUploadFileOriginalName,
   resolveUploadArea,
 } from '../../common/utils/upload.util';
 import {
@@ -73,7 +74,7 @@ function createMaterialUploadInterceptorOptions() {
       file: unknown,
       callback: (error: Error | null, acceptFile: boolean) => void,
     ) => {
-      const uploadFile = file as StoredUploadFile;
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
       if (
         !isUploadExtensionAllowed(
           MATERIAL_UPLOAD_AREA,
@@ -120,7 +121,7 @@ function createIpRecognitionUploadInterceptorOptions() {
       file: unknown,
       callback: (error: Error | null, acceptFile: boolean) => void,
     ) => {
-      const uploadFile = file as StoredUploadFile;
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
       const extension = extname(uploadFile.originalname ?? '').toLowerCase();
       const mimeType = uploadFile.mimetype?.toLowerCase();
       const isPdf =
@@ -169,7 +170,7 @@ function createEmployeeImportUploadInterceptorOptions() {
       file: unknown,
       callback: (error: Error | null, acceptFile: boolean) => void,
     ) => {
-      const uploadFile = file as StoredUploadFile;
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
       const extension = extname(uploadFile.originalname ?? '').toLowerCase();
       if (!allowedExtensions.has(extension)) {
         callback(
@@ -213,7 +214,7 @@ function createFinanceAiUploadInterceptorOptions() {
       file: unknown,
       callback: (error: Error | null, acceptFile: boolean) => void,
     ) => {
-      const uploadFile = file as StoredUploadFile;
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
       const extension = extname(uploadFile.originalname ?? '').toLowerCase();
       if (!allowedExtensions.has(extension)) {
         callback(
@@ -257,7 +258,7 @@ function createEnterpriseMediaUploadInterceptorOptions() {
       file: unknown,
       callback: (error: Error | null, acceptFile: boolean) => void,
     ) => {
-      const uploadFile = file as StoredUploadFile;
+      const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
       const extension = extname(uploadFile.originalname ?? '').toLowerCase();
       if (!allowedExtensions.has(extension)) {
         callback(
@@ -785,6 +786,11 @@ export class ClientController {
     return this.clientService.getClientPropertyEvidenceSummary(user.id);
   }
 
+  @Post('enterprise/property/technology-fields/classify')
+  classifyPropertyTechnologyFields(@CurrentUserInfo() user: CurrentUser) {
+    return this.clientService.classifyClientPropertyTechnologyFields(user.id);
+  }
+
   @Get('enterprise/property/ai-readiness')
   getPropertyAiReadiness(@CurrentUserInfo() user: CurrentUser) {
     return this.clientService.getClientPropertyAiReadiness(user.id);
@@ -1043,6 +1049,14 @@ export class ClientController {
     return this.clientService.createClientResearchAutoMatchTask(user.id, body);
   }
 
+  @Post('enterprise/property/research/generation/auto-match/preview')
+  previewResearchAutoMatch(
+    @CurrentUserInfo() user: CurrentUser,
+    @Body() body: CreateClientResearchAutoMatchDto,
+  ) {
+    return this.clientService.previewClientResearchAutoMatch(user.id, body);
+  }
+
   @Get('enterprise/property/research/generation/tasks/:id')
   getResearchGenerationTask(
     @CurrentUserInfo() user: CurrentUser,
@@ -1103,6 +1117,17 @@ export class ClientController {
     @Body() body: ApproveClientAiDraftsDto,
   ) {
     return this.clientService.rejectClientResearchGenerationDrafts(
+      user.id,
+      body,
+    );
+  }
+
+  @Post('enterprise/property/research/generation/drafts/batch-delete')
+  deleteResearchGenerationDrafts(
+    @CurrentUserInfo() user: CurrentUser,
+    @Body() body: ApproveClientAiDraftsDto,
+  ) {
+    return this.clientService.deleteClientResearchGenerationDrafts(
       user.id,
       body,
     );

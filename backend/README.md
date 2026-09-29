@@ -49,6 +49,50 @@ NestJS backend for `new_kjqb`.
 - 开发环境默认仅允许 `http://localhost:5998`、`http://localhost:5999` 及其 `127.0.0.1` 等价地址。
 - 生产环境必须通过 `CORS_ORIGINS` 配置前端源（逗号分隔）；未配置时不允许跨域请求。
 
+## CRM 同步接口
+
+完整的 CRM 对接说明见 [docs/crm-sync-api.md](docs/crm-sync-api.md)，包含字段约束、幂等重发、业务状态、错误处理及完整示例。
+
+CRM v2 安全对接说明见 [docs/crm-integration-v2-api.md](docs/crm-integration-v2-api.md)。新接入必须使用 v2 的 HMAC-SHA256 签名；v1 的静态 `X-Crm-Token` 仅用于短期兼容。
+
+CRM 调用必须携带 `X-Crm-Token`，其值与后端环境变量 `CRM_SYNC_TOKEN` 一致。合同和执行单均以 `sourceRequestId` 幂等；同一请求重复推送只返回已存记录，不会重复创建企业或申报。
+
+`POST /integration/crm/contracts`
+
+```json
+{
+  "sourceRequestId": "crm-contract-20260722-001",
+  "companyName": "示例科技有限公司",
+  "sequenceNo": "1",
+  "contractNo": "H12381",
+  "customerContractNo": "PO-001",
+  "vendorName": "厂商名称",
+  "contractName": "2026 年高企服务合同",
+  "accountManagerName": "客户经理"
+}
+```
+
+该接口会复用现有天眼查搜索和企业导入逻辑自动创建或更新企业资料，但固定禁用企业账号创建。合同数据只保存至 CRM 合同同步记录，**不会写入企业合同台账**。
+
+`POST /integration/crm/execution-orders`
+
+```json
+{
+  "sourceRequestId": "crm-order-20260722-001",
+  "orderNo": "E47864",
+  "companyName": "示例科技有限公司",
+  "contractNo": "H12381",
+  "contractReviewStatus": "已审核",
+  "executionOrderName": "2026 年国家高新技术企业申报资料整理，15 件知识产权",
+  "isCarriedForward": "否",
+  "executionDepartment": "PG-Other|其他",
+  "accountManagerName": "客户经理",
+  "productManagerName": "产品经理"
+}
+```
+
+名称命中高企时自动创建“国家高新技术企业”申报；命中科小/科技型中小企业时自动创建“省级科技型中小企业”申报；名称中的“知识产权 N 件/项/个”会单独记录数量。未识别到高企或科小的执行单保留记录并标记为“无需创建”，不额外创建企业或申报。失败记录可在后台“CRM同步”中重新执行。
+
 ## Authentication Safety
 
 - 登录失败会按账号和来源地址执行内存节流：15 分钟内累计 5 次失败后锁定 15 分钟。

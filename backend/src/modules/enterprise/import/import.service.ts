@@ -2,11 +2,11 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
-import { CurrentUser } from '../../../common/interfaces/current-user.interface';
 import { EnterpriseBasicInfoEntity } from '../../../infrastructure/database/entities/enterprise-basic-info.entity';
 import { EnterpriseEntity } from '../../../infrastructure/database/entities/enterprise.entity';
 import { EnterpriseOwnerEntity } from '../../../infrastructure/database/entities/enterprise-owner.entity';
 import { EnterprisePersonEntity } from '../../../infrastructure/database/entities/enterprise-person.entity';
+import { EnterpriseTeacherEntity } from '../../../infrastructure/database/entities/enterprise-teacher.entity';
 import { EnterpriseUserEntity } from '../../../infrastructure/database/entities/enterprise-user.entity';
 import { RoleEntity } from '../../../infrastructure/database/entities/role.entity';
 import { UserEntity } from '../../../infrastructure/database/entities/user.entity';
@@ -87,6 +87,12 @@ type MappedPersonDetail = {
   position: string;
 };
 
+export interface EnterpriseImportActor {
+  id?: number;
+  roles?: string[];
+  username: string;
+}
+
 @Injectable()
 export class EnterpriseImportService {
   constructor(
@@ -102,7 +108,7 @@ export class EnterpriseImportService {
     private readonly tianyanchaLogService: TianyanchaLogService,
   ) {}
 
-  async search(keyword: string, user: CurrentUser): Promise<{ items: EnterpriseImportSearchItem[] }> {
+  async search(keyword: string, user: EnterpriseImportActor): Promise<{ items: EnterpriseImportSearchItem[] }> {
     const normalizedKeyword = keyword?.trim();
     if (!normalizedKeyword) {
       throw new BadRequestException('公司名称不能为空');
@@ -126,7 +132,7 @@ export class EnterpriseImportService {
     };
   }
 
-  async preview(externalId: string, user: CurrentUser): Promise<unknown> {
+  async preview(externalId: string, user: EnterpriseImportActor): Promise<unknown> {
     const normalizedExternalId = externalId?.trim();
     if (!normalizedExternalId) {
       throw new BadRequestException('企业ID不能为空');
@@ -193,7 +199,7 @@ export class EnterpriseImportService {
     };
   }
 
-  async confirm(input: EnterpriseImportConfirmInput, user: CurrentUser): Promise<unknown> {
+  async confirm(input: EnterpriseImportConfirmInput, user: EnterpriseImportActor): Promise<unknown> {
     const externalId = input.externalId?.trim();
     if (!externalId) {
       throw new BadRequestException('企业ID不能为空');
@@ -211,6 +217,7 @@ export class EnterpriseImportService {
       const txEnterpriseRepo = manager.getRepository(EnterpriseEntity);
       const txOwnerRepo = manager.getRepository(EnterpriseOwnerEntity);
       const txPersonRepo = manager.getRepository(EnterprisePersonEntity);
+      const txTeacherRepo = manager.getRepository(EnterpriseTeacherEntity);
       const txRoleRepo = manager.getRepository(RoleEntity);
       const txEnterpriseUserRepo = manager.getRepository(EnterpriseUserEntity);
       const txUserRepo = manager.getRepository(UserEntity);
@@ -451,6 +458,22 @@ export class EnterpriseImportService {
           person.accountUserId = createdUser.id;
           await txPersonRepo.save(person);
           createdUserCount += 1;
+        }
+      }
+
+      if (user.roles?.includes('project_teacher') && user.id) {
+        const teacherBinding = await txTeacherRepo.findOne({
+          where: { enterpriseId: enterprise.id },
+        });
+        if (!teacherBinding) {
+          await txTeacherRepo.save(
+            txTeacherRepo.create({
+              enterpriseId: enterprise.id,
+              remark: '项目老师导入企业时自动绑定',
+              status: 1,
+              teacherUserId: String(user.id),
+            }),
+          );
         }
       }
 

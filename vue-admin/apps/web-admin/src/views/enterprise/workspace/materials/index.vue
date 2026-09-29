@@ -18,7 +18,6 @@ import EnterpriseWorkspaceFinance from '../finance/index.vue';
 import EnterpriseWorkspaceProfile from '../profile/index.vue';
 import EnterpriseCertificateGallery from './components/EnterpriseCertificateGallery.vue';
 import EnterpriseMaterialCompanyOverview from './components/EnterpriseMaterialCompanyOverview.vue';
-import EnterpriseMaterialSidebar from './components/EnterpriseMaterialSidebar.vue';
 import EnterpriseMaterialTemplateCenter from './components/EnterpriseMaterialTemplateCenter.vue';
 import EnterprisePhotoGallery from './components/EnterprisePhotoGallery.vue';
 import EnterprisePropertyLedger from './components/EnterprisePropertyLedger.vue';
@@ -26,7 +25,6 @@ import { resolveMaterialLedgerTab } from './material-ledger-query';
 import { resolveMaterialLedgerEnterpriseId } from './material-ledger-enterprise';
 import {
   getMaterialSectionConfig,
-  materialSections,
   type MaterialSectionTarget,
   isMaterialSectionKey,
   type MaterialSectionKey,
@@ -200,14 +198,16 @@ watch(enterpriseId, (nextEnterpriseId) => {
             </div>
           </header>
 
+          <Alert
+            class="enterprise-material-ledger__ownership-alert"
+            :message="`当前企业：${selectedEnterprise.name}。文件识别到企业名称或统一社会信用代码时，将核验是否属于当前企业。`"
+            show-icon
+            type="info"
+          />
+
           <div class="enterprise-material-ledger__workspace">
-            <EnterpriseMaterialSidebar
-              :active-key="activeModule"
-              :items="materialSections"
-              @select="selectModule"
-            />
             <main class="enterprise-material-ledger__module">
-              <EnterpriseMaterialCompanyOverview
+            <EnterpriseMaterialCompanyOverview
               v-if="activeDefinition.view === 'company'"
               :key="`company-${enterpriseId}`"
               :enterprise="selectedEnterprise"
@@ -326,9 +326,11 @@ watch(enterpriseId, (nextEnterpriseId) => {
 .enterprise-material-ledger__company-select { width: 280px; }
 
 .enterprise-material-ledger__workspace {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
   min-width: 0;
+}
+
+.enterprise-material-ledger__ownership-alert {
+  margin: 16px 20px 0;
 }
 
 .enterprise-material-ledger__module { min-width: 0; }

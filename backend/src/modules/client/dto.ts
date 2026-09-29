@@ -3,10 +3,14 @@ import {
   IsBoolean,
   IsArray,
   IsEmail,
+  IsIn,
+  IsInt,
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 export class UpdateClientMeDto {
@@ -348,6 +352,10 @@ export class CreateClientIpRecognitionTaskDto {
 }
 
 export class CreateClientTransformationGenerationDto {
+  @IsOptional()
+  @IsIn(['auto', 'mixed', 'product', 'service'])
+  businessMode?: 'auto' | 'mixed' | 'product' | 'service';
+
   @IsBoolean()
   @IsOptional()
   includeExisting?: boolean;
@@ -355,6 +363,12 @@ export class CreateClientTransformationGenerationDto {
   @IsArray()
   @IsOptional()
   ipIds?: Array<number | string>;
+
+  @IsInt()
+  @IsOptional()
+  @Min(1)
+  @Max(30)
+  targetCount?: number;
 }
 
 export class CreateClientResearchGenerationDto {
@@ -395,9 +409,19 @@ export class CreateClientResearchAutoMatchDto {
   @IsArray()
   @IsOptional()
   ipIds?: Array<number | string>;
+
+  @IsInt()
+  @IsOptional()
+  @Min(6)
+  @Max(10)
+  targetCount?: number;
 }
 
 export class CreateClientProductServiceGenerationDto {
+  @IsOptional()
+  @IsIn(['auto', 'mixed', 'product', 'service'])
+  businessMode?: 'auto' | 'mixed' | 'product' | 'service';
+
   @IsBoolean()
   @IsOptional()
   includeExisting?: boolean;
@@ -405,6 +429,12 @@ export class CreateClientProductServiceGenerationDto {
   @IsArray()
   @IsOptional()
   rdIds?: Array<number | string>;
+
+  @IsInt()
+  @IsOptional()
+  @Min(1)
+  @Max(10)
+  targetCount?: number;
 }
 
 export class ClientProjectMaterialCheckDto {

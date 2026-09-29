@@ -4,8 +4,10 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { join } from 'node:path';
 
 import { AppConfigModule } from './config/app-config.module';
+import { RedisModule } from './infrastructure/cache/redis.module';
 import { AiModule } from './modules/ai/ai.module';
 import { ClientModule } from './modules/client/client.module';
+import { CrmSyncModule } from './modules/crm-sync/crm-sync.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { EnterpriseModule } from './modules/enterprise/enterprise.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -33,6 +35,7 @@ const ENABLED_FLAGS = new Set(['1', 'on', 'true', 'yes']);
       isGlobal: true,
     }),
     AppConfigModule,
+    RedisModule,
     TypeOrmModule.forRootAsync({
       imports: [AppConfigModule],
       useFactory: () => {
@@ -62,6 +65,7 @@ const ENABLED_FLAGS = new Set(['1', 'on', 'true', 'yes']);
     AuthModule,
     AiModule,
     ClientModule,
+    CrmSyncModule,
     DashboardModule,
     EnterpriseModule,
     UploadModule,

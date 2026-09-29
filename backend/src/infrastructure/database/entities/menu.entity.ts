@@ -4,10 +4,15 @@ import type { PortalType } from '../../../common/types/portal-type';
 import { BaseEntityModel } from './base.entity';
 
 @Entity('sys_menu')
+@Index('idx_sys_menu_app_portal', ['appCode', 'portalType'])
+@Index('idx_sys_menu_app_portal_parent', ['appCode', 'portalType', 'parentId'])
 export class MenuEntity extends BaseEntityModel {
   @Column({ name: 'portal_type', type: 'varchar', length: 16, default: 'admin' })
   @Index()
   portalType!: PortalType;
+
+  @Column({ name: 'app_code', type: 'varchar', length: 64, default: 'kjqb' })
+  appCode!: string;
 
   @Column({ name: 'parent_id', type: 'bigint', nullable: true })
   @Index()

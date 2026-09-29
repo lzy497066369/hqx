@@ -38,6 +38,7 @@ async function bootstrap() {
       credentials: true,
       origin: resolveCorsOrigins(),
     },
+    rawBody: true,
   });
 
   app.useGlobalPipes(

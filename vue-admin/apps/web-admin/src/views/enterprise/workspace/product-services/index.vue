@@ -5,6 +5,7 @@ import type {
 } from '#/api';
 import { reactive, shallowRef, watch } from 'vue';
 import { Page } from '@vben/common-ui';
+import { IconifyIcon } from '@vben/icons';
 import {
   Button,
   Card,
@@ -108,15 +109,19 @@ async function load() {
       ]);
     rows.value = services;
     intellectualPropertyOptions.value = properties.items.map((item) => ({
-      label: item.softWorkName || item.ipCode || item.id,
+      label: [item.ipCode, item.softWorkName].filter(Boolean).join(' ') || item.id,
       value: item.id,
     }));
     researchProjectOptions.value = projects.map((item) => ({
-      label: item.kyProjectName || item.id,
+      label: [item.kyProjectNum, item.kyProjectName]
+        .filter(Boolean)
+        .join(' ') || item.id,
       value: item.id,
     }));
     transformationOptions.value = transformations.map((item) => ({
-      label: item.transformationName || item.id,
+      label: [item.transformationCode, item.transformationName]
+        .filter(Boolean)
+        .join(' ') || item.id,
       value: item.id,
     }));
     contractOptions.value = archives.contracts.map((item) => ({
@@ -183,7 +188,9 @@ watch(
         <Card title="PS 产品服务"
           ><template #extra
             ><div class="product-services__actions">
-              <Button @click="generationOpen = true">生成草稿</Button
+              <Button @click="generationOpen = true"
+                ><IconifyIcon class="size-4" icon="lucide:sparkles" />AI
+                生成产品服务草稿</Button
               ><EnterpriseMaterialTemplateActions
                 :enterprise-id="enterpriseId()"
                 template-id="ps-info"
@@ -198,6 +205,7 @@ watch(
             :data-source="rows"
             :pagination="false"
             :row-key="(item: EnterpriseWorkspaceProductService) => item.id"
+            :scroll="{ x: 820 }"
             ><template #bodyCell="{ column, record }"
               ><template v-if="column.key === 'actions'"
                 ><Button size="small" type="link" @click="openEditor(record)"

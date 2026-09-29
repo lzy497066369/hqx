@@ -169,6 +169,56 @@
       "id": "20260721_01_declaration_region_matching",
       "file": "declaration-region-matching-p1.sql",
       "purpose": "申报地区持久化与地区方案命中修正"
+    },
+    {
+      "id": "20260722_01_crm_sync",
+      "file": "crm-sync-p0.sql",
+      "purpose": "CRM合同、执行单同步记录与自动申报"
+    },
+    {
+      "id": "20260723_01_crm_integration_v2",
+      "file": "crm-integration-v2-p1.sql",
+      "purpose": "CRM v2 签名验真、防重放、密钥轮换与异步入站任务"
+    },
+    {
+      "id": "20260729_01_project_teacher_enterprise_profile_create_permission",
+      "file": "project-teacher-enterprise-profile-create-permission-patch.sql",
+      "purpose": "项目老师新增企业资料权限"
+    },
+    {
+      "id": "20260729_02_project_teacher_enterprise_profile_edit_permission",
+      "file": "project-teacher-enterprise-profile-edit-permission-patch.sql",
+      "purpose": "项目老师编辑企业资料与创建申报草稿权限"
+    },
+    {
+      "id": "20260729_03_enterprise_material_menu_order",
+      "file": "enterprise-material-menu-order-p5.sql",
+      "purpose": "企业材料台账目录顺序"
+    },
+    {
+      "id": "20260729_04_enterprise_finance_amount_decimal",
+      "file": "enterprise-finance-amount-decimal-p1.sql",
+      "purpose": "财税金额列改为万元 DECIMAL(20,2) 数值"
+    },
+    {
+      "id": "20260804_01_crm_sync_event_version",
+      "file": "crm-sync-event-version-p1.sql",
+      "purpose": "CRM 同步入口表增加业务键、版本和事件类型"
+    },
+    {
+      "id": "20260804_02_client_property_ip_tech_category",
+      "file": "client-property-ip-tech-category-p1.sql",
+      "purpose": "企业知识产权增加技术领域分类字段"
+    },
+    {
+      "id": "20260805_01_auth_app_scope",
+      "file": "auth-app-scope-p0.sql",
+      "purpose": "统一认证应用、用户应用授权与应用级角色权限菜单范围"
+    },
+    {
+      "id": "20260929_01_enterprise_management_menu",
+      "file": "enterprise-management-menu-p1.sql",
+      "purpose": "企业管理菜单收拢企业列表、材料台账与申报管理"
     }
   ],
   "manualSeeds": [

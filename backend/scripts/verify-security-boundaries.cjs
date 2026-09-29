@@ -27,7 +27,7 @@ function requireBuild(relativePath) {
 
 async function assertRejected(callback, message, expectedStatus = 403) {
   try {
-    callback();
+    await callback();
   } catch (error) {
     assert(
       error && error.status === expectedStatus,
@@ -93,7 +93,7 @@ async function verifyPermissionGuard() {
     'user without permission',
   );
   assert(
-    guard.canActivate(
+    await guard.canActivate(
       createContext(handler, {
         ...standardUser,
         permissions: ['System:User:List'],
@@ -102,7 +102,7 @@ async function verifyPermissionGuard() {
     'user with required permission must be allowed',
   );
   assert(
-    guard.canActivate(
+    await guard.canActivate(
       createContext(handler, { ...standardUser, roles: ['admin'] }),
     ),
     'administrator must retain permission bypass',
@@ -186,9 +186,36 @@ async function verifyQueryTokenScope() {
     ),
     'query token must remain available to protected browser file previews',
   );
+
+  const crossAppGuard = new AccessTokenGuard({
+    findByAccessToken: (token) =>
+      token === 'soft-token'
+        ? {
+            user: {
+              appCode: 'soft-copyright',
+              id: 2,
+              realName: 'Soft copyright user',
+              roles: ['admin'],
+              username: 'soft-admin',
+            },
+          }
+        : null,
+  });
+  await assertRejected(
+    () =>
+      crossAppGuard.canActivate(
+        createContext(handler, undefined, {
+          headers: { authorization: 'Bearer soft-token' },
+          method: 'GET',
+          originalUrl: '/system/menu/list',
+        }),
+      ),
+    'a different application session on a business route',
+    401,
+  );
 }
 
-function verifySessionExpiry() {
+async function verifySessionExpiry() {
   const {
     MemorySessionStore,
   } = requireBuild('infrastructure/cache/memory-session.store.js');
@@ -200,27 +227,27 @@ function verifySessionExpiry() {
     username: 'session-user',
   };
 
-  const activeSession = store.createSession(user);
+  const activeSession = await store.createSession(user);
   assert(
     Date.parse(activeSession.expiresAt) < Date.parse(activeSession.refreshExpiresAt),
     'access token must expire before refresh token',
   );
   assert(
-    store.findByAccessToken(activeSession.accessToken),
+    await store.findByAccessToken(activeSession.accessToken),
     'new access token must be active',
   );
 
-  const expiredAccess = store.createSession(user);
+  const expiredAccess = await store.createSession(user);
   expiredAccess.expiresAt = new Date(Date.now() - 1000).toISOString();
   assert(
-    store.findByAccessToken(expiredAccess.accessToken) === null,
+    (await store.findByAccessToken(expiredAccess.accessToken)) === null,
     'expired access token must be rejected and removed',
   );
 
-  const expiredRefresh = store.createSession(user);
+  const expiredRefresh = await store.createSession(user);
   expiredRefresh.refreshExpiresAt = new Date(Date.now() - 1000).toISOString();
   assert(
-    store.findByRefreshToken(expiredRefresh.refreshToken) === null,
+    (await store.findByRefreshToken(expiredRefresh.refreshToken)) === null,
     'expired refresh token must be rejected and removed',
   );
 }
@@ -376,7 +403,7 @@ async function main() {
   await verifyPermissionGuard();
   await verifyPortalGuard();
   await verifyQueryTokenScope();
-  verifySessionExpiry();
+  await verifySessionExpiry();
   await verifyLoginThrottle();
   verifyStaticBoundaries();
   console.log('Security boundary verification passed.');

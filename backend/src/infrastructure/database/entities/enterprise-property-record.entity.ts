@@ -61,6 +61,9 @@ export class EnterprisePropertyRecordEntity extends BaseEntityModel {
   @Column({ name: 'support_effect', type: 'varchar', length: 255, nullable: true })
   supportEffect!: null | string;
 
+  @Column({ name: 'ip_tech_category', type: 'varchar', length: 64, nullable: true })
+  ipTechCategory!: null | string;
+
   @Column({ name: 'ky_project_name', type: 'varchar', length: 255, nullable: true })
   kyProjectName!: null | string;
 

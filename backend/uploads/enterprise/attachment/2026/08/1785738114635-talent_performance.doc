@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>制度文件</title>
+  <style>
+    @page {
+      margin: 2.54cm 2.8cm;
+    }
+    body {
+      font-family: "SimSun", "宋体", serif;
+      font-size: 12pt;
+      line-height: 1.8;
+      color: #111;
+    }
+    h1 {
+      margin: 0 0 22pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 22pt;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: center;
+    }
+    h2 {
+      margin: 18pt 0 8pt;
+      font-family: "SimHei", "黑体", sans-serif;
+      font-size: 15pt;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    p {
+      margin: 0 0 7pt;
+      text-indent: 2em;
+    }
+    .meta,
+    .appendix {
+      text-indent: 0;
+    }
+    .article {
+      text-indent: 0;
+    }
+  </style>
+</head>
+<body>
+<h1>优秀人才引进及科技人员绩效评价奖励制度</h1>
+<h2>文件信息</h2>
+<p class="meta">适用企业：昆山幺陆捌精密机械有限公司</p>
+<p class="meta">适用范围：通用设备制造业</p>
+<p class="meta">对应评分项：人才培养与绩效激励</p>
+<p class="meta">文件版本：V1.0-草稿</p>
+<p class="meta">编制日期：2026-08-03</p>
+<p class="meta">文件状态：待企业审核发布</p>
+<p class="meta">Word导出提示：本文件已按“标题、文件信息、章节、条款、附表清单、附则”组织，可直接映射为 Word 标题层级。</p>
+<h2>第1章 总则</h2>
+<p class="article">第1条 为加强科技人才队伍建设，规范优秀人才引进、科技人员绩效评价和奖励管理，提升企业研发创新能力，制定本制度。</p>
+<p class="article">第2条 本制度适用于企业研发、产品、测试、项目管理、成果转化和技术支持相关岗位人员。</p>
+<p class="article">第3条 人才管理应坚持岗位匹配、能力导向、绩效评价、激励约束、资料完整的原则。</p>
+<h2>第2章 优秀人才引进</h2>
+<p class="article">第1条 企业根据研发方向、项目需求、技术短板和成果转化需要，引进研发、产品、测试、项目管理和成果转化相关人才。</p>
+<p class="article">第2条 人才引进应明确岗位需求、任职条件、专业能力、工作职责和预期贡献。</p>
+<p class="article">第3条 人才引进过程应保存招聘需求、简历筛选、面试评价、录用审批、入职资料和岗位职责。</p>
+<h2>第3章 绩效评价</h2>
+<p class="article">第1条 科技人员绩效评价应结合研发项目参与度、技术难题解决、知识产权贡献、成果转化贡献、资料归档质量和团队协作情况综合评定。</p>
+<p class="article">第2条 绩效评价周期可按季度、半年度或年度开展，并可结合项目节点进行专项评价。</p>
+<p class="article">第3条 评价结果应作为绩效奖励、岗位晋升、培训培养、项目任命和人才储备的重要依据。</p>
+<h2>第4章 奖励机制</h2>
+<p class="article">第1条 企业可通过绩效奖金、项目奖励、培训机会、职级晋升、荣誉表彰等方式激励优秀科技人员。</p>
+<p class="article">第2条 奖励事项应依据绩效评价结果、项目贡献和企业审批流程执行。</p>
+<p class="article">第3条 涉及奖金或薪酬调整的，应由财务或人事人员复核并保存发放记录。</p>
+<h2>第5章 资料归档</h2>
+<p class="article">第1条 归档材料包括科技人员名单、岗位职责、绩效评价表、奖励审批表、人才引进记录和培训培养记录。</p>
+<p class="article">第2条 科技人员绩效评价和奖励资料应与研发项目、知识产权、成果转化和培训记录建立对应关系。</p>
+<p class="article">第3条 人才资料涉及个人信息的，应按企业信息安全和隐私保护要求进行保管。</p>
+<h2>附表与佐证材料清单</h2>
+<p class="appendix">1. 人才引进需求表</p>
+<p class="appendix">2. 人才面试或录用评价表</p>
+<p class="appendix">3. 科技人员绩效评价表</p>
+<p class="appendix">4. 绩效奖励审批表</p>
+<p class="appendix">5. 人才引进与绩效奖励台账</p>
+<h2>附则</h2>
+<p class="article">第1条 本制度为系统根据企业资料自动生成的草稿，企业应结合真实组织架构、审批权限、财务口径和实际执行记录审核后发布。</p>
+<p class="article">第2条 涉及合作协议、费用凭证、培训签到、奖励发放、场地设备照片等真实性材料，应以企业实际归档附件为准，不得以本草稿替代原始证明。</p>
+<p class="article">第3条 本制度经企业负责人审核确认后执行，后续如组织架构、研发流程、财务口径或申报要求发生变化，应及时修订。</p>
+</body>
+</html>

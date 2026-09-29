@@ -1,0 +1,12 @@
+[     671ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[    3680ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[   57424ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:6101/@vite/client:509
+[   81683ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[  103868ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[  135060ms] [WARNING] [StorageManager] empty prefix combined with LocalStorageDriver — clear()/keys() will affect every localStorage entry. @ http://localhost:5998/@vite/client:524
+[  135774ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5998/api/client/me:0
+[  135776ms] [WARNING] 访问令牌或刷新令牌无效，已重新登录 @ http://localhost:5998/@vite/client:524
+[  135778ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5998/api/client/companies:0
+[  135778ms] [WARNING] 访问令牌或刷新令牌无效，已重新登录 @ http://localhost:5998/@vite/client:524
+[  135778ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5998/api/client/companies/current:0
+[  135779ms] [WARNING] 访问令牌或刷新令牌无效，已重新登录 @ http://localhost:5998/@vite/client:524

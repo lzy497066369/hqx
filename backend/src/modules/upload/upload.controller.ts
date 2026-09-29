@@ -31,6 +31,8 @@ import {
   ensureUploadAreaDirectory,
   getUploadAllowedExtensions,
   isUploadExtensionAllowed,
+  normalizeUploadFileOriginalName,
+  normalizeUploadOriginalName,
   normalizeStoredUploadPath,
   resolveStoredUploadAbsolutePath,
   resolveUploadArea,
@@ -55,7 +57,7 @@ function createUploadInterceptorOptions() {
     ) => {
       try {
         const request = req as Request;
-        const uploadFile = file as StoredUploadFile;
+        const uploadFile = normalizeUploadFileOriginalName(file as StoredUploadFile);
         const area = resolveUploadAreaFromRequest(request);
 
         if (!isUploadExtensionAllowed(area, uploadFile.originalname)) {
@@ -111,7 +113,8 @@ export class UploadController {
     @Param('filename') filename: string,
   ) {
     const area = resolveUploadArea(moduleName, sceneName);
-    if (!isUploadExtensionAllowed(area, filename)) {
+    const originalName = normalizeUploadOriginalName(filename);
+    if (!isUploadExtensionAllowed(area, originalName)) {
       throw new BadRequestException(
         `file extension is not allowed, supported: ${getUploadAllowedExtensions(
           area,
@@ -119,7 +122,7 @@ export class UploadController {
       );
     }
 
-    const safeName = createUploadFileName(filename);
+    const safeName = createUploadFileName(originalName);
     const absoluteDirectory = ensureUploadAreaDirectory(area);
     const absolutePath = `${absoluteDirectory}/${safeName}`;
     const contentLength = Number(request.headers['content-length'] ?? 0);
@@ -146,7 +149,7 @@ export class UploadController {
 
     return {
       module: area.module,
-      name: filename,
+      name: originalName,
       path: storedPath,
       scene: area.scene,
       size: fileStat.size,

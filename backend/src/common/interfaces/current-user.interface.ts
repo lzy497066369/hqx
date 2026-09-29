@@ -1,6 +1,7 @@
 import type { AuthPortal } from '../../modules/auth/auth.types';
 
 export interface CurrentUser {
+  appCode?: string;
   email?: string | null;
   homePath?: string;
   id: number;

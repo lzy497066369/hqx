@@ -1,0 +1,8 @@
+
+  VITE v8.0.10  ready in 3105 ms
+
+  ➜  Local:   http://127.0.0.1:6111/
+  ➜  Vben Admin Docs: https://doc.vben.pro
+22:59:52 [vite] (client) hmr update /src/views/oauth/login/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:05:10 [vite] (client) hmr update /src/views/oauth/login/index.vue, /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css
+23:21:33 [vite] (client) hmr update /@fs/D:/work/chuanYongCity/code/new_kjqb/vue-admin/packages/@core/base/design/src/css/global.css

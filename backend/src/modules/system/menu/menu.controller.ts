@@ -17,6 +17,7 @@ import { AccessTokenGuard } from '../../../common/guards/access-token.guard';
 import { PermissionGuard } from '../../../common/guards/permission.guard';
 import { CurrentUser } from '../../../common/interfaces/current-user.interface';
 import { DEFAULT_PORTAL_TYPE } from '../../../common/types/portal-type';
+import { DEFAULT_AUTH_APP_CODE } from '../../auth/auth-runtime.config';
 import { MenuInput } from './dto';
 import { SystemMenuService } from './menu.service';
 import { resolveManagedPortalType } from '../shared/system.utils';
@@ -34,6 +35,7 @@ export class SystemMenuController {
   ): Promise<unknown> {
     return this.menuService.list(
       resolveManagedPortalType(portalType, user.portal ?? DEFAULT_PORTAL_TYPE),
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
     );
   }
 
@@ -48,6 +50,7 @@ export class SystemMenuController {
     return this.menuService.isNameExists(
       name ?? '',
       resolveManagedPortalType(portalType, user.portal ?? DEFAULT_PORTAL_TYPE),
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
       id,
     );
   }
@@ -63,6 +66,7 @@ export class SystemMenuController {
     return this.menuService.isPathExists(
       path ?? '',
       resolveManagedPortalType(portalType, user.portal ?? DEFAULT_PORTAL_TYPE),
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
       id,
     );
   }
@@ -74,7 +78,11 @@ export class SystemMenuController {
     @CurrentUserInfo() user: CurrentUser,
     @Body() body: MenuInput,
   ): Promise<unknown> {
-    return this.menuService.create(body, user.portal ?? DEFAULT_PORTAL_TYPE);
+    return this.menuService.create(
+      body,
+      user.portal ?? DEFAULT_PORTAL_TYPE,
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
+    );
   }
 
   @Put(':id')
@@ -89,6 +97,7 @@ export class SystemMenuController {
       id,
       body,
       user.portal ?? DEFAULT_PORTAL_TYPE,
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
     );
   }
 
@@ -103,6 +112,7 @@ export class SystemMenuController {
     await this.menuService.remove(
       id,
       resolveManagedPortalType(portalType, user.portal ?? DEFAULT_PORTAL_TYPE),
+      user.appCode ?? DEFAULT_AUTH_APP_CODE,
     );
     return null;
   }
